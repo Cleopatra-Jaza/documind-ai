@@ -52,6 +52,7 @@ interface ChatPanelProps {
   onAssistantMessage: (message: ChatMessage) => void
   onCitation: (file: string, page: number, documentId: string, snippet: string) => void
   onUsageRefresh: () => void
+  onImport?: (payload: { type: "file"; file: File } | { type: "url"; url: string }) => Promise<void>
   processing: { shown: boolean; step: ProcessingStep | null }
   onToggleProcessing: () => void
   bannerDismissed: boolean
@@ -65,6 +66,7 @@ export function ChatPanel({
   onAssistantMessage,
   onCitation,
   onUsageRefresh,
+  onImport,
   processing,
   onToggleProcessing,
   bannerDismissed,
@@ -338,9 +340,17 @@ export function ChatPanel({
           <input
             ref={fileInput}
             type="file"
-            accept=".pdf,.docx,.txt"
+            accept=".pdf,.docx,.txt,.md,.csv,.json"
             className="hidden"
-            onChange={() => {}}
+            onChange={async (e) => {
+              const selectedFile = e.target.files?.[0]
+              if (!selectedFile || !onImport) return
+              try {
+                await onImport({ type: "file", file: selectedFile })
+              } catch {
+                // Error toast shown by Sidebar/DashboardClient
+              }
+            }}
           />
           <input
             value={draft}

@@ -1,6 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { PDFParse } from "pdf-parse"
+import mammoth from "mammoth"
 import { load as loadCheerio } from "cheerio"
 import { embedTexts } from "@/lib/gemini"
 
@@ -37,6 +37,26 @@ function chunkText(text: string, pageNumber: number): Chunk[] {
     if (start >= len) break
   }
   return chunks
+}
+
+async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; text: string }[]> {
+  const mod = await import("pdf-parse")
+  const PDFParse = mod.PDFParse
+  const parser = new PDFParse({ data: buffer })
+  const textResult = await parser.getText()
+  return (textResult.pages as { num: number; text: string }[]).map((p) => ({
+    pageNumber: p.num,
+    text: p.text || "",
+  }))
+}
+
+async function extractDocxText(buffer: Buffer): Promise<string> {
+  const result = await mammoth.extractRawText({ buffer })
+  return result.value
+}
+
+function extractTextFile(buffer: Buffer): string {
+  return buffer.toString("utf-8")
 }
 
 export async function POST(req: Request) {
@@ -90,10 +110,7 @@ export async function POST(req: Request) {
     let storage_path: string | null = null
 
     if (file) {
-      // ---- PDF path ----
-      if (!file.name.toLowerCase().endsWith(".pdf")) {
-        return Response.json({ error: "Only PDF files are supported" }, { status: 400 })
-      }
+      const ext = file.name.toLowerCase().split(".").pop() ?? ""
 
       fileName = file.name
       const arrayBuffer = await file.arrayBuffer()
@@ -105,7 +122,7 @@ export async function POST(req: Request) {
         .insert({
           workspace_id: workspaceId,
           file_name: fileName,
-          file_type: "pdf",
+          file_type: ext,
           page_count: 0,
           storage_path: null,
           status: "uploading",
@@ -139,25 +156,41 @@ export async function POST(req: Request) {
         .update({ storage_path, status: "processing" })
         .eq("id", documentId)
 
-      // Extract text page-by-page (pageNumber: 1, 2, 3...)
-      try {
-        const parser = new PDFParse({ data: buffer })
-        const textResult = await parser.getText()
-        pageTexts = (textResult.pages as { num: number; text: string }[]).map((p) => ({
-          pageNumber: p.num,
-          text: p.text || "",
-        }))
-      } catch (parseErr) {
-        return Response.json(
-          { error: `Failed to parse PDF: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}` },
-          { status: 500 },
-        )
-      }
+      if (ext === "pdf") {
+        // ---- PDF path ----
+        try {
+          pageTexts = await extractPdfText(buffer)
+        } catch (parseErr) {
+          return Response.json(
+            { error: `Failed to parse PDF: ${parseErr instanceof Error ? String(parseErr.message) : String(parseErr)}` },
+            { status: 500 },
+          )
+        }
 
-      await admin
-        .from("documents")
-        .update({ page_count: pageTexts.length })
-        .eq("id", documentId)
+        await admin
+          .from("documents")
+          .update({ page_count: pageTexts.length })
+          .eq("id", documentId)
+      } else if (["txt", "md", "csv", "json"].includes(ext)) {
+        // ---- Text-based files ----
+        const text = extractTextFile(buffer)
+        pageTexts = [{ pageNumber: 1, text }]
+        await admin.from("documents").update({ page_count: 1 }).eq("id", documentId)
+      } else if (ext === "docx") {
+        // ---- DOCX path ----
+        try {
+          const text = await extractDocxText(buffer)
+          pageTexts = [{ pageNumber: 1, text }]
+          await admin.from("documents").update({ page_count: 1 }).eq("id", documentId)
+        } catch (docxErr) {
+          return Response.json(
+            { error: `Failed to parse DOCX: ${docxErr instanceof Error ? String(docxErr.message) : String(docxErr)}` },
+            { status: 500 },
+          )
+        }
+      } else {
+        return Response.json({ error: `Unsupported file type: .${ext}` }, { status: 400 })
+      }
     } else if (url) {
       // ---- Website URL path ----
       fileName = new URL(url).hostname.replace(/[^a-z0-9]/gi, "_") + ".html"
@@ -188,7 +221,7 @@ export async function POST(req: Request) {
         html = await res.text()
       } catch (err) {
         return Response.json(
-          { error: `Failed to fetch URL: ${err instanceof Error ? err.message : String(err)}` },
+          { error: `Failed to fetch URL: ${err instanceof Error ? String(err.message) : String(err)}` },
           { status: 502 },
         )
       }
@@ -224,7 +257,7 @@ export async function POST(req: Request) {
       embeddings = await embedTexts(chunkContents)
     } catch (embedErr) {
       return Response.json(
-        { error: `Failed to generate embeddings: ${embedErr instanceof Error ? embedErr.message : String(embedErr)}` },
+        { error: `Failed to generate embeddings: ${embedErr instanceof Error ? String(embedErr.message) : String(embedErr)}` },
         { status: 500 },
       )
     }
@@ -258,7 +291,7 @@ export async function POST(req: Request) {
   } catch (err: any) {
     console.error("Ingest API error:", err)
     return Response.json(
-      { error: err?.message ?? "Ingest failed" },
+      { error: err?.message ?? String(err) ?? "Ingest failed" },
       { status: 500 },
     )
   }

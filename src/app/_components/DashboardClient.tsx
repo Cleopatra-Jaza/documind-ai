@@ -343,6 +343,7 @@ export function DashboardClient() {
           onAssistantMessage={onAssistantMessage}
           onCitation={handleCitation}
           onUsageRefresh={onUsageRefresh}
+          onImport={onImport}
           processing={processing}
           onToggleProcessing={() =>
             setProcessing((prev) =>
