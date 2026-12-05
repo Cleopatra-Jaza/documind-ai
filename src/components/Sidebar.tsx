@@ -63,6 +63,7 @@ interface SidebarProps {
     messagesLimit: number
   }
   onImport?: (payload: { type: "file"; file: File } | { type: "url"; url: string }) => Promise<void>
+  onCreateWorkspace?: (name: string) => Promise<void>
 }
 
 export function Sidebar({
@@ -70,12 +71,16 @@ export function Sidebar({
   onWorkspaceChange,
   usage,
   onImport,
+  onCreateWorkspace,
 }: SidebarProps) {
   const [theme, setTheme] = useState<"dark" | "light">("dark")
   const [urlDialogOpen, setUrlDialogOpen] = useState(false)
   const [url, setUrl] = useState("")
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState("")
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
+  const [newWorkspaceName, setNewWorkspaceName] = useState("")
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -115,6 +120,21 @@ export function Sidebar({
     }
   }
 
+  const handleCreateWorkspace = async () => {
+    if (!newWorkspaceName.trim() || !onCreateWorkspace || creatingWorkspace) return
+    setCreatingWorkspace(true)
+    setImportError("")
+    try {
+      await onCreateWorkspace(newWorkspaceName.trim())
+      setNewWorkspaceName("")
+      setCreateWorkspaceOpen(false)
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Failed to create workspace")
+    } finally {
+      setCreatingWorkspace(false)
+    }
+  }
+
   return (
     <aside className="flex h-[100dvh] flex-col border-r border-white/10 bg-[#161922] text-[#E4E4E7] w-[260px] shrink-0">
       <div className="flex h-12 items-center justify-between px-5 shrink-0">
@@ -142,7 +162,10 @@ export function Sidebar({
         <Button
           variant="outline"
           className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-white/10 text-[#E4E4E7] hover:bg-white/5 hover:text-white"
-          onClick={() => toast.info("Workspace creation coming soon")}
+          onClick={() => {
+            setNewWorkspaceName("")
+            setCreateWorkspaceOpen(true)
+          }}
         >
           <Plus size={16} className="mr-2" /> + New Workspace
         </Button>
@@ -248,6 +271,33 @@ export function Sidebar({
                   }}
                 >
                   <Download size={16} className="mr-2" /> Import
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen}>
+            <DialogContent className="p-5 sm:max-w-[360px]">
+              <DialogHeader>
+                <DialogTitle>Create New Workspace</DialogTitle>
+                <DialogDescription>Give your new workspace a name.</DialogDescription>
+              </DialogHeader>
+              <Input
+                value={newWorkspaceName}
+                onChange={(e) => setNewWorkspaceName(e.target.value)}
+                placeholder="e.g. HR Policies"
+                className="mt-4"
+                autoFocus
+              />
+              <DialogFooter>
+                <Button onClick={() => setCreateWorkspaceOpen(false)} variant="outline">
+                  Cancel
+                </Button>
+                <Button
+                  disabled={!newWorkspaceName.trim() || creatingWorkspace}
+                  onClick={handleCreateWorkspace}
+                >
+                  {creatingWorkspace ? "Creating…" : "Create Workspace"}
                 </Button>
               </DialogFooter>
             </DialogContent>

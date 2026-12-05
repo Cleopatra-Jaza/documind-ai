@@ -169,6 +169,31 @@ export default function Page() {
     [allDocuments, activeWorkspaceId],
   )
 
+  const onCreateWorkspace = useCallback(async (name: string) => {
+    const res = await fetch("/api/workspaces", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error || "Failed to create workspace")
+    }
+    const { workspace } = await res.json()
+    setActiveWorkspaceId(workspace.id as "hr" | "product")
+    // Refresh usage counter
+    ;(async () => {
+      try {
+        const usageRes = await fetch("/api/usage")
+        if (!usageRes.ok) return
+        const data = await usageRes.json()
+        setUsage(data)
+      } catch {
+        // ignore
+      }
+    })()
+  }, [])
+
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
   const onImport = useCallback(
@@ -234,6 +259,7 @@ export default function Page() {
         onWorkspaceChange={selectWorkspace}
         usage={usage}
         onImport={onImport}
+        onCreateWorkspace={onCreateWorkspace}
       />
       <div className="flex-1 flex flex-col min-w-0">
         <ChatPanel
