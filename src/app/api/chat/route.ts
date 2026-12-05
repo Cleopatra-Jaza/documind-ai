@@ -1,9 +1,8 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { google } from "@ai-sdk/google"
 import { streamText } from "ai"
 import type { TextStreamPart } from "ai"
-import { embedText } from "@/lib/gemini"
+import { embedText, googleGenAI } from "@/lib/gemini"
 
 const MAX_MESSAGES_PER_DAY = 25
 
@@ -197,7 +196,7 @@ RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
     const result = streamText({
-      model: google("gemini-2.5-flash"),
+      model: googleGenAI("gemini-2.5-flash"),
       system: systemWithContext,
       messages: messages.map((m) => ({
         role: m.role as "user" | "assistant" | "system",
