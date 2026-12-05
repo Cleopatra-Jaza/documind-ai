@@ -21,6 +21,15 @@ interface Workspace {
   page: number
 }
 
+interface Document {
+  id: string
+  file_name: string
+  page_count: number
+  storage_path: string | null
+  status: string
+  storage_url: string | null
+}
+
 const WORKSPACES: Workspace[] = [
   { id: "hr", name: "HR Policies", file: "Policy.pdf", page: 4 },
   { id: "product", name: "Product Docs", file: "Product Handbook.pdf", page: 1 },
@@ -29,18 +38,18 @@ const WORKSPACES: Workspace[] = [
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: "msg-1",
-    role: "assistant" as const,
+    role: "assistant",
     text: "I've analyzed Policy.pdf and can answer questions about your HR policies. Try asking about remote work, leave entitlements, or conduct guidelines.",
     suggestions: ["How do I submit a request?", "Are there any exceptions?", "Equipment allowance?"],
   },
   {
     id: "msg-2",
-    role: "user" as const,
+    role: "user",
     text: "Can I work remotely from another country under the HR remote work policy?",
   },
   {
     id: "msg-3",
-    role: "assistant" as const,
+    role: "assistant",
     text:
       "Under the Remote Work Policy (Policy.pdf, Page 4), eligible employees may work remotely up to three days per week after a 90-day onboarding period. International arrangements are not covered by the standard policy and require case-by-case approval from your department head and People Ops.",
     citations: [
@@ -63,8 +72,11 @@ export default function Page() {
   const [processing, setProcessing] = useState({ shown: false, step: null as ProcessingStep | null })
   const [activeFile, setActiveFile] = useState("Policy.pdf")
   const [activePage, setActivePage] = useState(4)
-  const [documentId, setDocumentId] = useState<string | null>("doc-policy")
+  const [documentId, setDocumentId] = useState<string | null>(null)
   const [highlightedSnippet, setHighlightedSnippet] = useState<string | null>(null)
+  const [activeDocument, setActiveDocument] = useState<Document | null>(null)
+  const [allDocuments, setAllDocuments] = useState<Document[]>([])
+  const [chunks, setChunks] = useState<{ page_number: number; content: string }[]>([])
   const [usage, setUsage] = useState<{
     workspaces: number
     workspacesLimit: number
@@ -78,6 +90,40 @@ export default function Page() {
       .then((data) => setUsage(data))
       .catch(() => {})
   }, [])
+
+  // Fetch documents for the active workspace
+  useEffect(() => {
+    let mounted = true
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+        if (!res.ok) return
+        const data = await res.json()
+        const docs: Document[] = data.documents ?? []
+        if (mounted && docs.length > 0) {
+          setAllDocuments(docs)
+          // Default to Policy.pdf if it exists, otherwise first document
+          const policyDoc = docs.find((d) => d.file_name === "Policy.pdf")
+          const defaultDoc = policyDoc ?? docs[0]
+          setActiveDocument(defaultDoc)
+          setDocumentId(defaultDoc.id)
+          setActiveFile(defaultDoc.file_name)
+          setActivePage(defaultDoc.file_name === "Policy.pdf" ? 4 : 1)
+          setChunks((data.chunksByDoc ?? {})[defaultDoc.id] ?? [])
+        } else if (mounted) {
+          setAllDocuments([])
+          setActiveDocument(null)
+          setDocumentId(null)
+          setChunks([])
+        }
+      } catch {
+        // ignore
+      }
+    })()
+    return () => {
+      mounted = false
+    }
+  }, [activeWorkspaceId])
 
   const workspace = WORKSPACES.find((w) => w.id === activeWorkspaceId)!
 
@@ -95,8 +141,23 @@ export default function Page() {
       setActivePage(page)
       setDocumentId(docId)
       setHighlightedSnippet(snippet)
+      const doc = allDocuments.find((d) => d.id === docId)
+      if (doc) {
+        setActiveDocument(doc)
+        // Fetch chunks for this document
+        ;(async () => {
+          try {
+            const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+            if (!res.ok) return
+            const data = await res.json()
+            setChunks((data.chunksByDoc ?? {})[docId] ?? [])
+          } catch {
+            // ignore
+          }
+        })()
+      }
     },
-    [],
+    [allDocuments, activeWorkspaceId],
   )
 
   return (
@@ -127,6 +188,9 @@ export default function Page() {
         file={activeFile}
         page={activePage}
         documentId={documentId}
+        document={activeDocument}
+        storageUrl={activeDocument?.storage_url ?? null}
+        documentChunks={chunks}
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}
       />

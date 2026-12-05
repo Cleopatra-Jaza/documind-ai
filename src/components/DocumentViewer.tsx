@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, FileText, RefreshCw } from "lucide-react"
 import { Document, Page, pdfjs } from "react-pdf"
 import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -17,10 +18,22 @@ if (typeof window !== "undefined") {
   pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs`
 }
 
+interface Document {
+  id: string
+  file_name: string
+  page_count: number
+  storage_path: string | null
+  status: string
+  storage_url: string | null
+}
+
 interface DocumentViewerProps {
   file: string
   page: number
   documentId: string | null
+  document: Document | null
+  storageUrl: string | null
+  documentChunks: { page_number: number; content: string }[]
   highlightedSnippet: string | null
   onPageChange: (page: number) => void
 }
@@ -29,6 +42,9 @@ export function DocumentViewer({
   file,
   page,
   documentId,
+  document,
+  storageUrl,
+  documentChunks,
   highlightedSnippet,
   onPageChange,
 }: DocumentViewerProps) {
@@ -37,14 +53,34 @@ export function DocumentViewer({
   const [loading, setLoading] = useState(true)
   const pageRef = useRef<HTMLDivElement>(null)
 
+  // Group chunks by page_number
+  const chunksByPage: Record<number, { page_number: number; content: string }[]> = {}
+  for (const chunk of documentChunks) {
+    if (!chunksByPage[chunk.page_number]) {
+      chunksByPage[chunk.page_number] = []
+    }
+    chunksByPage[chunk.page_number].push(chunk)
+  }
+
+  const currentPageChunks = chunksByPage[page] ?? []
+
+  const isPdfMode = Boolean(pdfUrl)
+  const totalPages = isPdfMode ? (numPages ?? document?.page_count ?? 1) : document?.page_count ?? 1
+
+  const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
+
   // Fetch signed URL from Supabase storage
   useEffect(() => {
     let mounted = true
 
-    if (!documentId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPdfUrl(null)
-      setLoading(false)
+    if (!documentId || storageUrl) {
+      if (storageUrl) {
+        setPdfUrl(storageUrl)
+        setLoading(false)
+      } else if (!documentId) {
+        setPdfUrl(null)
+        setLoading(false)
+      }
       return
     }
 
@@ -79,7 +115,7 @@ export function DocumentViewer({
     return () => {
       mounted = false
     }
-  }, [documentId])
+  }, [documentId, storageUrl])
 
   // Highlight snippet in the PDF text layer
   useEffect(() => {
@@ -88,7 +124,7 @@ export function DocumentViewer({
     const textLayer = container.querySelector(".textLayer")
     if (!textLayer) return
 
-    const walker = document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT)
+    const walker = globalThis.document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT)
     const textNodes: Text[] = []
     let node: Node | null
     while ((node = walker.nextNode())) {
@@ -122,7 +158,7 @@ export function DocumentViewer({
     if (startNode && endNode && startNode === endNode) {
       const text = startNode.textContent ?? ""
       const match = text.slice(startOffset, endOffset)
-      const el = document.createElement("mark")
+      const el = globalThis.document.createElement("mark")
       el.className = "bg-blue-500/25 ring-2 ring-blue-500 rounded"
       el.textContent = match
       startNode.splitText(startOffset)
@@ -142,13 +178,17 @@ export function DocumentViewer({
 
   const goToPage = useCallback(
     (next: number) => {
-      const target = Math.min(Math.max(next, 1), numPages ?? 1)
+      const target = Math.min(Math.max(next, 1), totalPages)
       onPageChange(target)
     },
-    [numPages, onPageChange],
+    [totalPages, onPageChange],
   )
 
-  if (!pdfUrl) {
+  const highlightedChunkIndex = currentPageChunks.findIndex(
+    (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
+  )
+
+  if (!document) {
     return (
       <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
         <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
@@ -162,20 +202,64 @@ export function DocumentViewer({
               </div>
             </div>
           </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => goToPage(page - 1)}
+              className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
+            >
+              <ChevronLeft size={16} />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages}
+              onClick={() => goToPage(page + 1)}
+              className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
+            >
+              <ChevronRight size={16} />
+            </Button>
+            <span className="text-xs text-[#A1A1AA]">{page} of {totalPages}</span>
+            <Button variant="ghost" size="icon-sm" className="size-8 text-[#94A3B8] hover:text-white" aria-label="Refresh document">
+              <RefreshCw size={16} />
+            </Button>
+          </div>
         </header>
         <div className="flex-1 items-center justify-center bg-[#0f1117]/30">
-          {loading ? (
-            <div className="flex flex-col items-center gap-3">
-              <div className="h-8 w-8 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
-              <span className="text-sm text-[#A1A1AA]">Loading document…</span>
-            </div>
-          ) : (
-            <div className="text-sm text-[#94A3B8]">No document selected.</div>
-          )}
+          <div className="text-sm text-[#94A3B8]">No document selected.</div>
         </div>
       </div>
     )
   }
+
+  const headerNav = (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page <= 1}
+        onClick={() => goToPage(page - 1)}
+        className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
+      >
+        <ChevronLeft size={16} />
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={page >= totalPages}
+        onClick={() => goToPage(page + 1)}
+        className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
+      >
+        <ChevronRight size={16} />
+      </Button>
+      <span className="text-xs text-[#A1A1AA]">{page} of {totalPages}</span>
+      <Button variant="ghost" size="icon-sm" className="size-8 text-[#94A3B8] hover:text-white" aria-label="Refresh document">
+        <RefreshCw size={16} />
+      </Button>
+    </div>
+  )
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
@@ -190,62 +274,91 @@ export function DocumentViewer({
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => goToPage(page - 1)}
-            className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
-          >
-            <ChevronLeft size={16} />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={numPages ? page >= numPages : false}
-            onClick={() => goToPage(page + 1)}
-            className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
-          >
-            <ChevronRight size={16} />
-          </Button>
-          <span className="text-xs text-[#A1A1AA]">{numPages ? `${page} of ${numPages}` : page}</span>
-          <Button variant="ghost" size="icon-sm" className="size-8 text-[#94A3B8] hover:text-white" aria-label="Refresh document">
-            <RefreshCw size={16} />
-          </Button>
-        </div>
+        {headerNav}
       </header>
 
-      <div className="flex-1 overflow-y-auto border-l border-white/10 bg-[#0f1117]/30 p-6">
-        <Card className="max-w-3xl border border-white/10 bg-[#161922] shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold text-white">{file}</CardTitle>
-            <CardDescription className="text-xs text-[#94A3B8]">
-              Page {page} of {numPages ?? 1}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="flex justify-center min-h-[calc(100dvh-140px)]">
-              <div ref={pageRef} className="w-full max-w-[800px]">
-                <Document
-                  file={pdfUrl}
-                  loading="lazy"
-                  onLoadSuccess={onDocumentLoadSuccess}
-                  onLoadError={() => setLoading(false)}
-                >
-                  <Page
-                    pageNumber={page}
-                    width={1}
-                    className="border border-white/10 rounded-lg shadow-md bg-[#0f1117]"
-                    renderTextLayer
-                    renderAnnotationLayer
-                  />
-                </Document>
+      {isPdfMode ? (
+        <div className="flex-1 overflow-y-auto border-l border-white/10 bg-[#0f1117]/30 p-6">
+          <Card className="max-w-3xl border border-white/10 bg-[#161922] shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-sm font-semibold text-white">{file}</CardTitle>
+              <CardDescription className="text-xs text-[#94A3B8]">
+                Page {page} of {totalPages}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="flex justify-center min-h-[calc(100dvh-140px)]">
+                <div ref={pageRef} className="w-full max-w-[800px]">
+                  {loading ? (
+                    <div className="flex flex-col items-center justify-center py-20">
+                      <div className="h-8 w-8 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
+                      <span className="text-sm text-[#A1A1AA] mt-2">Loading PDF…</span>
+                    </div>
+                  ) : (
+                    <Document
+                      file={pdfUrl}
+                      loading="lazy"
+                      onLoadSuccess={onDocumentLoadSuccess}
+                      onLoadError={() => setLoading(false)}
+                    >
+                      <Page
+                        pageNumber={page}
+                        width={1}
+                        className="border border-white/10 rounded-lg shadow-md bg-[#0f1117]"
+                        renderTextLayer
+                        renderAnnotationLayer
+                      />
+                    </Document>
+                  )}
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto border-l border-white/10 bg-[#0f1117]/30 p-6">
+          <Card className="max-w-3xl border border-white/10 bg-[#161922] shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-sm font-semibold text-white">{file}</CardTitle>
+              <CardDescription className="text-xs text-[#94A3B8]">
+                Page {page} of {maxPage}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="flex justify-center min-h-[calc(100dvh-140px)]">
+                <div className="w-full max-w-[800px] space-y-4 p-4">
+                  {currentPageChunks.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-[#94A3B8]">
+                      <FileText size={32} className="mb-2 opacity-50" />
+                      <div>No content on this page</div>
+                    </div>
+                  ) : (
+                    currentPageChunks.map((chunk, idx) => (
+                      <div
+                        key={idx}
+                        ref={highlightedChunkIndex === idx ? pageRef : undefined}
+                        className={cn(
+                          "p-4 rounded-lg border transition-colors",
+                          highlightedSnippet && highlightedChunkIndex === idx
+                            ? "bg-blue-500/20 border-l-4 border-blue-500"
+                            : "bg-[#0f1117]/40 border-white/10 hover:bg-[#0f1117]/60",
+                        )}
+                      >
+                        <div className="text-xs font-semibold text-[#3b82f6] mb-2">
+                          Page {chunk.page_number}
+                        </div>
+                        <div className="text-sm leading-relaxed text-[#CBD5E1]">
+                          {chunk.content}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   )
 }
