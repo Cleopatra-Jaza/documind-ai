@@ -11,9 +11,22 @@ export async function embedText(text: string): Promise<number[]> {
   return result.embeddings[0]
 }
 
+const BATCH_SIZE = 5
+const BATCH_DELAY_MS = 1000
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 export async function embedTexts(texts: string[]): Promise<number[][]> {
-  const result = await embeddingModel.doEmbed({ values: texts, providerOptions: { google: { outputDimensionality: 768 } } })
-  return result.embeddings
+  const allEmbeddings: number[][] = []
+  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
+    const batch = texts.slice(i, i + BATCH_SIZE)
+    const result = await embeddingModel.doEmbed({ values: batch, providerOptions: { google: { outputDimensionality: 768 } } })
+    allEmbeddings.push(...result.embeddings)
+    if (i + BATCH_SIZE < texts.length) {
+      await sleep(BATCH_DELAY_MS)
+    }
+  }
+  return allEmbeddings
 }
 
 export { googleGenAI }

@@ -266,9 +266,16 @@ export function DashboardClient() {
 
       const res = await fetch("/api/ingest", { method: "POST", body: formData })
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({} as { error?: string }))
+        const errText = await res.text()
+        let errMessage = "Ingest failed"
+        try {
+          const errBody = JSON.parse(errText)
+          errMessage = errBody.error || errMessage
+        } catch {
+          errMessage = errText || errMessage
+        }
         setProcessing({ shown: false, step: null })
-        toast.error(errBody.error || "Ingest failed")
+        toast.error(errMessage)
         return
       }
 
