@@ -141,7 +141,11 @@ export default function Page() {
       setActivePage(page)
       setDocumentId(docId)
       setHighlightedSnippet(snippet)
-      const doc = allDocuments.find((d) => d.id === docId)
+      // Try matching by document ID first, then fall back to file name
+      let doc = allDocuments.find((d) => d.id === docId)
+      if (!doc) {
+        doc = allDocuments.find((d) => d.file_name === file)
+      }
       if (doc) {
         setActiveDocument(doc)
         // Fetch chunks for this document
@@ -150,7 +154,7 @@ export default function Page() {
             const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
             if (!res.ok) return
             const data = await res.json()
-            setChunks((data.chunksByDoc ?? {})[docId] ?? [])
+            setChunks((data.chunksByDoc ?? {})[doc.id] ?? [])
           } catch {
             // ignore
           }

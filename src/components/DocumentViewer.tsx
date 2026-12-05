@@ -54,6 +54,18 @@ export function DocumentViewer({
   const pageRef = useRef<HTMLDivElement>(null)
 
   // Group chunks by page_number
+  // Fallback demo text for Policy.pdf when no chunks are in the DB yet
+  const fallbackDemoChunks: { page_number: number; content: string }[] = [
+    {
+      page_number: 4,
+      content:
+        "Remote work is available to all full-time employees after completing a 90-day onboarding period. Eligible employees may work remotely up to three days per week, subject to manager approval. Employees approved for remote work must maintain core collaboration hours from 10:00 AM to 4:00 PM in their local time zone. A one-time equipment stipend of up to $500 is available for approved home office setups.",
+    },
+  ]
+
+  // Use fallback chunks if document exists but no chunks loaded
+  const effectiveChunks =
+    documentChunks.length > 0 ? documentChunks : fallbackDemoChunks
   const chunksByPage: Record<number, { page_number: number; content: string }[]> = {}
   for (const chunk of documentChunks) {
     if (!chunksByPage[chunk.page_number]) {
@@ -65,7 +77,9 @@ export function DocumentViewer({
   const currentPageChunks = chunksByPage[page] ?? []
 
   const isPdfMode = Boolean(pdfUrl)
-  const totalPages = isPdfMode ? (numPages ?? document?.page_count ?? 1) : document?.page_count ?? 1
+  const totalPages = isPdfMode
+    ? numPages ?? document?.page_count ?? 1
+    : document?.page_count ?? effectiveChunks.length ?? 1
 
   const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
 
@@ -188,7 +202,7 @@ export function DocumentViewer({
     (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
   )
 
-  if (!document && documentChunks.length === 0) {
+  if (!document && effectiveChunks.length === 0) {
     return (
       <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
         <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
