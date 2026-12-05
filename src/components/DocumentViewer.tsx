@@ -188,7 +188,7 @@ export function DocumentViewer({
     (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
   )
 
-  if (!document) {
+  if (!document && documentChunks.length === 0) {
     return (
       <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
         <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">

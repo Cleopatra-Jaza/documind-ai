@@ -80,7 +80,7 @@ export async function POST() {
   // 3. Enforce workspace limit (max 3 per user) before seeding
   const { data: existingWorkspaces, error: wsError } = await admin
     .from("workspaces")
-    .select("id")
+    .select("id, name")
     .eq("user_id", userId)
 
   if (wsError) {
@@ -97,7 +97,7 @@ export async function POST() {
     })
   }
 
-  // 4. Seed workspaces if none exist
+  // 4. Ensure workspaces exist
   const workspaces = existingWorkspaces ?? []
   if (existingCount === 0) {
     for (const ws of WORKSPACES) {
@@ -106,7 +106,7 @@ export async function POST() {
       const { data: wsRow, error: insertWsError } = await admin
         .from("workspaces")
         .insert({ user_id: userId, name: ws.name })
-        .select("id")
+        .select("id, name")
         .single()
 
       if (insertWsError) {
@@ -115,12 +115,34 @@ export async function POST() {
 
       const workspaceId = wsRow.id
       workspaces.push({ ...wsRow, id: workspaceId })
+    }
+  }
 
-      for (const doc of ws.documents) {
+  // 5. Ensure documents and chunks exist for each workspace (seed if missing)
+  for (const ws of workspaces) {
+    const { data: existingDocs, error: docsErr } = await admin
+      .from("documents")
+      .select("id, file_name")
+      .eq("workspace_id", ws.id)
+
+    if (docsErr) {
+      return Response.json({ error: docsErr.message }, { status: 500 })
+    }
+
+    const wsConfig = WORKSPACES.find((w) => w.name === ws.name)
+    if (!wsConfig) continue
+
+    for (const doc of wsConfig.documents) {
+      const alreadyExists = existingDocs?.find((d) => d.file_name === doc.fileName)
+      let documentId: string
+
+      if (alreadyExists) {
+        documentId = alreadyExists.id
+      } else {
         const { data: docRow, error: docError } = await admin
           .from("documents")
           .insert({
-            workspace_id: workspaceId,
+            workspace_id: ws.id,
             file_name: doc.fileName,
             page_count: doc.pageCount,
           })
@@ -130,16 +152,25 @@ export async function POST() {
         if (docError) {
           return Response.json({ error: docError.message }, { status: 500 })
         }
+        documentId = docRow.id
+      }
 
-        const chunks = DOC_CHUNKS[doc.fileName] ?? []
-        for (const chunk of chunks) {
-          await admin.from("document_chunks").insert({
-            document_id: docRow.id,
-            page_number: chunk.page,
-            content: chunk.content,
-            embedding: new Array(1536).fill(0),
-          })
-        }
+      // Seed chunks if missing for this document
+      const { data: existingChunks } = await admin
+        .from("document_chunks")
+        .select("id")
+        .eq("document_id", documentId)
+
+      if ((existingChunks?.length ?? 0) > 0) continue
+
+      const chunks = DOC_CHUNKS[doc.fileName] ?? []
+      for (const chunk of chunks) {
+        await admin.from("document_chunks").insert({
+          document_id: documentId,
+          page_number: chunk.page,
+          content: chunk.content,
+          embedding: new Array(1536).fill(0),
+        })
       }
     }
   }
