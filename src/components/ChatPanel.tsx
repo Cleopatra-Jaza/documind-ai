@@ -174,7 +174,7 @@ export function ChatPanel({
   }, [draft, streaming, messages, workspace.id, onAssistantMessage])
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
+    <div className="flex h-full flex-col bg-[#0f1117] min-w-0">
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
         <div className="flex items-center gap-3">
           <Avatar className="bg-[#0f1117] border-white/10">

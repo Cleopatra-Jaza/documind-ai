@@ -36,6 +36,7 @@ interface DocumentViewerProps {
   documentChunks: { page_number: number; content: string }[]
   highlightedSnippet: string | null
   onPageChange: (page: number) => void
+  className?: string
 }
 
 export function DocumentViewer({
@@ -47,6 +48,7 @@ export function DocumentViewer({
   documentChunks,
   highlightedSnippet,
   onPageChange,
+  className,
 }: DocumentViewerProps) {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
@@ -76,12 +78,12 @@ export function DocumentViewer({
 
   const currentPageChunks = chunksByPage[page] ?? []
 
+  const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
+
   const isPdfMode = Boolean(pdfUrl)
   const totalPages = isPdfMode
     ? numPages ?? document?.page_count ?? 1
-    : document?.page_count ?? effectiveChunks.length ?? 1
-
-  const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
+    : maxPage
 
   // Fetch signed URL from Supabase storage
   useEffect(() => {
@@ -276,7 +278,7 @@ export function DocumentViewer({
   )
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
+    <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
         <div className="flex items-center gap-2">
           <FileText size={18} className="text-[#3b82f6]" />

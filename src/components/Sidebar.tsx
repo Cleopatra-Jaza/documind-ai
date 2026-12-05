@@ -12,7 +12,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { toast } from "sonner"
+import { LogOut } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
+import { createClient } from "@/lib/supabase/client"
 
 const LOGO = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -133,6 +134,16 @@ export function Sidebar({
     } finally {
       setCreatingWorkspace(false)
     }
+  }
+
+  const handleSignOut = async () => {
+    const supabase = createClient()
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      setImportError(error.message)
+      return
+    }
+    window.location.href = "/login"
   }
 
   return (
@@ -337,6 +348,16 @@ export function Sidebar({
               </div>
             </CardContent>
           </Card>
+
+          <div className="mt-8 pt-4 border-t border-white/10">
+            <Button
+              variant="destructive"
+              onClick={handleSignOut}
+              className="w-full text-xs"
+            >
+              <LogOut size={16} className="mr-2" /> Sign Out
+            </Button>
+          </div>
         </div>
       </div>
     </aside>
