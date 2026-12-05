@@ -6,6 +6,7 @@ import dynamic from "next/dynamic"
 import { ChatPanel, type ChatMessage } from "@/components/ChatPanel"
 import { Sidebar } from "@/components/Sidebar"
 import { Toaster } from "@/components/ui/sonner"
+import { createClient } from "@/lib/supabase/client"
 
 const DocumentViewer = dynamic(
   () =>
@@ -30,11 +31,6 @@ interface Document {
   status: string
   storage_url: string | null
 }
-
-const WORKSPACES: Workspace[] = [
-  { id: "hr", name: "HR Policies", file: "Policy.pdf", page: 4 },
-  { id: "product", name: "Product Docs", file: "Product Handbook.pdf", page: 1 },
-]
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
@@ -67,7 +63,8 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ]
 
 export function DashboardClient() {
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<"hr" | "product">("hr")
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null)
+  const [userWorkspaces, setUserWorkspaces] = useState<Array<{ id: string; name: string }>>([])
   const [bannerDismissed, setBannerDismissed] = useState(false)
   const [messages, setMessages] = useState(INITIAL_MESSAGES)
   const [processing, setProcessing] = useState({ shown: false, step: null as ProcessingStep | null })
@@ -85,6 +82,47 @@ export function DashboardClient() {
     messagesLimit: number
   } | undefined>(undefined)
 
+  const supabase = createClient()
+
+  // Fetch user's workspaces and set active workspace
+  useEffect(() => {
+    let mounted = true
+    ;(async () => {
+      try {
+        const { data: workspaces, error } = await supabase
+          .from("workspaces")
+          .select("id, name")
+          .eq("user_id", (await supabase.auth.getUser()).data.user?.id)
+          .order("created_at", { ascending: true })
+
+        if (error || !mounted) return
+
+        if (workspaces && workspaces.length > 0) {
+          setUserWorkspaces(workspaces)
+          setActiveWorkspaceId(workspaces[0].id)
+        } else {
+          // Auto-create a default workspace if user has none
+          const { data: newWs, error: createErr } = await supabase
+            .from("workspaces")
+            .insert({ user_id: (await supabase.auth.getUser()).data.user?.id, name: "General Workspace" })
+            .select("id, name")
+            .single()
+
+          if (!createErr && newWs && mounted) {
+            setUserWorkspaces([newWs])
+            setActiveWorkspaceId(newWs.id)
+          }
+        }
+      } catch {
+        // ignore - will be handled by auth redirect
+      }
+    })()
+    return () => {
+      mounted = false
+    }
+  }, [])
+
+  // Fetch usage limits
   useEffect(() => {
     fetch("/api/usage")
       .then((res) => res.json())
@@ -97,6 +135,7 @@ export function DashboardClient() {
 
   // Fetch documents for the active workspace
   useEffect(() => {
+    if (!activeWorkspaceId) return
     let mounted = true
     ;(async () => {
       try {
@@ -106,7 +145,6 @@ export function DashboardClient() {
         const docs: Document[] = data.documents ?? []
         if (mounted && docs.length > 0) {
           setAllDocuments(docs)
-          // Default to Policy.pdf if it exists, otherwise first document
           const policyDoc = docs.find((d) => d.file_name === "Policy.pdf")
           const defaultDoc = policyDoc ?? docs[0]
           setActiveDocument(defaultDoc)
@@ -130,10 +168,10 @@ export function DashboardClient() {
     }
   }, [activeWorkspaceId])
 
-  const workspace = WORKSPACES.find((w) => w.id === activeWorkspaceId)!
+  const workspace = userWorkspaces.find((w) => w.id === activeWorkspaceId)
 
   const selectWorkspace = useCallback((id: string) => {
-    setActiveWorkspaceId(id as "hr" | "product")
+    setActiveWorkspaceId(id)
   }, [])
 
   const onAssistantMessage = useCallback((message: ChatMessage) => {
@@ -146,14 +184,12 @@ export function DashboardClient() {
       setActivePage(page)
       setDocumentId(docId)
       setHighlightedSnippet(snippet)
-      // Try matching by document ID first, then fall back to file name
       let doc = allDocuments.find((d) => d.id === docId)
       if (!doc) {
         doc = allDocuments.find((d) => d.file_name === file)
       }
       if (doc) {
         setActiveDocument(doc)
-        // Fetch chunks for this document
         ;(async () => {
           try {
             const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
@@ -180,8 +216,8 @@ export function DashboardClient() {
       throw new Error(err.error || "Failed to create workspace")
     }
     const { workspace } = await res.json()
-    setActiveWorkspaceId(workspace.id as "hr" | "product")
-    // Refresh usage counter
+    setUserWorkspaces((prev) => [...prev, workspace])
+    setActiveWorkspaceId(workspace.id)
     ;(async () => {
       try {
         const usageRes = await fetch("/api/usage")
@@ -198,6 +234,7 @@ export function DashboardClient() {
 
   const onImport = useCallback(
     async (payload: { type: "file"; file: File } | { type: "url"; url: string }) => {
+      if (!activeWorkspaceId) return
       setProcessing({ shown: true, step: "uploading" })
       await sleep(700)
 
@@ -227,7 +264,6 @@ export function DashboardClient() {
         description: `Indexed ${result.page_count ?? 0} page(s) and ${result.chunks ?? 0} chunk(s).`,
       })
 
-      // Refresh documents list for the current workspace
       ;(async () => {
         try {
           const docsRes = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
@@ -251,6 +287,14 @@ export function DashboardClient() {
     [activeWorkspaceId],
   )
 
+  if (!activeWorkspaceId) {
+    return (
+      <div className="flex h-[100dvh] items-center justify-center bg-[#0f1117]">
+        <div className="text-sm text-[#94A3B8]">Loading workspace…</div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-[#0f1117] text-[#E4E4E7]">
       <Toaster />
@@ -260,10 +304,16 @@ export function DashboardClient() {
         usage={usage}
         onImport={onImport}
         onCreateWorkspace={onCreateWorkspace}
+        userWorkspaces={userWorkspaces}
       />
       <div className="flex-1 min-w-0 overflow-hidden flex flex-col">
         <ChatPanel
-          workspace={{ id: activeWorkspaceId, name: workspace.name, file: activeFile, page: activePage }}
+          workspace={{
+            id: activeWorkspaceId,
+            name: workspace?.name ?? "Workspace",
+            file: activeFile,
+            page: activePage,
+          }}
           messages={messages}
           onAssistantMessage={onAssistantMessage}
           onCitation={handleCitation}

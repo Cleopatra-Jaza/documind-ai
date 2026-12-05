@@ -49,11 +49,6 @@ interface Workspace {
   page: number
 }
 
-const WORKSPACES: Workspace[] = [
-  { id: "hr", name: "HR Policies", file: "Policy.pdf", page: 4 },
-  { id: "product", name: "Product Docs", file: "Product Handbook.pdf", page: 1 },
-]
-
 interface SidebarProps {
   activeWorkspaceId: string
   onWorkspaceChange: (id: string) => void
@@ -65,6 +60,7 @@ interface SidebarProps {
   }
   onImport?: (payload: { type: "file"; file: File } | { type: "url"; url: string }) => Promise<void>
   onCreateWorkspace?: (name: string) => Promise<void>
+  userWorkspaces?: Array<{ id: string; name: string }>
 }
 
 export function Sidebar({
@@ -73,6 +69,7 @@ export function Sidebar({
   usage,
   onImport,
   onCreateWorkspace,
+  userWorkspaces = [],
 }: SidebarProps) {
   const [theme, setTheme] = useState<"dark" | "light">("dark")
   const [urlDialogOpen, setUrlDialogOpen] = useState(false)
@@ -186,24 +183,24 @@ export function Sidebar({
           <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Workspaces</span>
         </div>
         <div className="space-y-1">
-          {WORKSPACES.map((ws) => {
-            const active = ws.id === activeWorkspaceId
-            return (
-              <button
-                key={ws.id}
-                onClick={() => onWorkspaceChange(ws.id)}
-                className={cn(
-                  "flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg transition-all",
-                  active
-                    ? "bg-[#3b82f6]/10 text-[#3b82f6] border border-[#3b82f6]/50"
-                    : "text-[#A1A1AA] hover:bg-white/5 hover:text-white"
-                )}
-              >
-                <LayoutDashboard size={17} />
-                {ws.name}
-              </button>
-            )
-          })}
+        {userWorkspaces.map((ws) => {
+          const active = ws.id === activeWorkspaceId
+          return (
+            <button
+              key={ws.id}
+              onClick={() => onWorkspaceChange(ws.id)}
+              className={cn(
+                "flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg transition-all",
+                active
+                  ? "bg-[#3b82f6]/10 text-[#3b82f6] border border-[#3b82f6]/50"
+                  : "text-[#A1A1AA] hover:bg-white/5 hover:text-white"
+              )}
+            >
+              <LayoutDashboard size={17} />
+              {ws.name}
+            </button>
+          )
+        })}
         </div>
 
         <div className="mt-8">
