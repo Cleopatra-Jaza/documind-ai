@@ -34,7 +34,12 @@ export async function POST(req: Request) {
     }
     const userId = user.id
 
-    let body: { messages: { role: string; content: string }[]; workspaceId: string }
+    let body: {
+      messages: { role: string; content: string; text?: string }[]
+      workspaceId: string
+      message?: string
+      content?: string
+    }
     try {
       body = await req.json()
     } catch {
@@ -42,14 +47,24 @@ export async function POST(req: Request) {
     }
 
     const { messages, workspaceId } = body
-    const userMessage = messages[messages.length - 1]
 
     if (!workspaceId) {
       return Response.json({ error: "workspaceId is required" }, { status: 400 })
     }
-    if (!userMessage || userMessage.role !== "user") {
+
+    // Safely extract the user's prompt from multiple possible field names
+    const lastMsg = messages?.[messages.length - 1]
+    const userText =
+      body.message ||
+      body.content ||
+      lastMsg?.content ||
+      lastMsg?.text
+
+    if (!userText || typeof userText !== "string" || !userText.trim()) {
       return Response.json({ error: "No user message provided" }, { status: 400 })
     }
+
+    const trimmedText = userText.trim()
 
     // Verify workspace ownership
     const { data: workspace, error: wsError } = await admin
@@ -108,7 +123,7 @@ export async function POST(req: Request) {
     const { error: userMsgError } = await admin.from("messages").insert({
       workspace_id: workspaceId,
       role: "user",
-      content: userMessage.content,
+      content: trimmedText,
     })
 
     if (userMsgError) {
@@ -121,7 +136,7 @@ export async function POST(req: Request) {
     // Generate embedding for the question
     const embeddingRes = await oa.embeddings.create({
       model: "text-embedding-3-small",
-      input: userMessage.content,
+      input: trimmedText,
     })
     const queryEmbedding = embeddingRes.data[0].embedding as number[]
 
@@ -210,7 +225,7 @@ ${contextText || "No relevant context found in your uploaded documents."}`
             return admin.from("messages").insert({
               workspace_id: workspaceId,
               role: "assistant",
-              content: fullText,
+              content: fullText || "I couldn't find the answer to that in your uploaded documents.",
             })
           }
           fullText += value ?? ""
