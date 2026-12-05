@@ -1,5 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { embedTexts } from "@/lib/gemini"
 
 const DEMO_EMAIL = "demo@documind.ai"
 const DEMO_PASSWORD = "documind-demo-2026"
@@ -165,12 +166,15 @@ export async function POST() {
       if ((existingChunks?.length ?? 0) > 0) continue
 
       const chunks = DOC_CHUNKS[doc.fileName] ?? []
-      for (const chunk of chunks) {
+      const chunkContents = chunks.map((c) => c.content)
+      const embeddings = await embedTexts(chunkContents)
+
+      for (let i = 0; i < chunks.length; i++) {
         await admin.from("document_chunks").insert({
           document_id: documentId,
-          page_number: chunk.page,
-          content: chunk.content,
-          embedding: new Array(768).fill(0),
+          page_number: chunks[i].page,
+          content: chunks[i].content,
+          embedding: embeddings[i],
         })
       }
     }
