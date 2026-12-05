@@ -1,11 +1,10 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { createOpenAI } from "@ai-sdk/openai"
+import { google } from "@ai-sdk/google"
 import { streamText } from "ai"
 import type { TextStreamPart } from "ai"
-import OpenAI from "openai"
+import { embedText } from "@/lib/gemini"
 
-const oa = new OpenAI({ apiKey: process.env.OPENAI_API_KEY?.trim() })
 const MAX_MESSAGES_PER_DAY = 25
 
 const SYSTEM_PROMPT = `You are DocuMind Assistant. Answer ONLY using the retrieved context chunks below.
@@ -22,15 +21,13 @@ const META_MARKER = "__DOCUMIND_META__"
 
 export async function POST(req: Request) {
   try {
-    // Explicit OpenAI API key guard
-    const openaiKey = process.env.OPENAI_API_KEY?.trim() || ""
-    if (!openaiKey || !openaiKey.startsWith("sk-")) {
+    // Explicit Gemini API key guard
+    const geminiKey = process.env.GEMINI_API_KEY?.trim() || ""
+    if (!geminiKey) {
       return Response.json(
         {
           error:
-            "Invalid OPENAI_API_KEY in server env (starts with: " +
-            openaiKey.slice(0, 8) +
-            "). Set a valid sk-... key in Vercel.",
+            "Invalid GEMINI_API_KEY in server env. Set a valid Gemini API key in Vercel.",
         },
         { status: 500 }
       )
@@ -147,12 +144,8 @@ export async function POST(req: Request) {
       )
     }
 
-    // Generate embedding for the question
-    const embeddingRes = await oa.embeddings.create({
-      model: "text-embedding-3-small",
-      input: trimmedText,
-    })
-    const queryEmbedding = embeddingRes.data[0].embedding as number[]
+    // Generate embedding for the question using Gemini
+    const queryEmbedding = await embedText(trimmedText)
 
     // Retrieve matching chunks filtered strictly by workspace
     const { data: chunks, error: rpcError } = await admin.rpc("match_document_chunks", {
@@ -204,7 +197,7 @@ RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
     const result = streamText({
-      model: createOpenAI({ apiKey: openaiKey }).chat("gpt-4o-mini"),
+      model: google("gemini-2.5-flash"),
       system: systemWithContext,
       messages: messages.map((m) => ({
         role: m.role as "user" | "assistant" | "system",
@@ -254,7 +247,6 @@ ${contextText || "No relevant context found in your uploaded documents."}`
 
     if (streamError) {
       console.error("Stream processing error:", streamError)
-      // Still return the stream; DB persistence failure shouldn't break the response
     }
 
     // Encode text stream + append metadata marker at end

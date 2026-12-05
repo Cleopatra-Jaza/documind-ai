@@ -2,9 +2,7 @@ import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { PDFParse } from "pdf-parse"
 import { load as loadCheerio } from "cheerio"
-import OpenAI from "openai"
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY?.trim() })
+import { embedTexts } from "@/lib/gemini"
 
 const CHUNK_SIZE = 800
 const CHUNK_OVERLAP = 150
@@ -39,14 +37,6 @@ function chunkText(text: string, pageNumber: number): Chunk[] {
     if (start >= len) break
   }
   return chunks
-}
-
-async function embedTexts(texts: string[]): Promise<number[][]> {
-  const response = await openai.embeddings.create({
-    model: "text-embedding-3-small",
-    input: texts,
-  })
-  return response.data.map((item) => item.embedding)
 }
 
 export async function POST(req: Request) {

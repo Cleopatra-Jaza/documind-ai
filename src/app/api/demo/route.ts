@@ -170,7 +170,7 @@ export async function POST() {
           document_id: documentId,
           page_number: chunk.page,
           content: chunk.content,
-          embedding: new Array(1536).fill(0),
+          embedding: new Array(768).fill(0),
         })
       }
     }
