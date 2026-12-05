@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { toast } from "sonner"
 
 export interface ChatMessage {
   id: string
@@ -100,9 +101,10 @@ export function ChatPanel({
       })
 
       if (!res.ok || !res.body) {
-        await res.json().catch(() => {})
+        const err = await res.json().catch(() => ({}))
         setStreaming(false)
         setStreamText("")
+        toast.error(err.error || "Failed to send message")
         return
       }
 
@@ -166,6 +168,7 @@ export function ChatPanel({
     } catch (err) {
       setStreaming(false)
       setStreamText("")
+      toast.error("Failed to send message")
       console.error(err)
     }
   }, [draft, streaming, messages, workspace.id, onAssistantMessage])

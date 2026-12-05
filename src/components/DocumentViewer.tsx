@@ -67,7 +67,7 @@ export function DocumentViewer({
   const effectiveChunks =
     documentChunks.length > 0 ? documentChunks : fallbackDemoChunks
   const chunksByPage: Record<number, { page_number: number; content: string }[]> = {}
-  for (const chunk of documentChunks) {
+  for (const chunk of effectiveChunks) {
     if (!chunksByPage[chunk.page_number]) {
       chunksByPage[chunk.page_number] = []
     }

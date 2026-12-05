@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { toast } from "sonner"
 import dynamic from "next/dynamic"
 import { ChatPanel, type ChatMessage } from "@/components/ChatPanel"
 import { Sidebar } from "@/components/Sidebar"
@@ -88,7 +89,10 @@ export default function Page() {
     fetch("/api/usage")
       .then((res) => res.json())
       .then((data) => setUsage(data))
-      .catch(() => {})
+      .catch((err) => {
+        toast.error("Failed to load usage limits")
+        console.error(err)
+      })
   }, [])
 
   // Fetch documents for the active workspace
@@ -116,8 +120,9 @@ export default function Page() {
           setDocumentId(null)
           setChunks([])
         }
-      } catch {
-        // ignore
+      } catch (err) {
+        toast.error("Failed to load documents")
+        console.error(err)
       }
     })()
     return () => {
@@ -164,6 +169,63 @@ export default function Page() {
     [allDocuments, activeWorkspaceId],
   )
 
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+  const onImport = useCallback(
+    async (payload: { type: "file"; file: File } | { type: "url"; url: string }) => {
+      setProcessing({ shown: true, step: "uploading" })
+      await sleep(700)
+
+      setProcessing({ shown: true, step: "reading" })
+      const formData = new FormData()
+      formData.append("workspaceId", activeWorkspaceId)
+      if (payload.type === "file") {
+        formData.append("file", payload.file)
+      } else {
+        formData.append("url", payload.url)
+      }
+
+      const res = await fetch("/api/ingest", { method: "POST", body: formData })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        setProcessing({ shown: false, step: null })
+        toast.error(err.error || "Ingest failed")
+        return
+      }
+
+      setProcessing({ shown: true, step: "processing" })
+      await sleep(600)
+      setProcessing({ shown: false, step: null })
+
+      const result = await res.json()
+      toast.success("Document ready", {
+        description: `Indexed ${result.page_count ?? 0} page(s) and ${result.chunks ?? 0} chunk(s).`,
+      })
+
+      // Refresh documents list for the current workspace
+      ;(async () => {
+        try {
+          const docsRes = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+          if (!docsRes.ok) return
+          const data = await docsRes.json()
+          const docs: Document[] = data.documents ?? []
+          if (docs.length > 0) {
+            setAllDocuments(docs)
+            const newDoc = docs.find((d) => d.id === result.documentId) ?? docs[0]
+            setActiveDocument(newDoc)
+            setDocumentId(newDoc.id)
+            setActiveFile(newDoc.file_name)
+            setActivePage(newDoc.file_name === "Policy.pdf" ? 4 : 1)
+            setChunks((data.chunksByDoc ?? {})[newDoc.id] ?? [])
+          }
+        } catch {
+          // ignore
+        }
+      })()
+    },
+    [activeWorkspaceId],
+  )
+
   return (
     <div className="flex h-[100dvh] w-full bg-[#0f1117] text-[#E4E4E7]">
       <Toaster />
@@ -171,6 +233,7 @@ export default function Page() {
         activeWorkspaceId={activeWorkspaceId}
         onWorkspaceChange={selectWorkspace}
         usage={usage}
+        onImport={onImport}
       />
       <div className="flex-1 flex flex-col min-w-0">
         <ChatPanel

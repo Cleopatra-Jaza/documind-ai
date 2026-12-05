@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { toast } from "sonner"
 import {
   Card,
   CardContent,
@@ -141,6 +142,7 @@ export function Sidebar({
         <Button
           variant="outline"
           className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-white/10 text-[#E4E4E7] hover:bg-white/5 hover:text-white"
+          onClick={() => toast.info("Workspace creation coming soon")}
         >
           <Plus size={16} className="mr-2" /> + New Workspace
         </Button>
