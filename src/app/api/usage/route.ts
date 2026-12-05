@@ -1,0 +1,96 @@
+import { createServiceRoleClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
+
+const MAX_WORKSPACES = 3
+const MAX_MESSAGES_PER_DAY = 25
+
+export async function GET() {
+  const admin = createServiceRoleClient()
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const userId = user.id
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const { count: wsCount } = await admin
+    .from("workspaces")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+
+  const { count: msgCount } = await admin
+    .from("messages")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", today.toISOString())
+
+  const workspaces = wsCount ?? 0
+  const messages = msgCount ?? 0
+
+  return Response.json({
+    workspaces,
+    workspacesLimit: MAX_WORKSPACES,
+    messages,
+    messagesLimit: MAX_MESSAGES_PER_DAY,
+    workspacesRemaining: Math.max(0, MAX_WORKSPACES - workspaces),
+    messagesRemaining: Math.max(0, MAX_MESSAGES_PER_DAY - messages),
+  })
+}
+
+export async function POST() {
+  const admin = createServiceRoleClient()
+  const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const userId = user.id
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  // Enforce workspace creation limit
+  const { count: wsCount } = await admin
+    .from("workspaces")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+
+  if ((wsCount ?? 0) >= MAX_WORKSPACES) {
+    return Response.json(
+      { error: "Workspace limit reached (max 3 per user)" },
+      { status: 403 }
+    )
+  }
+
+  return Response.json({ ok: true })
+}
+
+export async function checkMessageLimit(userId: string): Promise<{ allowed: boolean; remaining: number }> {
+  const admin = createServiceRoleClient()
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const { count: msgCount } = await admin
+    .from("messages")
+    .select("*", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", today.toISOString())
+
+  const messages = msgCount ?? 0
+  const remaining = Math.max(0, MAX_MESSAGES_PER_DAY - messages)
+
+  return { allowed: messages < MAX_MESSAGES_PER_DAY, remaining }
+}
+
+export { MAX_WORKSPACES, MAX_MESSAGES_PER_DAY }

@@ -1,0 +1,358 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { CheckCircle2, ExternalLink, Paperclip, Send, X } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+
+export interface ChatMessage {
+  id: string
+  role: "user" | "assistant"
+  text: string
+  citations?: { file: string; page: number; documentId: string; snippet: string }[]
+  suggestions?: string[]
+}
+
+type ProcessingStep = "uploading" | "reading" | "processing" | "ready"
+
+const STEP_LABELS: Record<ProcessingStep, string> = {
+  uploading: "Uploading document…",
+  reading: "Reading pages…",
+  processing: "Processing AI Memory…",
+  ready: "Ready",
+}
+
+const STEP_PROGRESS: Record<ProcessingStep, number> = {
+  uploading: 25,
+  reading: 50,
+  processing: 75,
+  ready: 100,
+}
+
+const META_MARKER = "__DOCUMIND_META__"
+
+const BOT_AVATAR = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="8" r="5" />
+    <path d="M8 13h8" />
+    <path d="M10 3v4" />
+    <path d="M14 3v4" />
+    <rect x="9" y="17" width="6" height="2" rx="1" />
+  </svg>
+)
+
+interface ChatPanelProps {
+  workspace: { id: string; name: string; file: string; page: number }
+  messages: ChatMessage[]
+  onAssistantMessage: (message: ChatMessage) => void
+  onCitation: (file: string, page: number, documentId: string, snippet: string) => void
+  processing: { shown: boolean; step: ProcessingStep | null }
+  onToggleProcessing: () => void
+  bannerDismissed: boolean
+  onDismissBanner: () => void
+}
+
+export function ChatPanel({
+  workspace,
+  messages,
+  onAssistantMessage,
+  onCitation,
+  processing,
+  onToggleProcessing,
+  bannerDismissed,
+  onDismissBanner,
+}: ChatPanelProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
+  }, [messages])
+
+  const [draft, setDraft] = useState("")
+  const [streaming, setStreaming] = useState(false)
+  const [streamText, setStreamText] = useState("")
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const handleSend = useCallback(async () => {
+    if (!draft.trim() || streaming) return
+    const userText = draft
+    setDraft("")
+    setStreaming(true)
+    setStreamText("")
+
+    const userMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      role: "user",
+      text: userText,
+    }
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [...messages, userMsg],
+          workspaceId: workspace.id,
+        }),
+      })
+
+      if (!res.ok || !res.body) {
+        await res.json().catch(() => {})
+        setStreaming(false)
+        setStreamText("")
+        return
+      }
+
+      const decoder = new TextDecoder()
+      let buffer = ""
+      let fullText = ""
+      let citations: ChatMessage["citations"] = []
+      let suggestions: string[] = []
+      const reader = res.body!.getReader()
+
+      while (true) {
+        const readResult = await reader.read()
+        if (readResult.done) break
+        const value = readResult.value
+        if (!value) continue
+        buffer += decoder.decode(value, { stream: true })
+
+        // Check for metadata marker
+        const markerIdx = buffer.indexOf(META_MARKER)
+        if (markerIdx !== -1) {
+          const beforeMarker = buffer.slice(0, markerIdx)
+          const afterMarker = buffer.slice(markerIdx + META_MARKER.length)
+          try {
+            const meta = JSON.parse(afterMarker)
+            if (meta.citations) citations = meta.citations
+            if (meta.suggestedQuestions) suggestions = meta.suggestedQuestions
+          } catch {}
+          fullText += beforeMarker
+          setStreamText(fullText)
+          break
+        }
+
+        const lines = buffer.split("\n")
+        buffer = lines.pop() ?? ""
+
+        for (const line of lines) {
+          if (line.startsWith("0:")) {
+            try {
+              const delta = JSON.parse(line.slice(2))
+              if (typeof delta === "string") {
+                fullText += delta
+                setStreamText(fullText)
+              }
+            } catch {}
+          }
+        }
+      }
+
+      setStreaming(false)
+      setStreamText("")
+
+      const assistantMsg: ChatMessage = {
+        id: `msg-${Date.now()}`,
+        role: "assistant",
+        text: fullText || "I couldn't find the answer to that in your uploaded documents.",
+        citations,
+        suggestions,
+      }
+
+      onAssistantMessage(assistantMsg)
+    } catch (err) {
+      setStreaming(false)
+      setStreamText("")
+      console.error(err)
+    }
+  }, [draft, streaming, messages, workspace.id, onAssistantMessage])
+
+  return (
+    <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
+      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
+        <div className="flex items-center gap-3">
+          <Avatar className="bg-[#0f1117] border-white/10">
+            <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
+          </Avatar>
+          <div>
+            <div className="text-sm font-semibold text-white">{workspace.name}</div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="h-2 w-2 rounded-full bg-[#22c55e] animate-pulse" />
+              <span className="text-[#94A3B8]">DocuMind Assistant • Online</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onToggleProcessing}
+            className="text-xs border-white/10 text-[#94A3B8] hover:text-white hover:border-white/30 px-2"
+          >
+            {processing.shown ? "Hide status" : "Show status"}
+          </Button>
+        </div>
+      </header>
+
+      {processing.shown && (
+        <div className="shrink-0 border-b border-white/10 bg-[#161922]/60 px-4">
+          <div className="flex items-center gap-3 px-1 py-2">
+            <span className="text-[#94A3B8] text-xs">Processing</span>
+            <div className="flex-1">
+              <div className="flex items-center justify-between text-xs mb-1">
+                <span className="text-[#A1A1AA]">{STEP_LABELS[processing.step ?? "ready"]}</span>
+                <span className={`text-xs font-medium ${processing.step === "ready" ? "text-[#22c55e]" : "text-[#3b82f6]"}`}>
+                  {processing.step === "ready" ? "✓ ready" : `${STEP_PROGRESS[processing.step ?? "ready"]}%`}
+                </span>
+              </div>
+              <div className="h-[3px] w-full rounded-full bg-[#0f1117] overflow-hidden">
+                <div
+                  className="h-full bg-[#3b82f6] transition-all duration-700 ease-out"
+                  style={{ width: `${STEP_PROGRESS[processing.step ?? "ready"]}%` }}
+                />
+              </div>
+            </div>
+            {processing.step === "ready" && <CheckCircle2 size={16} className="text-[#22c55e]" />}
+          </div>
+        </div>
+      )}
+
+      {!bannerDismissed && (
+        <div className="mx-4 mt-4 shrink-0">
+          <Card className="border border-[#3b82f6]/30 bg-[#0f1117]/50">
+            <CardContent className="px-4 py-3">
+              <div className="flex gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#161922] text-[#3b82f6]">
+                  {BOT_AVATAR}
+                </div>
+                <div className="flex flex-col leading-none">
+                  <div className="text-sm font-semibold text-white">Hi! I&apos;m DocuMind Assistant.</div>
+                  <div className="text-sm text-[#A1A1AA]">Ask me anything about your HR Policies.</div>
+                </div>
+                <Button variant="ghost" size="icon-sm" onClick={onDismissBanner} className="size-6 p-0 text-[#A1A1AA] hover:text-white">
+                  <X size={16} />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className="flex-1 overflow-y-auto p-4" ref={scrollRef}>
+        {messages.map((message) => (
+          <div
+            key={message.id}
+            className={cn(
+              "mb-6",
+              message.role === "user" ? "flex justify-end" : "flex justify-start",
+            )}
+          >
+            {message.role === "user" ? (
+              <div className="max-w-[80%] rounded-xl bg-[#1e2330] border border-white/10 p-3 text-sm leading-relaxed text-white shadow-sm">
+                {renderLines(message.text)}
+              </div>
+            ) : (
+              <div className="max-w-[82%]">
+                <div className="rounded-xl border border-white/10 bg-[#161922] p-3 text-sm leading-relaxed text-[#CBD5E1] shadow-sm">
+                  {renderLines(message.text)}
+                </div>
+                {message.citations && message.citations.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {message.citations.map((citation) => (
+                      <Badge
+                        key={`${citation.documentId}-${citation.page}`}
+                        variant="outline"
+                        onClick={() =>
+                          onCitation(
+                            citation.file,
+                            citation.page,
+                            citation.documentId,
+                            citation.snippet,
+                          )
+                        }
+                        className="cursor-pointer border-[#3b82f6] text-[#3b82f6] hover:bg-[#3b82f6]/10 hover:text-white text-xs px-2.5 py-1.5 transition-colors"
+                      >
+                        Source: {citation.file} (Page {citation.page}){" "}
+                        <ExternalLink size={12} className="ml-1 opacity-60" />
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+                {message.suggestions && message.suggestions.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {message.suggestions.map((suggestion) => (
+                      <Button
+                        key={suggestion}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setDraft(suggestion)}
+                        className="text-xs border-[#3b82f6]/40 text-[#94A3B8] hover:text-[#3b82f6] hover:border-[#3b82f6] px-3 py-1.5 transition-colors"
+                      >
+                        {suggestion}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+        {streaming && streamText && (
+          <div className="mb-6 flex justify-start">
+            <div className="max-w-[82%] rounded-xl border border-white/10 bg-[#161922] p-3 text-sm leading-relaxed text-[#CBD5E1] shadow-sm animate-pulse">
+              {renderLines(streamText)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <footer className="h-14 shrink-0 border-t border-white/10 bg-[#161922] px-4">
+        <div className="flex h-full items-center gap-2 rounded-xl border border-white/10 bg-[#0f1117] px-3 py-2 focus-within:border-[#3b82f6] focus-within:ring-1 focus-within:ring-[#3b82f6]">
+          <button
+            onClick={() => fileInput.current?.click()}
+            disabled={streaming}
+            className={cn("text-[#94A3B8] hover:text-white transition-colors", streaming && "opacity-50")}
+            aria-label="Attach file"
+          >
+            <Paperclip size={18} />
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".pdf,.docx,.txt"
+            className="hidden"
+            onChange={() => {}}
+          />
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !streaming) handleSend()
+            }}
+            disabled={streaming}
+            placeholder="Ask DocuMind Assistant…"
+            className="flex-1 min-w-0 bg-transparent text-xs text-[#CBD5E1] placeholder-[#71717A] outline-none"
+          />
+          <Button
+            disabled={!draft.trim() || streaming}
+            onClick={handleSend}
+            className="shrink-0 text-xs font-medium bg-[#3b82f6] text-[#0f1117] hover:bg-[#3b82f6]/90 disabled:opacity-40 disabled:cursor-not-allowed px-3"
+          >
+            <Send size={16} className="mr-1.5" /> Send
+          </Button>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+function renderLines(text: string) {
+  return text.split("\n").map((line, i) => (
+    <div key={i} className="text-sm leading-relaxed">
+      {line}
+    </div>
+  ))
+}

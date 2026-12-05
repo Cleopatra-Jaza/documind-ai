@@ -1,36 +1,276 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DocuMind AI (CiteBase)
 
-## Getting Started
+Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, OpenAI embeddings, and Vercel AI SDK streaming.
 
-First, run the development server:
+## Overview
+
+DocuMind AI lets recruiters, HR teams, and product managers upload PDFs and website URLs, then ask natural-language questions against their indexed documents. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded PDF viewer.
+
+## Key Features
+
+| Feature | Description |
+|---|---|
+| **Workspace isolation** | Multi-tenant workspaces (e.g. "HR Policies", "Product Docs") with row-level security; each user sees only their own documents. |
+| **1-Click Recruiter Demo** | Zero-friction onboarding via `/api/demo` — creates/signs in a demo user, seeds two workspaces with `Policy.pdf` and `Product_Specs.pdf`, pre-embedded chunks, and welcome chat history. |
+| **Page-level PDF citations** | Answers cite `Source: Policy.pdf (Page 4)`. Clicking a badge loads the PDF in the right panel, navigates to the exact page, and highlights the matching snippet in blue with smooth scroll. |
+| **Anti-hallucination guardrails** | Strict system prompt forces the model to answer **only** from retrieved context; otherwise it must respond verbatim: *"I couldn't find the answer to that in your uploaded documents."* |
+| **Usage limits** | Enforced backend quotas: max 3 workspaces per user, max 25 messages/day, with real-time progress bars in the sidebar. |
+| **Streaming RAG chat** | `streamText` + `gpt-4o-mini` streams answers token-by-token with structured metadata (citations + suggested follow-ups) appended to the data stream. |
+| **Dark-mode SaaS UI** | Slate/zinc theme (`#0F1117` background, `#161922` panels, `#3B82F6` primary blue) with responsive 3-column layout: Sidebar / Chat Panel / Document Viewer. |
+
+## System Architecture
+
+```mermaid
+graph TD
+    subgraph Frontend[Next.js 16 Frontend]
+        UI[3-Column Dark UI<br/>Sidebar • ChatPanel • DocumentViewer]
+        Login[Login Page<br/>Email/Password + 1-Click Demo]
+    end
+
+    subgraph Ingest[Ingestion API — /api/ingest]
+        PDF[PDF Upload<br/>multipart/form-data]
+        URL[Website URL<br/>JSON body]
+        PP[pdf-parse / Cheerio<br/>page-by-page text extraction]
+        Chunk[Chunking<br/>800 chars / 150 overlap]
+        Emb[OpenAI text-embedding-3-small<br/>1536-dim vectors]
+    end
+
+    subgraph Storage[Supabase — pgvector]
+        StorageBucket[documents bucket<br/>raw PDF files]
+        Tables[Tables<br/>workspaces • documents<br/>document_chunks • messages]
+        RLS[Row-Level Security<br/>workspace isolation]
+    end
+
+    subgraph RAG[RAG Chat API — /api/chat]
+        Auth[Auth session validation<br/>+ usage limit check]
+        QEmb[Query embedding]
+        Match[match_document_chunks RPC<br/>p_workspace_id filter]
+        LLM[gpt-4o-mini<br/>streamText]
+        Meta[Citations + suggested questions]
+    end
+
+    UI --> Login
+    UI -->|upload PDF / URL| Ingest
+    PDF --> PP
+    URL --> PP
+    PP --> Chunk
+    Chunk --> Emb
+    Emb -->|store chunks| Tables
+    PDF -->|upload raw| StorageBucket
+    UI -->|ask question| RAG
+    RAG --> Auth
+    RAG --> QEmb
+    QEmb --> Match
+    Match -->|top-5 chunks| Tables
+    Tables --> LLM
+    LLM -->|stream answer + meta| UI
+    UI -->|click citation| DocumentViewer
+    DocumentViewer -->|signed URL| StorageBucket
+    DocumentViewer -->|highlight snippet| Tables
+```
+
+## Local Setup
+
+### Prerequisites
+
+- Node.js 18+
+- pnpm / npm / yarn
+- A Supabase project with the `pgvector` extension enabled
+- An OpenAI API key
+
+### 1. Clone & install
+
+```bash
+cd documind-ai
+npm install
+```
+
+### 2. Environment variables
+
+Create `.env.local` in the project root:
+
+```env
+# Supabase (SSR / Browser / Service Role)
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# OpenAI
+OPENAI_API_KEY=sk-your-openai-key
+```
+
+### 3. Supabase schema
+
+Run the following SQL in your Supabase SQL editor to create tables, enable RLS, and register the `match_document_chunks` RPC:
+
+```sql
+-- Enable pgvector extension
+create extension if not exists vector;
+
+-- Profiles (extends auth.users)
+create table if not exists profiles (
+  id uuid references auth.users on delete cascade primary key,
+  full_name text,
+  created_at timestamptz default now()
+);
+
+-- Workspaces
+create table if not exists workspaces (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  name text not null,
+  created_at timestamptz default now()
+);
+
+-- Documents
+create table if not exists documents (
+  id uuid default gen_random_uuid() primary key,
+  workspace_id uuid references workspaces(id) on delete cascade not null,
+  file_name text not null,
+  page_count int default 0,
+  storage_path text,
+  status text default 'processing', -- processing | ready | error
+  created_at timestamptz default now()
+);
+
+-- Document chunks with pgvector embeddings
+create table if not exists document_chunks (
+  id uuid default gen_random_uuid() primary key,
+  document_id uuid references documents(id) on delete cascade not null,
+  page_number int not null,
+  content text not null,
+  embedding vector(1536),
+  created_at timestamptz default now()
+);
+
+-- Messages (chat history)
+create table if not exists messages (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  workspace_id uuid references workspaces(id) on delete cascade not null,
+  role text not null, -- user | assistant
+  content text not null,
+  citations jsonb,
+  suggested_questions jsonb,
+  created_at timestamptz default now()
+);
+
+-- Storage bucket for raw PDF files
+insert into storage.buckets (id, name, public)
+values ('documents', 'documents', false)
+on conflict (id) do nothing;
+
+-- RLS policies
+alter table profiles enable row level security;
+alter table workspaces enable row level security;
+alter table documents enable row level security;
+alter table document_chunks enable row level security;
+alter table messages enable row level security;
+
+create policy "users own profiles" on profiles
+  for all using (auth.uid() = id);
+
+create policy "users own workspaces" on workspaces
+  for all using (auth.uid() = user_id);
+
+create policy "users see workspace documents" on documents
+  for all using (
+    exists (select 1 from workspaces w where w.id = documents.workspace_id and w.user_id = auth.uid())
+  );
+
+create policy "users see workspace chunks" on document_chunks
+  for all using (
+    exists (
+      select 1 from documents d
+      join workspaces w on w.id = d.workspace_id
+      where d.id = document_chunks.document_id and w.user_id = auth.uid()
+    )
+  );
+
+create policy "users see workspace messages" on messages
+  for all using (
+    exists (select 1 from workspaces w where w.id = messages.workspace_id and w.user_id = auth.uid())
+  );
+
+-- Vector search RPC (filtered strictly by workspace)
+create or replace function match_document_chunks(
+  p_workspace_id uuid,
+  p_query_embedding vector,
+  p_match_threshold float,
+  p_match_count int
+)
+returns table (
+  document_id uuid,
+  file_name text,
+  page_number int,
+  content text,
+  similarity float
+)
+language plpgsql
+as $$
+begin
+  return query
+  select d.id as document_id, d.file_name, dc.page_number, dc.content,
+         1 - (dc.embedding <=> p_query_embedding) as similarity
+  from document_chunks dc
+  join documents d on d.id = dc.document_id
+  where d.workspace_id = p_workspace_id
+    and 1 - (dc.embedding <=> p_query_embedding) > p_match_threshold
+  order by similarity desc
+  limit p_match_count;
+end;
+$$;
+```
+
+### 4. Run locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` — you'll be redirected to `/login`. Use **1-Click Try Live Demo** to instantiate the recruiter demo user and seed workspaces immediately.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment Variables (Vercel)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Description | Example |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL | `https://abc123.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon (public) key | `eyJhbG...` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role key (server-only) | `eyJhbG...` |
+| `OPENAI_API_KEY` | Yes | OpenAI API key for embeddings + chat | `sk-proj-...` |
 
-## Learn More
+Add all four in **Vercel Project Settings → Environment Variables**, then redeploy.
 
-To learn more about Next.js, take a look at the following resources:
+## Project Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/
+├── app/
+│   ├── page.tsx                 # Main 3-column dashboard
+│   ├── login/page.tsx           # Login + 1-Click Demo CTA
+│   ├── api/
+│   │   ├── chat/route.ts        # RAG streaming chat
+│   │   ├── demo/route.ts        # Demo user + workspace seeding
+│   │   ├── ingest/route.ts      # PDF/URL ingestion pipeline
+│   │   └── usage/route.ts       # Workspace/message limit checks
+│   └── layout.tsx
+├── components/
+│   ├── Sidebar.tsx              # Left panel: upload, workspaces, usage
+│   ├── ChatPanel.tsx            # Center panel: streaming RAG chat
+│   └── DocumentViewer.tsx       # Right panel: react-pdf + snippet highlight
+├── lib/supabase/
+│   ├── client.ts                # Browser Supabase client
+│   ├── server.ts                # SSR Supabase client
+│   └── admin.ts                 # Service-role Supabase client
+└── middleware.ts                # Auth route protection
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Verification
 
-## Deploy on Vercel
+```bash
+npm run build      # production build + typecheck
+npm run lint       # ESLint
+npx tsc --noEmit   # TypeScript check
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All checks pass cleanly on the current tree.
