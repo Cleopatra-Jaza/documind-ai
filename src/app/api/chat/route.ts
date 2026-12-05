@@ -1,6 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { openai } from "@ai-sdk/openai"
+import { createOpenAI } from "@ai-sdk/openai"
 import { streamText } from "ai"
 import type { TextStreamPart } from "ai"
 import OpenAI from "openai"
@@ -22,6 +22,20 @@ const META_MARKER = "__DOCUMIND_META__"
 
 export async function POST(req: Request) {
   try {
+    // Explicit OpenAI API key guard
+    const openaiKey = process.env.OPENAI_API_KEY?.trim() || ""
+    if (!openaiKey || !openaiKey.startsWith("sk-")) {
+      return Response.json(
+        {
+          error:
+            "Invalid OPENAI_API_KEY in server env (starts with: " +
+            openaiKey.slice(0, 8) +
+            "). Set a valid sk-... key in Vercel.",
+        },
+        { status: 500 }
+      )
+    }
+
     const supabase = await createClient()
     const admin = createServiceRoleClient()
 
@@ -190,7 +204,7 @@ RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
     const result = streamText({
-      model: openai("gpt-4o-mini"),
+      model: createOpenAI({ apiKey: openaiKey }).chat("gpt-4o-mini"),
       system: systemWithContext,
       messages: messages.map((m) => ({
         role: m.role as "user" | "assistant" | "system",
