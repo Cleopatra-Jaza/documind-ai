@@ -20,6 +20,21 @@ export async function GET() {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
+  // Get user's workspace IDs for counting messages
+  const { data: userWorkspaces, error: wsListError } = await admin
+    .from("workspaces")
+    .select("id")
+    .eq("user_id", userId)
+
+  if (wsListError) {
+    return Response.json(
+      { error: `Failed to load workspaces: ${wsListError.message}` },
+      { status: 500 },
+    )
+  }
+
+  const workspaceIds = userWorkspaces?.map((w) => w.id) ?? []
+
   const { count: wsCount } = await admin
     .from("workspaces")
     .select("*", { count: "exact", head: true })
@@ -28,7 +43,8 @@ export async function GET() {
   const { count: msgCount } = await admin
     .from("messages")
     .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
+    .in("workspace_id", workspaceIds)
+    .eq("role", "user")
     .gte("created_at", today.toISOString())
 
   const workspaces = wsCount ?? 0
@@ -81,10 +97,23 @@ export async function checkMessageLimit(userId: string): Promise<{ allowed: bool
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
+  // Get user's workspace IDs for counting messages
+  const { data: userWorkspaces, error: wsListError } = await admin
+    .from("workspaces")
+    .select("id")
+    .eq("user_id", userId)
+
+  if (wsListError) {
+    return { allowed: false, remaining: 0 }
+  }
+
+  const workspaceIds = userWorkspaces?.map((w) => w.id) ?? []
+
   const { count: msgCount } = await admin
     .from("messages")
     .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
+    .in("workspace_id", workspaceIds)
+    .eq("role", "user")
     .gte("created_at", today.toISOString())
 
   const messages = msgCount ?? 0

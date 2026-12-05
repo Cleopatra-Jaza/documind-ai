@@ -65,13 +65,29 @@ export async function POST(req: Request) {
       )
     }
 
-    // Check daily message limit
+    // Check daily message limit — count by user's workspaces
     const today = new Date()
     today.setHours(0, 0, 0, 0)
+
+    const { data: userWorkspaces, error: wsListError } = await admin
+      .from("workspaces")
+      .select("id")
+      .eq("user_id", userId)
+
+    if (wsListError) {
+      return Response.json(
+        { error: `Failed to load workspaces: ${wsListError.message}` },
+        { status: 500 },
+      )
+    }
+
+    const workspaceIds = userWorkspaces?.map((w) => w.id) ?? []
+
     const { count: msgCount, error: msgCountError } = await admin
       .from("messages")
       .select("*", { count: "exact", head: true })
-      .eq("user_id", userId)
+      .in("workspace_id", workspaceIds)
+      .eq("role", "user")
       .gte("created_at", today.toISOString())
 
     if (msgCountError) {
@@ -197,8 +213,6 @@ ${contextText || "No relevant context found in your uploaded documents."}`
               workspace_id: workspaceId,
               role: "assistant",
               content: fullText,
-              citations,
-              suggested_questions: suggestedQuestions.slice(0, 3),
             })
           }
           fullText += value ?? ""

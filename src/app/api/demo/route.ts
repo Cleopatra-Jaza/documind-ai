@@ -180,14 +180,23 @@ export async function POST() {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
+  // Get workspace IDs for this user
+  const { data: demoWorkspaces, error: wsListError } = await admin
+    .from("workspaces")
+    .select("id")
+    .eq("user_id", userId)
+
+  const demoWorkspaceIds = demoWorkspaces?.map((w) => w.id) ?? []
+  const targetWorkspace = workspaces[0]?.id
+
   const { data: messagesToday } = await admin
     .from("messages")
     .select("id")
-    .eq("user_id", userId)
+    .in("workspace_id", demoWorkspaceIds)
+    .eq("role", "user")
     .gte("created_at", today.toISOString())
 
   const messageCount = messagesToday?.length ?? 0
-  const targetWorkspace = workspaces[0]?.id
 
   if (messageCount === 0 && targetWorkspace) {
     await admin.from("messages").insert([
@@ -209,7 +218,8 @@ export async function POST() {
   const { count: msgCount } = await admin
     .from("messages")
     .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
+    .in("workspace_id", demoWorkspaceIds)
+    .eq("role", "user")
     .gte("created_at", today.toISOString())
 
   return Response.json({
