@@ -113,6 +113,7 @@ export async function POST(req: Request) {
       .insert({
         workspace_id: workspaceId,
         file_name: fileName,
+        file_type: "pdf",
         page_count: 0,
         storage_path: null,
         status: "uploading",
@@ -161,6 +162,7 @@ export async function POST(req: Request) {
       .insert({
         workspace_id: workspaceId,
         file_name: fileName,
+        file_type: "url",
         page_count: 0,
         storage_path: url,
         status: "processing",

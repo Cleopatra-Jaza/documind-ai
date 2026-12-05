@@ -144,6 +144,7 @@ export async function POST() {
           .insert({
             workspace_id: ws.id,
             file_name: doc.fileName,
+            file_type: "pdf",
             page_count: doc.pageCount,
           })
           .select("id")
