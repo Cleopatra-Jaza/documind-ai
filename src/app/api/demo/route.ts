@@ -201,7 +201,6 @@ export async function POST() {
   if (messageCount === 0 && targetWorkspace) {
     await admin.from("messages").insert([
       {
-        user_id: userId,
         workspace_id: targetWorkspace,
         role: "assistant",
         content: "Hi! I'm DocuMind Assistant. Ask me anything about your HR Policies.",

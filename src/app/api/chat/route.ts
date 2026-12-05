@@ -106,7 +106,6 @@ export async function POST(req: Request) {
 
     // Save user message
     const { error: userMsgError } = await admin.from("messages").insert({
-      user_id: userId,
       workspace_id: workspaceId,
       role: "user",
       content: userMessage.content,
@@ -209,7 +208,6 @@ ${contextText || "No relevant context found in your uploaded documents."}`
           const { done, value } = result
           if (done) {
             return admin.from("messages").insert({
-              user_id: userId,
               workspace_id: workspaceId,
               role: "assistant",
               content: fullText,
