@@ -5,7 +5,7 @@ import { streamText } from "ai"
 import type { TextStreamPart } from "ai"
 import OpenAI from "openai"
 
-const oa = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+const oa = new OpenAI({ apiKey: process.env.OPENAI_API_KEY?.trim() })
 const MAX_MESSAGES_PER_DAY = 25
 
 const SYSTEM_PROMPT = `You are DocuMind Assistant. Answer ONLY using the retrieved context chunks below.

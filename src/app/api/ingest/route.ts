@@ -4,7 +4,7 @@ import { PDFParse } from "pdf-parse"
 import { load as loadCheerio } from "cheerio"
 import OpenAI from "openai"
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY?.trim() })
 
 const CHUNK_SIZE = 800
 const CHUNK_OVERLAP = 150
