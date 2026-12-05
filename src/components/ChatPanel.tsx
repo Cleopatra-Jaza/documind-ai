@@ -101,10 +101,16 @@ export function ChatPanel({
       })
 
       if (!res.ok || !res.body) {
-        const err = await res.json().catch(() => ({}))
+        let errMessage = "Failed to send message"
+        try {
+          const errBody = await res.json()
+          errMessage = errBody.error || errMessage
+        } catch {
+          // ignore parse errors, use default
+        }
         setStreaming(false)
         setStreamText("")
-        toast.error(err.error || "Failed to send message")
+        toast.error(errMessage)
         return
       }
 
@@ -165,10 +171,10 @@ export function ChatPanel({
       }
 
       onAssistantMessage(assistantMsg)
-    } catch (err) {
+    } catch (err: any) {
       setStreaming(false)
       setStreamText("")
-      toast.error("Failed to send message")
+      toast.error(err?.message ?? "Failed to send message")
       console.error(err)
     }
   }, [draft, streaming, messages, workspace.id, onAssistantMessage])

@@ -2,7 +2,7 @@ import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { openai } from "@ai-sdk/openai"
 import { streamText } from "ai"
-import type { TextStreamPart, ToolSet } from "ai"
+import type { TextStreamPart } from "ai"
 import OpenAI from "openai"
 
 const oa = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
@@ -21,197 +21,234 @@ STRICT RULES:
 const META_MARKER = "__DOCUMIND_META__"
 
 export async function POST(req: Request) {
-  const supabase = await createClient()
-  const admin = createServiceRoleClient()
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser()
-  if (authError || !user) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 })
-  }
-  const userId = user.id
-
-  let body: { messages: { role: string; content: string }[]; workspaceId: string }
   try {
-    body = await req.json()
-  } catch {
-    return Response.json({ error: "Invalid JSON body" }, { status: 400 })
-  }
+    const supabase = await createClient()
+    const admin = createServiceRoleClient()
 
-  const { messages, workspaceId } = body
-  const userMessage = messages[messages.length - 1]
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
+    if (authError || !user) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    const userId = user.id
 
-  if (!workspaceId) {
-    return Response.json({ error: "workspaceId is required" }, { status: 400 })
-  }
-  if (!userMessage || userMessage.role !== "user") {
-    return Response.json({ error: "No user message provided" }, { status: 400 })
-  }
+    let body: { messages: { role: string; content: string }[]; workspaceId: string }
+    try {
+      body = await req.json()
+    } catch {
+      return Response.json({ error: "Invalid JSON body" }, { status: 400 })
+    }
 
-  // Verify workspace ownership
-  const { data: workspace, error: wsError } = await admin
-    .from("workspaces")
-    .select("id")
-    .eq("id", workspaceId)
-    .eq("user_id", userId)
-    .single()
-  if (wsError || !workspace) {
-    return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
-  }
+    const { messages, workspaceId } = body
+    const userMessage = messages[messages.length - 1]
 
-  // Check daily message limit
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const { count: msgCount } = await admin
-    .from("messages")
-    .select("*", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .gte("created_at", today.toISOString())
+    if (!workspaceId) {
+      return Response.json({ error: "workspaceId is required" }, { status: 400 })
+    }
+    if (!userMessage || userMessage.role !== "user") {
+      return Response.json({ error: "No user message provided" }, { status: 400 })
+    }
 
-  if ((msgCount ?? 0) >= MAX_MESSAGES_PER_DAY) {
-    return Response.json(
-      { error: "Daily message limit reached (25 messages per day)" },
-      { status: 403 }
-    )
-  }
+    // Verify workspace ownership
+    const { data: workspace, error: wsError } = await admin
+      .from("workspaces")
+      .select("id")
+      .eq("id", workspaceId)
+      .eq("user_id", userId)
+      .single()
+    if (wsError || !workspace) {
+      return Response.json(
+        { error: `Workspace not found or access denied: ${wsError?.message ?? "no workspace"}` },
+        { status: 404 },
+      )
+    }
 
-  // Save user message
-  await admin.from("messages").insert({
-    user_id: userId,
-    workspace_id: workspaceId,
-    role: "user",
-    content: userMessage.content,
-  })
+    // Check daily message limit
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const { count: msgCount, error: msgCountError } = await admin
+      .from("messages")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", today.toISOString())
 
-  // Generate embedding for the question
-  const embeddingRes = await oa.embeddings.create({
-    model: "text-embedding-3-small",
-    input: userMessage.content,
-  })
-  const queryEmbedding = embeddingRes.data[0].embedding as number[]
+    if (msgCountError) {
+      return Response.json(
+        { error: `Message limit check failed: ${msgCountError.message}` },
+        { status: 500 },
+      )
+    }
 
-  // Retrieve matching chunks filtered strictly by workspace
-  const { data: chunks } = await admin.rpc("match_document_chunks", {
-    p_workspace_id: workspaceId,
-    p_query_embedding: queryEmbedding,
-    p_match_threshold: 0.45,
-    p_match_count: 5,
-  })
+    if ((msgCount ?? 0) >= MAX_MESSAGES_PER_DAY) {
+      return Response.json(
+        { error: `Daily message limit reached (${MAX_MESSAGES_PER_DAY} messages per day)` },
+        { status: 403 },
+      )
+    }
 
-  const contextChunks = (chunks ?? []) as Array<{
-    document_id: string
-    file_name: string
-    page_number: number
-    content: string
-    similarity: number
-  }>
+    // Save user message
+    const { error: userMsgError } = await admin.from("messages").insert({
+      user_id: userId,
+      workspace_id: workspaceId,
+      role: "user",
+      content: userMessage.content,
+    })
 
-  const contextText = contextChunks
-    .map((c) => `[${c.file_name} p.${c.page_number}] ${c.content}`)
-    .join("\n\n")
+    if (userMsgError) {
+      return Response.json(
+        { error: `Failed to save user message: ${userMsgError.message}` },
+        { status: 500 },
+      )
+    }
 
-  const citations = contextChunks.map((c) => ({
-    documentId: c.document_id,
-    fileName: c.file_name,
-    pageNumber: c.page_number,
-    snippet: c.content.slice(0, 300),
-  }))
+    // Generate embedding for the question
+    const embeddingRes = await oa.embeddings.create({
+      model: "text-embedding-3-small",
+      input: userMessage.content,
+    })
+    const queryEmbedding = embeddingRes.data[0].embedding as number[]
 
-  const suggestedQuestions: string[] = []
-  const lowerCtx = contextText.toLowerCase()
-  if (lowerCtx.includes("remote")) suggestedQuestions.push("What are the core collaboration hours?")
-  if (lowerCtx.includes("equipment") || lowerCtx.includes("stipend"))
-    suggestedQuestions.push("How do I claim the equipment stipend?")
-  if (lowerCtx.includes("submit")) suggestedQuestions.push("How do I submit a remote work request?")
-  while (suggestedQuestions.length < 3) {
-    suggestedQuestions.push("What other policies are covered in this document?")
-  }
+    // Retrieve matching chunks filtered strictly by workspace
+    const { data: chunks, error: rpcError } = await admin.rpc("match_document_chunks", {
+      p_workspace_id: workspaceId,
+      p_query_embedding: queryEmbedding,
+      p_match_threshold: 0.45,
+      p_match_count: 5,
+    })
 
-  const systemWithContext = `${SYSTEM_PROMPT}
+    if (rpcError) {
+      return Response.json(
+        { error: `Document search failed: ${rpcError.message}` },
+        { status: 500 },
+      )
+    }
+
+    const contextChunks = (chunks ?? []) as Array<{
+      document_id: string
+      file_name: string
+      page_number: number
+      content: string
+      similarity: number
+    }>
+
+    const contextText = contextChunks
+      .map((c) => `[${c.file_name} p.${c.page_number}] ${c.content}`)
+      .join("\n\n")
+
+    const citations = contextChunks.map((c) => ({
+      documentId: c.document_id,
+      fileName: c.file_name,
+      pageNumber: c.page_number,
+      snippet: c.content.slice(0, 300),
+    }))
+
+    const suggestedQuestions: string[] = []
+    const lowerCtx = contextText.toLowerCase()
+    if (lowerCtx.includes("remote")) suggestedQuestions.push("What are the core collaboration hours?")
+    if (lowerCtx.includes("equipment") || lowerCtx.includes("stipend"))
+      suggestedQuestions.push("How do I claim the equipment stipend?")
+    if (lowerCtx.includes("submit")) suggestedQuestions.push("How do I submit a remote work request?")
+    while (suggestedQuestions.length < 3) {
+      suggestedQuestions.push("What other policies are covered in this document?")
+    }
+
+    const systemWithContext = `${SYSTEM_PROMPT}
 
 RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
-  const result = streamText({
-    model: openai("gpt-4o-mini"),
-    system: systemWithContext,
-    messages: messages.map((m) => ({
-      role: m.role as "user" | "assistant" | "system",
-      content: m.content,
-    })),
-  })
+    const result = streamText({
+      model: openai("gpt-4o-mini"),
+      system: systemWithContext,
+      messages: messages.map((m) => ({
+        role: m.role as "user" | "assistant" | "system",
+        content: m.content,
+      })),
+    })
 
-  // Transform TextStreamPart stream into plain text stream
-  const textStream = result.stream.pipeThrough(
-    new TransformStream<TextStreamPart<ToolSet>, string>({
-      transform(chunk, controller) {
-        if (chunk.type === "text-delta") {
-          controller.enqueue(chunk.text)
-        }
-      },
-    }),
-  )
+    // Transform TextStreamPart stream into plain text stream
+    const textStream = result.stream.pipeThrough(
+      new TransformStream<TextStreamPart<any>, string>({
+        transform(chunk, controller) {
+          if (chunk.type === "text-delta") {
+            controller.enqueue(chunk.text)
+          }
+        },
+      }),
+    )
 
-  const [clientStream, serverStream] = textStream.tee()
+    const [clientStream, serverStream] = textStream.tee()
 
-  // Collect full text for DB persistence
-  let fullText = ""
-  const pump = () => {
-    serverStream
-      .getReader()
-      .read()
-      .then((result: ReadableStreamReadResult<string>) => {
-        const { done, value } = result
-        if (done) {
-          void Promise.resolve()
-            .then(() =>
-              admin.from("messages").insert({
-                user_id: userId,
-                workspace_id: workspaceId,
-                role: "assistant",
-                content: fullText,
-                citations,
-                suggested_questions: suggestedQuestions.slice(0, 3),
-              })
-            )
-            .then(() => {})
-            .catch(() => {})
-          return
-        }
-        fullText += value ?? ""
-        pump()
-      })
+    // Collect full text for DB persistence
+    let fullText = ""
+    let streamError: Error | null = null
+
+    const pump = (): Promise<any> => {
+      return serverStream
+        .getReader()
+        .read()
+        .then((result: ReadableStreamReadResult<string>) => {
+          const { done, value } = result
+          if (done) {
+            return admin.from("messages").insert({
+              user_id: userId,
+              workspace_id: workspaceId,
+              role: "assistant",
+              content: fullText,
+              citations,
+              suggested_questions: suggestedQuestions.slice(0, 3),
+            })
+          }
+          fullText += value ?? ""
+          return pump()
+        })
+        .catch((err) => {
+          streamError = err
+        })
+    }
+
+    await pump()
+
+    if (streamError) {
+      console.error("Stream processing error:", streamError)
+      // Still return the stream; DB persistence failure shouldn't break the response
+    }
+
+    // Encode text stream + append metadata marker at end
+    const textEncoder = new TextEncoder()
+    const byteStream = clientStream.pipeThrough(
+      new TransformStream<string, Uint8Array>({
+        transform(chunk, controller) {
+          controller.enqueue(textEncoder.encode(chunk))
+        },
+      }),
+    )
+
+    const metaPayload = textEncoder.encode(
+      META_MARKER + JSON.stringify({ citations, suggestedQuestions }),
+    )
+
+    const finalStream = byteStream.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          controller.enqueue(chunk)
+        },
+        flush(controller) {
+          controller.enqueue(metaPayload)
+        },
+      }),
+    )
+
+    return new Response(finalStream, {
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    })
+  } catch (err: any) {
+    console.error("Chat API error:", err)
+    return Response.json(
+      { error: err?.message ?? "Internal server error" },
+      { status: 500 },
+    )
   }
-  pump()
-
-  // Encode text stream + append metadata marker at end
-  const textEncoder = new TextEncoder()
-  const byteStream = clientStream.pipeThrough(
-    new TransformStream<string, Uint8Array>({
-      transform(chunk, controller) {
-        controller.enqueue(textEncoder.encode(chunk))
-      },
-    }),
-  )
-
-  const metaPayload = textEncoder.encode(
-    META_MARKER + JSON.stringify({ citations, suggestedQuestions }),
-  )
-
-  const finalStream = byteStream.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        controller.enqueue(chunk)
-      },
-      flush(controller) {
-        controller.enqueue(metaPayload)
-      },
-    }),
-  )
-
-  return new Response(finalStream, {
-    headers: { "content-type": "text/plain; charset=utf-8" },
-  })
 }
