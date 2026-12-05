@@ -107,7 +107,6 @@ export async function POST(req: Request) {
     let documentId: string
     let fileName: string
     let pageTexts: { pageNumber: number; text: string }[] = []
-    let storage_path: string | null = null
 
     if (file) {
       const ext = file.name.toLowerCase().split(".").pop() ?? ""
@@ -124,7 +123,6 @@ export async function POST(req: Request) {
           file_name: fileName,
           file_type: ext,
           page_count: 0,
-          storage_path: null,
           status: "uploading",
         })
         .select("id")
@@ -134,27 +132,6 @@ export async function POST(req: Request) {
         return Response.json({ error: `Failed to create document record: ${docError.message}` }, { status: 500 })
       }
       documentId = docRow.id
-
-      // Upload raw file to Supabase storage (non-fatal: continue indexing even if storage fails)
-      try {
-        const storagePath = `${userId}/${documentId}/${fileName}`
-        const { error: uploadError } = await admin.storage
-          .from(STORAGE_BUCKET)
-          .upload(storagePath, buffer, { contentType: file.type, upsert: true })
-
-        if (uploadError) {
-          console.warn(`Storage upload failed for ${fileName}: ${uploadError.message}`)
-        } else {
-          storage_path = storagePath
-        }
-      } catch (uploadErr) {
-        console.warn(`Storage upload threw for ${fileName}:`, uploadErr)
-      }
-
-      await admin
-        .from("documents")
-        .update({ storage_path, status: "processing" })
-        .eq("id", documentId)
 
       if (ext === "pdf") {
         // ---- PDF path ----
@@ -202,7 +179,6 @@ export async function POST(req: Request) {
           file_name: fileName,
           file_type: "url",
           page_count: 0,
-          storage_path: url,
           status: "processing",
         })
         .select("id")

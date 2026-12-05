@@ -1,14 +1,12 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
-import { createClient } from "@/lib/supabase/server"
 
 export async function GET(req: Request) {
-  const supabase = await createClient()
   const admin = createServiceRoleClient()
 
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser()
+  } = await admin.auth.getUser()
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
   }
@@ -33,11 +31,11 @@ export async function GET(req: Request) {
   }
 
   // Fetch documents for this workspace
-  const { data: documents, error: docsError } = await admin
-    .from("documents")
-    .select("id, file_name, page_count, storage_path, status, created_at")
-    .eq("workspace_id", workspaceId)
-    .order("created_at", { ascending: false })
+    const { data: documents, error: docsError } = await admin
+      .from("documents")
+      .select("id, file_name, page_count, status, created_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false })
 
   if (docsError) {
     return Response.json({ error: docsError.message }, { status: 500 })
@@ -58,25 +56,6 @@ export async function GET(req: Request) {
     }
   }
 
-  // Get signed URLs for documents that have storage_path
-  const documentsWithUrl = await Promise.all(
-    (documents ?? []).map(async (doc) => {
-      let storageUrl: string | null = null
-      if (doc.storage_path) {
-        const { data: urlData, error: urlError } = await supabase.storage
-          .from("documents")
-          .createSignedUrl(doc.storage_path, 3600)
-        if (!urlError && urlData?.signedUrl) {
-          storageUrl = urlData.signedUrl
-        }
-      }
-      return {
-        ...doc,
-        storage_url: storageUrl,
-      }
-    })
-  )
-
   // Group chunks by document_id
   const chunksByDoc: Record<string, any[]> = {}
   for (const chunk of chunks) {
@@ -87,7 +66,7 @@ export async function GET(req: Request) {
   }
 
   return Response.json({
-    documents: documentsWithUrl,
+    documents,
     chunksByDoc,
   })
 }
