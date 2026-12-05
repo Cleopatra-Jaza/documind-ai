@@ -178,6 +178,23 @@ export function DashboardClient() {
     setMessages((prev) => [...prev, message])
   }, [])
 
+  const onUserMessage = useCallback((message: ChatMessage) => {
+    setMessages((prev) => [...prev, message])
+  }, [])
+
+  const onUsageRefresh = useCallback(() => {
+    ;(async () => {
+      try {
+        const usageRes = await fetch("/api/usage")
+        if (!usageRes.ok) return
+        const data = await usageRes.json()
+        setUsage(data)
+      } catch {
+        // ignore
+      }
+    })()
+  }, [])
+
   const handleCitation = useCallback(
     (file: string, page: number, docId: string, snippet: string) => {
       setActiveFile(file)
@@ -315,8 +332,10 @@ export function DashboardClient() {
             page: activePage,
           }}
           messages={messages}
+          onUserMessage={onUserMessage}
           onAssistantMessage={onAssistantMessage}
           onCitation={handleCitation}
+          onUsageRefresh={onUsageRefresh}
           processing={processing}
           onToggleProcessing={() =>
             setProcessing((prev) =>

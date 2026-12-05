@@ -48,8 +48,10 @@ const BOT_AVATAR = (
 interface ChatPanelProps {
   workspace: { id: string; name: string; file: string; page: number }
   messages: ChatMessage[]
+  onUserMessage: (message: ChatMessage) => void
   onAssistantMessage: (message: ChatMessage) => void
   onCitation: (file: string, page: number, documentId: string, snippet: string) => void
+  onUsageRefresh: () => void
   processing: { shown: boolean; step: ProcessingStep | null }
   onToggleProcessing: () => void
   bannerDismissed: boolean
@@ -59,23 +61,34 @@ interface ChatPanelProps {
 export function ChatPanel({
   workspace,
   messages,
+  onUserMessage,
   onAssistantMessage,
   onCitation,
+  onUsageRefresh,
   processing,
   onToggleProcessing,
   bannerDismissed,
   onDismissBanner,
 }: ChatPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const scrollToBottom = useCallback(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
+  }, [])
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
-  }, [messages])
+    scrollToBottom()
+  }, [messages, scrollToBottom])
 
   const [draft, setDraft] = useState("")
   const [streaming, setStreaming] = useState(false)
   const [streamText, setStreamText] = useState("")
   const fileInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (streamText) {
+      scrollToBottom()
+    }
+  }, [streamText, scrollToBottom])
 
   const handleSend = useCallback(async () => {
     if (!draft.trim() || streaming) return
@@ -89,6 +102,9 @@ export function ChatPanel({
       role: "user",
       text: userText,
     }
+
+    // Optimistic UI: add user message immediately
+    onUserMessage(userMsg)
 
     try {
       const res = await fetch("/api/chat", {
@@ -128,7 +144,7 @@ export function ChatPanel({
         if (!value) continue
         buffer += decoder.decode(value, { stream: true })
 
-        // Check for metadata marker
+        // Check for metadata marker (__DOCUMIND_META__ + JSON payload)
         const markerIdx = buffer.indexOf(META_MARKER)
         if (markerIdx !== -1) {
           const beforeMarker = buffer.slice(0, markerIdx)
@@ -143,20 +159,10 @@ export function ChatPanel({
           break
         }
 
-        const lines = buffer.split("\n")
-        buffer = lines.pop() ?? ""
-
-        for (const line of lines) {
-          if (line.startsWith("0:")) {
-            try {
-              const delta = JSON.parse(line.slice(2))
-              if (typeof delta === "string") {
-                fullText += delta
-                setStreamText(fullText)
-              }
-            } catch {}
-          }
-        }
+        // Accumulate raw text chunks (server sends plain text, not SSE)
+        fullText += buffer
+        setStreamText(fullText)
+        buffer = ""
       }
 
       setStreaming(false)
@@ -171,13 +177,14 @@ export function ChatPanel({
       }
 
       onAssistantMessage(assistantMsg)
+      onUsageRefresh()
     } catch (err: any) {
       setStreaming(false)
       setStreamText("")
       toast.error(err?.message ?? "Failed to send message")
       console.error(err)
     }
-  }, [draft, streaming, messages, workspace.id, onAssistantMessage])
+  }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
 
   return (
     <div className="flex h-full flex-col bg-[#0f1117] min-w-0">
