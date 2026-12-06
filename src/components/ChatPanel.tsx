@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, CheckCircle2, Copy, ExternalLink, Paperclip, Send, X } from "lucide-react"
+import { AnimatePresence, motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -190,7 +191,11 @@ export function ChatPanel({
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="absolute -inset-1 rounded-full bg-blue-500/25 blur-md" />
+            <motion.div
+              className="absolute -inset-1.5 rounded-full bg-blue-500/25 blur-md"
+              animate={{ scale: [1, 1.18, 1], opacity: [0.45, 0.8, 0.45] }}
+              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+            />
             <div className="relative z-10">
               <Avatar className="bg-[#0f1117] border border-blue-400/30 relative z-10 w-10 h-10 ring-2 ring-blue-500/30 shadow-[0_0_18px_rgba(59,130,246,0.45)]">
                 <AvatarFallback className="text-[#60a5fa] bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
@@ -266,85 +271,132 @@ export function ChatPanel({
       )}
 
       <div className="flex-1 overflow-y-auto p-5 mx-auto w-full max-w-[760px]" ref={scrollRef}>
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={cn(
-              "mb-6",
-              message.role === "user" ? "flex justify-end" : "flex justify-start",
-            )}
-          >
-            {message.role === "user" ? (
-              <div className="max-w-[78%] rounded-2xl bg-gradient-to-br from-blue-600/90 to-indigo-600/90 text-white shadow-md shadow-blue-950/40 px-4 py-3 text-sm leading-relaxed">
-                {renderLines(message.text)}
-              </div>
-            ) : (
-              <div className="max-w-[84%]">
-                <div className="rounded-2xl border border-white/[0.08] bg-[#161c2a] text-slate-100 p-4 shadow-sm">
-                  <div className="text-sm leading-relaxed text-[#E2E8F0]">
-                    {renderLines(message.text)}
-                  </div>
-                  <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.06]">
-                    <CopyButton text={message.text} />
-                  </div>
+        <AnimatePresence initial={false}>
+          {messages.map((message) => (
+            <motion.div
+              key={message.id}
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 380, damping: 28, mass: 0.8 }}
+              className={cn(
+                "mb-6",
+                message.role === "user" ? "flex justify-end" : "flex justify-start",
+              )}
+            >
+              {message.role === "user" ? (
+                <div className="max-w-[78%] rounded-2xl bg-gradient-to-br from-blue-600/90 to-indigo-600/90 text-white shadow-md shadow-blue-950/40 px-4 py-3 text-sm leading-relaxed">
+                  {renderLines(message.text)}
                 </div>
-                {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {message.citations
-                      .map((citation) => {
-                        const fileName = citation.fileName || citation.file || "Document"
-                        const pageNumber = citation.pageNumber ?? citation.page ?? null
-                        return { ...citation, fileName, pageNumber }
-                      })
-                      .filter((c) => c.fileName && c.pageNumber != null)
-                      .map((citation, idx) => {
-                        const fileName = citation.fileName || "Document"
-                        const pageNumber = citation.pageNumber ?? 1
-                        return (
-                          <button
-                            key={`${citation.documentId ?? "doc"}-${pageNumber}-${fileName}-${idx}`}
-                            onClick={() =>
-                              onCitation(
-                                fileName,
-                                pageNumber,
-                                citation.documentId ?? "",
-                                citation.snippet ?? "",
-                              )}
-                            className="cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-lg shadow-blue-600/30 inline-flex items-center gap-1.5 transition-all hover:-translate-y-0.5"
-                          >
-                            <span>Source: {fileName} (Page {pageNumber})</span>
-                            <ExternalLink size={12} className="opacity-80" />
-                          </button>
-                        )
-                      })}
+              ) : (
+                <div className="max-w-[84%]">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#161c2a]/90 backdrop-blur-sm text-slate-100 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+                    <div className="text-sm leading-relaxed text-[#E2E8F0]">
+                      {renderLines(message.text)}
                     </div>
-                )}
-                {message.suggestions && message.suggestions.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {message.suggestions.map((suggestion) => (
-                      <Button
-                        key={suggestion}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setDraft(suggestion)}
-                        className="text-xs border-[#3b82f6]/30 bg-[#0f1522] text-[#A8B3C7] hover:text-white hover:border-[#3b82f6]/70 hover:bg-[#172033] px-3.5 py-1.5 rounded-xl transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-blue-950/20"
-                      >
-                        <span className="mr-1.5 text-[11px]">✨</span>
-                        {suggestion}
-                      </Button>
-                    ))}
+                    <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.06]">
+                      <CopyButton text={message.text} />
+                    </div>
                   </div>
-                )}
-              </div>
-            )}
-          </div>
-        ))}
-        {streaming && streamText && (
-          <div className="mb-6 flex justify-start">
-            <div className="max-w-[84%] rounded-2xl border border-white/[0.08] bg-[#161c2a] p-4 text-sm leading-relaxed text-[#CBD5E1] shadow-sm animate-pulse">
-              {renderLines(streamText)}
+                  {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {message.citations
+                        .map((citation) => {
+                          const fileName = citation.fileName || citation.file || "Document"
+                          const pageNumber = citation.pageNumber ?? citation.page ?? null
+                          return { ...citation, fileName, pageNumber }
+                        })
+                        .filter((c) => c.fileName && c.pageNumber != null)
+                        .map((citation, idx) => {
+                          const fileName = citation.fileName || "Document"
+                          const pageNumber = citation.pageNumber ?? 1
+                          return (
+                            <motion.button
+                              key={`${citation.documentId ?? "doc"}-${pageNumber}-${fileName}-${idx}`}
+                              whileHover={{ scale: 1.03, y: -1 }}
+                              whileTap={{ scale: 0.97 }}
+                              transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                              onClick={() =>
+                                onCitation(
+                                  fileName,
+                                  pageNumber,
+                                  citation.documentId ?? "",
+                                  citation.snippet ?? "",
+                                )}
+                              className="cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-lg shadow-blue-600/30 inline-flex items-center gap-1.5"
+                            >
+                              <span>Source: {fileName} (Page {pageNumber})</span>
+                              <ExternalLink size={12} className="opacity-80" />
+                            </motion.button>
+                          )
+                        })}
+                    </div>
+                  )}
+                  {message.suggestions && message.suggestions.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {message.suggestions.map((suggestion) => (
+                        <motion.div
+                          key={suggestion}
+                          whileHover={{ scale: 1.03, y: -1 }}
+                          whileTap={{ scale: 0.97 }}
+                          transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                        >
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDraft(suggestion)}
+                            className="text-xs border-[#3b82f6]/30 bg-[#0f1522] text-[#A8B3C7] hover:text-white hover:border-[#3b82f6]/70 hover:bg-[#172033] px-3.5 py-1.5 rounded-xl transition-colors hover:shadow-md hover:shadow-blue-950/20"
+                          >
+                            <span className="mr-1.5 text-[11px]">✨</span>
+                            {suggestion}
+                          </Button>
+                        </motion.div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+        {streaming && !streamText && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-6 flex justify-start"
+          >
+            <div className="rounded-2xl border border-white/[0.08] bg-[#161c2a]/90 px-4 py-3 shadow-sm inline-flex items-center gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <motion.span
+                  key={i}
+                  className="h-2 w-2 rounded-full bg-blue-400/80"
+                  animate={{ y: [0, -5, 0], opacity: [0.35, 1, 0.35] }}
+                  transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.15 }}
+                />
+              ))}
+              <span className="ml-2 text-xs text-[#94A3B8]">Thinking...</span>
             </div>
-          </div>
+          </motion.div>
+        )}
+        {streaming && streamText && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-6 flex justify-start"
+          >
+            <div className="max-w-[84%] rounded-2xl border border-white/[0.08] bg-[#161c2a]/90 p-4 text-sm leading-relaxed text-[#CBD5E1] shadow-sm">
+              {renderLines(streamText)}
+              <div className="mt-3 inline-flex items-center gap-1">
+                {[0, 1, 2].map((i) => (
+                  <motion.span
+                    key={i}
+                    className="h-1.5 w-1.5 rounded-full bg-blue-400/70"
+                    animate={{ opacity: [0.2, 1, 0.2] }}
+                    transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
+                  />
+                ))}
+              </div>
+            </div>
+          </motion.div>
         )}
       </div>
 

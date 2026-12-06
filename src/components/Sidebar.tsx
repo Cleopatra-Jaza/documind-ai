@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, LayoutDashboard, Link2, Moon, Plus, Sun, Upload, FileText, Trash2 } from "lucide-react"
+import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { LogOut } from "lucide-react"
@@ -183,21 +184,28 @@ export function Sidebar({
 
   return (
     <aside className={cn("flex h-[100dvh] flex-col border-r border-white/10 bg-[#161922] text-[#E4E4E7] w-[270px] shrink-0", className)}>
-      <div className="flex h-12 items-center justify-between px-5 shrink-0">
+      <div className="flex h-14 items-center justify-between px-5 shrink-0 border-b border-white/[0.06]">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0f1117] text-[#3b82f6]">
-            {LOGO}
-          </div>
+          <motion.div
+            animate={{ y: [-2, 2, -2], rotate: [0, 2, 0, -2, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            className="relative"
+          >
+            <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-blue-500/40 via-indigo-500/30 to-cyan-400/30 blur-md" />
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#1a2340] to-[#0f1524] text-[#60a5fa] ring-1 ring-white/15 shadow-[0_8px_20px_rgba(59,130,246,0.35),inset_0_1px_0_rgba(255,255,255,0.12)]">
+              {LOGO}
+            </div>
+          </motion.div>
           <div>
             <div className="text-sm font-semibold tracking-tight text-white">DocuMind AI</div>
-            <div className="text-xs text-[#94A3B8]">SaaS Workspace</div>
+            <div className="text-[11px] text-[#94A3B8]">SaaS Workspace</div>
           </div>
         </div>
         <Button
           variant="outline"
           size="icon"
           onClick={toggleTheme}
-          className="size-8 border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/30"
+          className="size-8 border-white/10 text-[#A1A1AA] hover:text-white hover:border-white/30 bg-white/[0.02] transition-all duration-300 hover:bg-white/[0.06]"
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
           {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}

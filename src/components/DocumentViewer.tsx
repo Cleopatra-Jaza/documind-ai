@@ -1,8 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { ChevronLeft, ChevronRight, FileText, RefreshCw } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
@@ -103,6 +103,23 @@ export function DocumentViewer({
   const [loading, setLoading] = useState(true)
   const pageRef = useRef<HTMLDivElement>(null)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
+
+  const tiltX = useMotionValue(0)
+  const tiltY = useMotionValue(0)
+  const rotateX = useSpring(useTransform(tiltY, [-0.5, 0.5], [3, -3]), { stiffness: 180, damping: 20 })
+  const rotateY = useSpring(useTransform(tiltX, [-0.5, 0.5], [-3, 3]), { stiffness: 180, damping: 20 })
+
+  const handlePaperMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / rect.width - 0.5
+    const y = (e.clientY - rect.top) / rect.height - 0.5
+    tiltX.set(x)
+    tiltY.set(y)
+  }
+  const handlePaperMouseLeave = () => {
+    tiltX.set(0)
+    tiltY.set(0)
+  }
 
   const fallbackDemoChunks: { page_number: number; content: string }[] = [
     {
@@ -211,90 +228,113 @@ export function DocumentViewer({
         </div>
       </header>
 
-      <div className="flex-1 flex items-start justify-center bg-[#0c1018] p-5 overflow-hidden">
-        <div className="w-full max-w-[400px] xl:max-w-[420px] bg-white text-slate-900 rounded-xl shadow-2xl shadow-black/30 mx-auto my-1 min-h-[520px] max-h-full overflow-hidden flex flex-col border border-slate-200/80">
-          <div className="px-6 py-5 border-b border-slate-200 bg-slate-50/80">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
-                <FileText size={16} />
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-900 truncate">{docTitle}</div>
-                <div className="text-xs text-slate-500 flex items-center gap-1">
-                  <span>Document preview</span>
-                  <span aria-hidden="true">•</span>
-                  <span>Page {page} of {totalPages}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div ref={pageRef} className="flex-1 overflow-y-auto px-6 py-5">
-            {currentPageChunks.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-slate-400">
-                <FileText size={32} className="mb-2 opacity-40" />
-                <div className="text-sm">No content on this page</div>
-              </div>
-            ) : (
-              <div className="space-y-5">
-                {currentPageChunks.map((chunk, idx) => {
-                  const isHighlighted = Boolean(
-                    highlightedSnippet && highlightedChunkIndex === idx,
-                  )
-                  const blocks = renderFormattedContent(chunk.content, isHighlighted ? highlightedSnippet : null)
-                  return (
-                    <div key={idx} ref={isHighlighted ? pageRef : undefined} className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                          Page {chunk.page_number}
-                        </div>
-                        {isHighlighted && (
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full">
-                            Cited source
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="space-y-3">
-                        {blocks.map((block, bIdx) => {
-                          if (block.type === "heading") {
-                            return (
-                              <h3 key={bIdx} className="text-base font-bold text-slate-900 tracking-tight">
-                                {block.text}
-                              </h3>
-                            )
-                          }
-                          if (block.type === "highlight") {
-                            return (
-                              <div
-                                key={bIdx}
-                                className="bg-blue-100/90 border-l-4 border-blue-600 px-3.5 py-2.5 rounded-r-lg text-slate-950 font-medium shadow-sm"
-                              >
-                                <p className="text-[13px] leading-7">{block.text}</p>
-                              </div>
-                            )
-                          }
-                          if (block.type === "bullet") {
-                            return (
-                              <div key={bIdx} className="flex gap-2.5 text-[13px] leading-7 text-slate-700">
-                                <span className="mt-[2px] text-blue-600 font-bold">•</span>
-                                <p className="flex-1">{block.text}</p>
-                              </div>
-                            )
-                          }
-                          return (
-                            <p key={bIdx} className="text-[13px] leading-7 text-slate-700">
-                              {block.text}
-                            </p>
-                          )
-                        })}
+      <div className="flex-1 flex items-start justify-center bg-[#0c1018]/60 p-5 overflow-hidden">
+        <div className="w-full max-w-[420px] xl:max-w-[440px] [perspective:1200px]">
+          <motion.div
+            onMouseMove={handlePaperMouseMove}
+            onMouseLeave={handlePaperMouseLeave}
+            style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+            className="relative"
+          >
+            <div className="absolute inset-0 translate-x-2 translate-y-2 rounded-xl bg-white/5 border border-white/5" />
+            <div className="absolute inset-0 translate-x-1 translate-y-1 rounded-xl bg-white/8 border border-white/5" />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${documentId ?? file}-${page}-${highlightedSnippet ?? "none"}`}
+                initial={{ opacity: 0, x: 18, rotateY: -6 }}
+                animate={{ opacity: 1, x: 0, rotateY: 0 }}
+                exit={{ opacity: 0, x: -18, rotateY: 6 }}
+                transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                className="relative w-full bg-white text-slate-900 rounded-xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.1)] mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border border-slate-200/80"
+              >
+                <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100 shadow-sm">
+                      <FileText size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 truncate">{docTitle}</div>
+                      <div className="text-xs text-slate-500 flex items-center gap-1">
+                        <span>Document preview</span>
+                        <span aria-hidden="true">•</span>
+                        <span>Page {page} of {totalPages}</span>
                       </div>
                     </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+                  </div>
+                </div>
+
+                <div ref={pageRef} className="flex-1 overflow-y-auto px-6 py-5 bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)]">
+                  {currentPageChunks.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                      <FileText size={32} className="mb-2 opacity-40" />
+                      <div className="text-sm">No content on this page</div>
+                    </div>
+                  ) : (
+                    <div className="space-y-5">
+                      {currentPageChunks.map((chunk, idx) => {
+                        const isHighlighted = Boolean(
+                          highlightedSnippet && highlightedChunkIndex === idx,
+                        )
+                        const blocks = renderFormattedContent(chunk.content, isHighlighted ? highlightedSnippet : null)
+                        return (
+                          <div key={idx} className="space-y-3">
+                            <div className="flex items-center justify-between">
+                              <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                                Page {chunk.page_number}
+                              </div>
+                              {isHighlighted && (
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full">
+                                  Cited source
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="space-y-3">
+                              {blocks.map((block, bIdx) => {
+                                if (block.type === "heading") {
+                                  return (
+                                    <h3 key={bIdx} className="text-base font-bold text-slate-900 tracking-tight">
+                                      {block.text}
+                                    </h3>
+                                  )
+                                }
+                                if (block.type === "highlight") {
+                                  return (
+                                    <motion.div
+                                      key={bIdx}
+                                      initial={{ backgroundColor: "rgba(219,234,254,0.4)" }}
+                                      animate={{ backgroundColor: "rgba(219,234,254,0.9)" }}
+                                      transition={{ duration: 0.6 }}
+                                      className="border-l-4 border-blue-600 px-3.5 py-2.5 rounded-r-lg text-slate-950 font-medium shadow-sm"
+                                    >
+                                      <p className="text-[13px] leading-7">{block.text}</p>
+                                    </motion.div>
+                                  )
+                                }
+                                if (block.type === "bullet") {
+                                  return (
+                                    <div key={bIdx} className="flex gap-2.5 text-[13px] leading-7 text-slate-700">
+                                      <span className="mt-[2px] text-blue-600 font-bold">•</span>
+                                      <p className="flex-1">{block.text}</p>
+                                    </div>
+                                  )
+                                }
+                                return (
+                                  <p key={bIdx} className="text-[13px] leading-7 text-slate-700">
+                                    {block.text}
+                                  </p>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
         </div>
       </div>
     </div>

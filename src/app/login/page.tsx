@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
+import { motion } from "framer-motion"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -62,74 +63,104 @@ export default function LoginPage() {
   }, [router])
 
   return (
-    <div className="flex h-[100dvh] items-center justify-center bg-[#0f1117] px-4">
-      <Card className="w-full max-w-md border border-white/10 bg-[#161922] shadow-2xl">
-        <CardHeader className="text-center">
-          <div className="flex items-center justify-center gap-2 mb-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f1117] text-[#3b82f6]">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="13" height="14" rx="2" ry="2" />
-                <path d="M18 3v4" />
-                <path d="M7 10h6" />
-                <path d="M7 13h4" />
-                <path d="M17 15l2 2" />
-              </svg>
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#090c12] px-4 py-10">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="aurora-orb absolute -top-24 left-[10%] h-80 w-80 rounded-full bg-blue-600/25 blur-[120px]" />
+        <div className="aurora-orb-delay absolute top-[20%] right-[12%] h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+        <div className="aurora-orb absolute bottom-[-60px] left-[35%] h-72 w-72 rounded-full bg-cyan-500/15 blur-[120px]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.16),transparent_55%)]" />
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: "spring", stiffness: 220, damping: 24 }}
+        className="relative z-10 w-full max-w-md"
+      >
+        <div className="absolute -inset-1 rounded-[28px] bg-gradient-to-r from-blue-500/20 via-indigo-500/10 to-cyan-500/20 blur-2xl" />
+        <Card className="relative w-full border border-white/[0.1] bg-[#111625]/75 backdrop-blur-2xl shadow-[0_20px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] rounded-2xl">
+          <CardHeader className="text-center pb-2">
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <motion.div
+                animate={{ y: [-2, 2, -2], rotate: [0, 2, 0, -2, 0] }}
+                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                className="relative"
+              >
+                <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-blue-500/40 via-indigo-500/30 to-cyan-400/30 blur-md" />
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#1a2340] to-[#0f1524] text-[#60a5fa] ring-1 ring-white/15 shadow-[0_8px_20px_rgba(59,130,246,0.35),inset_0_1px_0_rgba(255,255,255,0.12)]">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="13" height="14" rx="2" ry="2" />
+                    <path d="M18 3v4" />
+                    <path d="M7 10h6" />
+                    <path d="M7 13h4" />
+                    <path d="M17 15l2 2" />
+                  </svg>
+                </div>
+              </motion.div>
+              <span className="text-xl font-bold tracking-tight text-white">DocuMind AI</span>
             </div>
-            <span className="text-xl font-bold tracking-tight text-white">DocuMind AI</span>
-          </div>
-          <CardTitle className="text-2xl font-bold text-white">Instant HR & Product Q&A</CardTitle>
-          <CardDescription>
-            Query your HR policies and product docs with AI. Sign in or launch a live demo in one click.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <form onSubmit={handleSignIn} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                type="email"
-                placeholder="Work email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-              />
-              <Input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
+            <CardTitle className="text-2xl font-bold text-white tracking-tight">Instant HR & Product Q&A</CardTitle>
+            <CardDescription className="text-[#94A3B8] mt-1">
+              Query your HR policies and product docs with AI. Sign in or launch a live demo in one click.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 pt-4">
+            <form onSubmit={handleSignIn} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  type="email"
+                  placeholder="Work email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="bg-[#0f1522] border-white/10 text-white placeholder:text-slate-500"
+                />
+                <Input
+                  type="password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  disabled={loading}
+                  className="bg-[#0f1522] border-white/10 text-white placeholder:text-slate-500"
+                />
+              </div>
+              <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium shadow-lg shadow-blue-600/25"
+                >
+                  {loading ? "Signing in..." : "Sign in to workspace"}
+                </Button>
+              </motion.div>
+              {error && (
+                <p className="text-xs text-red-400 text-center">{error}</p>
+              )}
+            </form>
+          </CardContent>
+          <CardFooter className="flex flex-col gap-3 border-t border-white/10 pt-4">
+            <div className="flex items-center gap-3 w-full">
+              <span className="h-px flex-1 bg-white/10" />
+              <span className="text-xs font-medium text-[#94A3B8] whitespace-nowrap">
+                Or skip setup entirely
+              </span>
+              <span className="h-px flex-1 bg-white/10" />
             </div>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#3b82f6] text-[#0f1117] hover:bg-[#3b82f6]/90 font-medium"
-            >
-              Sign in to workspace
-            </Button>
-            {error && (
-              <p className="text-xs text-destructive text-center">{error}</p>
-            )}
-          </form>
-        </CardContent>
-        <CardFooter className="flex flex-col gap-3 border-t border-white/10">
-          <div className="relative flex items-center">
-            <span className="absolute inset-0 flex items-center w-full border-t border-white/10" />
-            <span className="relative px-4 text-xs font-medium text-[#94A3B8]">
-              Or skip setup entirely
-            </span>
-          </div>
-          <Button
-            onClick={handleDemo}
-            disabled={loading}
-            className="w-full py-4 rounded-xl bg-gradient-to-b from-[#3b82f6] to-[#2563eb] text-white font-semibold shadow-[0_0_24px_rgba(59,130,246,0.55)] hover:shadow-[0_0_36px_rgba(59,130,246,0.75)] hover:from-[#3b82f6] hover:to-[#1d4ed8] transition-all"
-          >
-            1-Click Try Live Demo
-          </Button>
-        </CardFooter>
-      </Card>
+            <motion.div whileHover={{ scale: 1.01, y: -1 }} whileTap={{ scale: 0.99 }} className="w-full">
+              <Button
+                onClick={handleDemo}
+                disabled={loading}
+                className="w-full py-5 rounded-xl bg-gradient-to-b from-[#3b82f6] to-[#2563eb] text-white font-semibold shadow-[0_0_28px_rgba(59,130,246,0.45)] hover:shadow-[0_0_40px_rgba(59,130,246,0.65)] hover:from-[#4f8ff7] hover:to-[#2f6fe8] transition-all"
+              >
+                1-Click Try Live Demo
+              </Button>
+            </motion.div>
+            <p className="text-[11px] text-[#64748B] text-center">No setup. Explore a live workspace instantly.</p>
+          </CardFooter>
+        </Card>
+      </motion.div>
     </div>
   )
 }

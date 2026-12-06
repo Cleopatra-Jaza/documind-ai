@@ -7,6 +7,7 @@ import { ChatPanel, type ChatMessage } from "@/components/ChatPanel"
 import { Sidebar } from "@/components/Sidebar"
 import { Toaster } from "@/components/ui/sonner"
 import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
 
 const DocumentViewer = dynamic(
   () =>
@@ -396,7 +397,20 @@ export function DashboardClient() {
   }
 
   return (
-    <div className="flex h-[100dvh] w-full bg-[#090c12] bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)] text-slate-100 p-3 gap-3 overflow-hidden">
+    <div
+      className={cn(
+        "relative flex h-[100dvh] w-full overflow-hidden p-3 gap-3 transition-colors duration-500",
+        theme === "dark"
+          ? "bg-[#090c12] text-slate-100"
+          : "bg-[#eef3fb] text-slate-900"
+      )}
+    >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className={cn("aurora-orb absolute -top-24 -left-16 h-80 w-80 rounded-full blur-[120px]", theme === "dark" ? "bg-blue-600/20" : "bg-blue-400/20")} />
+        <div className={cn("aurora-orb-delay absolute top-1/3 right-[20%] h-96 w-96 rounded-full blur-[120px]", theme === "dark" ? "bg-indigo-600/15" : "bg-indigo-300/25")} />
+        <div className={cn("aurora-orb absolute bottom-[-80px] right-[-40px] h-80 w-80 rounded-full blur-[120px]", theme === "dark" ? "bg-cyan-500/15" : "bg-cyan-300/20")} />
+        <div className={cn("absolute inset-0", theme === "dark" ? "bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_55%)]" : "bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.10),transparent_55%)]")} />
+      </div>
       <Toaster />
       <Sidebar
         activeWorkspaceId={activeWorkspaceId}
@@ -408,9 +422,19 @@ export function DashboardClient() {
         allDocuments={allDocuments}
         onDocumentSelect={onDocumentSelect}
         onDeleteDocument={onDeleteDocument}
-        className="bg-[#111623] border border-white/[0.08] rounded-2xl shadow-xl shadow-black/20 overflow-hidden w-[270px] shrink-0"
+        className={cn(
+          "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[270px] shrink-0 transition-all duration-500",
+          theme === "dark"
+            ? "bg-[#111625]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+            : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+        )}
       />
-      <div className="flex-1 min-w-0 overflow-hidden flex flex-col bg-[#111623] border border-white/[0.08] rounded-2xl shadow-xl shadow-black/20">
+      <div className={cn(
+        "relative z-10 flex-1 min-w-0 overflow-hidden flex flex-col backdrop-blur-2xl border rounded-2xl transition-all duration-500",
+        theme === "dark"
+          ? "bg-[#111625]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+          : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+      )}>
         <ChatPanel
           workspace={{
             id: activeWorkspaceId,
@@ -443,7 +467,12 @@ export function DashboardClient() {
         documentChunks={chunks}
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}
-        className="bg-[#111623] border border-white/[0.08] rounded-2xl shadow-xl shadow-black/20 overflow-hidden w-[430px] xl:w-[470px] shrink-0"
+        className={cn(
+          "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[430px] xl:w-[470px] shrink-0 transition-all duration-500",
+          theme === "dark"
+            ? "bg-[#111625]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+            : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+        )}
         allDocuments={allDocuments}
         onDocumentSelect={onDocumentSelect}
       />
