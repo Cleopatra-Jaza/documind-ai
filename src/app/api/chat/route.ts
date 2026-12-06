@@ -164,17 +164,29 @@ export async function POST(req: Request) {
 
     if (rpcError) {
       console.error("RPC error:", rpcError)
-      // Fallback: fetch chunks directly for this workspace
+      // Fallback: fetch documents and their chunks directly for this workspace
+      const { data: docs } = await admin
+        .from("documents")
+        .select("id, file_name")
+        .eq("workspace_id", workspaceId)
+
+      const docFileNames = new Map(
+        (docs ?? []).map((d: any) => [d.id, d.file_name || "Uploaded Document"]),
+      )
+
       const { data: fallbackChunks, error: fbError } = await admin
         .from("document_chunks")
         .select("document_id, page_number, content")
-        .eq("document_id", workspaceId)
+        .in(
+          "document_id",
+          docs ? docs.map((d: any) => d.id) : [],
+        )
         .limit(8)
 
       if (!fbError && fallbackChunks) {
         contextChunks = fallbackChunks.map((c: any) => ({
           document_id: c.document_id,
-          file_name: "", // will be filled if available
+          file_name: docFileNames.get(c.document_id) || "Uploaded Document",
           page_number: c.page_number,
           content: c.content,
           similarity: 0,
@@ -196,8 +208,12 @@ export async function POST(req: Request) {
     if (contextChunks.length === 0) {
       const { data: docs } = await admin
         .from("documents")
-        .select("id")
+        .select("id, file_name")
         .eq("workspace_id", workspaceId)
+
+      const docFileNames = new Map(
+        (docs ?? []).map((d: any) => [d.id, d.file_name || "Uploaded Document"]),
+      )
 
       if (docs && docs.length > 0) {
         const docIds = docs.map((d) => d.id)
@@ -210,7 +226,7 @@ export async function POST(req: Request) {
         if (!fbError && fallbackChunks) {
           contextChunks = fallbackChunks.map((c: any) => ({
             document_id: c.document_id,
-            file_name: "",
+            file_name: docFileNames.get(c.document_id) || "Uploaded Document",
             page_number: c.page_number,
             content: c.content,
             similarity: 0,

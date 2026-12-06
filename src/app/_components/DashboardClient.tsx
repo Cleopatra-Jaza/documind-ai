@@ -378,6 +378,26 @@ export function DashboardClient() {
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}
         className="w-[380px] shrink-0"
+        allDocuments={allDocuments}
+        onDocumentSelect={(docId: string) => {
+          const doc = allDocuments.find((d) => d.id === docId)
+          if (!doc) return
+          setActiveFile(doc.file_name)
+          setActivePage(1)
+          setDocumentId(doc.id)
+          setActiveDocument(doc)
+          setHighlightedSnippet(null)
+          ;(async () => {
+            try {
+              const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+              if (!res.ok) return
+              const data = await res.json()
+              setChunks((data.chunksByDoc ?? {})[doc.id] ?? [])
+            } catch {
+              // ignore
+            }
+          })()
+        }}
       />
     </div>
   )

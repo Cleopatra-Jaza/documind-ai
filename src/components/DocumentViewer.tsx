@@ -37,6 +37,8 @@ interface DocumentViewerProps {
   highlightedSnippet: string | null
   onPageChange: (page: number) => void
   className?: string
+  allDocuments?: Document[]
+  onDocumentSelect?: (docId: string) => void
 }
 
 export function DocumentViewer({
@@ -49,10 +51,13 @@ export function DocumentViewer({
   highlightedSnippet,
   onPageChange,
   className,
+  allDocuments = [],
+  onDocumentSelect,
 }: DocumentViewerProps) {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
   const pageRef = useRef<HTMLDivElement>(null)
 
   // Group chunks by page_number
@@ -279,6 +284,21 @@ export function DocumentViewer({
     </div>
   )
 
+  const handleDocumentSelect = (docId: string) => {
+    setSelectedDocumentId(docId)
+    if (onDocumentSelect) {
+      onDocumentSelect(docId)
+    }
+  }
+
+  // Sync selected document state
+  useEffect(() => {
+    if (!selectedDocumentId || !allDocuments.length) return
+    const doc = allDocuments.find((d) => d.id === selectedDocumentId)
+    if (!doc || doc.id === documentId) return
+    onDocumentSelect?.(doc.id)
+  }, [selectedDocumentId, allDocuments, documentId, onDocumentSelect])
+
   return (
     <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
@@ -293,6 +313,19 @@ export function DocumentViewer({
           </div>
         </div>
         {headerNav}
+        {allDocuments && allDocuments.length > 1 && (
+          <select
+            value={selectedDocumentId || documentId || ""}
+            onChange={(e) => handleDocumentSelect(e.target.value)}
+            className="text-xs border border-white/20 bg-[#0f1117] text-[#A1A1AA] px-2 py-1 rounded focus:border-[#3b82f6] outline-none"
+          >
+            {allDocuments.map((doc) => (
+              <option key={doc.id} value={doc.id}>
+                {doc.file_name}
+              </option>
+            ))}
+          </select>
+        )}
       </header>
 
       {isPdfMode ? (
