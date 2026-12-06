@@ -1,7 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { streamText } from "ai"
-import type { TextStreamPart } from "ai"
 import { embedText, googleGenAI } from "@/lib/gemini"
 
 const MAX_MESSAGES_PER_DAY = 25
@@ -272,7 +271,7 @@ RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
     const result = streamText({
-      model: googleGenAI("gemini-2.5-flash"),
+      model: googleGenAI("gemini-3.5-flash-lite"),
       system: systemWithContext,
       messages: messages.map((m) => ({
         role: m.role as "user" | "assistant" | "system",
@@ -280,61 +279,24 @@ ${contextText || "No relevant context found in your uploaded documents."}`
       })),
     })
 
-    // Transform TextStreamPart stream into plain text stream
-    const textStream = result.stream.pipeThrough(
-      new TransformStream<TextStreamPart<any>, string>({
-        transform(chunk, controller) {
-          if (chunk.type === "text-delta") {
-            controller.enqueue(chunk.text)
-          }
-        },
-      }),
-    )
+    const [clientStream, serverStream] = result.textStream.tee()
 
-    const [clientStream, serverStream] = textStream.tee()
-
-    // Collect full text for DB persistence
+    // Collect full text for DB persistence by reading server stream
     let fullText = ""
     let streamErrorMessage = ""
 
-    const pump = (): Promise<any> => {
-      return serverStream
-        .getReader()
-        .read()
-        .then((result: ReadableStreamReadResult<string>) => {
-          const { done, value } = result
-          if (done) {
-            return admin.from("messages").insert({
-              workspace_id: workspaceId,
-              role: "assistant",
-              content: fullText || "I couldn't find the answer to that in your uploaded documents.",
-            })
-          }
+    const pumpPromise = (async () => {
+      try {
+        const reader = serverStream.getReader()
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
           fullText += value ?? ""
-          return pump()
-        })
-        .catch((err: any) => {
-          streamErrorMessage = err?.message ?? String(err)
-        })
-    }
-
-    await pump()
-
-    if (streamErrorMessage) {
-      console.error("Stream processing error:", streamErrorMessage)
-    }
-
-    // If no text was streamed but we had context, surface the error instead of
-    // silently masking it as "I couldn't find the answer..."
-    if (!fullText && contextChunks.length > 0) {
-      console.error("Empty assistant response despite context:", streamErrorMessage)
-      return Response.json(
-        {
-          error: `Assistant returned no answer.${streamErrorMessage ? ` Stream error: ${streamErrorMessage}` : ""}`,
-        },
-        { status: 500 },
-      )
-    }
+        }
+      } catch (err: any) {
+        streamErrorMessage = err?.message ?? String(err)
+      }
+    })()
 
     // Encode text stream + append metadata marker at end
     const textEncoder = new TextEncoder()
@@ -360,6 +322,39 @@ ${contextText || "No relevant context found in your uploaded documents."}`
         },
       }),
     )
+
+    // Wait for server stream to complete so we can save to DB
+    await pumpPromise
+
+    if (streamErrorMessage) {
+      console.error("Stream processing error:", streamErrorMessage)
+    }
+
+    // If no text was streamed but we had context, surface the error
+    if (!fullText && contextChunks.length > 0) {
+      console.error("Empty assistant response despite context:", streamErrorMessage)
+      return Response.json(
+        {
+          error: `Assistant returned no answer.${streamErrorMessage ? ` Stream error: ${streamErrorMessage}` : ""}`,
+        },
+        { status: 500 },
+      )
+    }
+
+    // Save assistant message to DB
+    if (fullText) {
+      await admin.from("messages").insert({
+        workspace_id: workspaceId,
+        role: "assistant",
+        content: fullText,
+      })
+    } else {
+      await admin.from("messages").insert({
+        workspace_id: workspaceId,
+        role: "assistant",
+        content: "I couldn't find the answer to that in your uploaded documents.",
+      })
+    }
 
     return new Response(finalStream, {
       headers: { "content-type": "text/plain; charset=utf-8" },
