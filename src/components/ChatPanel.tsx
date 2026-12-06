@@ -200,9 +200,11 @@ export function ChatPanel({
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <Avatar className="bg-[#0f1117] border-white/10 relative z-10">
-              <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
-            </Avatar>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500/30 to-cyan-500/20 border border-blue-400/40 shadow-md shadow-blue-500/20">
+              <Avatar className="bg-[#0f1117] border-white/10 relative z-10 w-10 h-10">
+                <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
+              </Avatar>
+            </div>
             <div className="absolute -right-1 -bottom-1 h-2 w-2 rounded-full bg-[#22c55e] border-2 border-[#0f1117] animate-pulse" />
           </div>
           <div>
@@ -250,7 +252,7 @@ export function ChatPanel({
 
       {!bannerDismissed && (
         <div className="mx-4 mt-4 shrink-0">
-          <Card className="rounded-2xl bg-gradient-to-r from-[#1c2333] via-[#19202e] to-[#171d2b] border border-blue-400/20 p-4 flex items-center gap-3.5">
+          <Card className="rounded-2xl bg-gradient-to-r from-[#242024] via-[#1c2130] to-[#161c2b] border border-amber-400/20 p-4 flex items-center gap-3.5">
             <CardContent className="px-4 py-3">
               <div className="flex gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-500/20 border border-blue-400/40">
@@ -269,7 +271,7 @@ export function ChatPanel({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4" ref={scrollRef}>
+      <div className="flex-1 overflow-y-auto p-4 mx-auto w-full max-w-[680px]" ref={scrollRef}>
         {messages.map((message) => (
           <div
             key={message.id}

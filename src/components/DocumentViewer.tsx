@@ -52,10 +52,9 @@ export function DocumentViewer({
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
   const pageRef = useRef<HTMLDivElement>(null)
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
 
-  // Fallback demo text for Policy.pdf when no chunks are in the DB yet
   const fallbackDemoChunks: { page_number: number; content: string }[] = [
     {
       page_number: 4,
@@ -64,7 +63,6 @@ export function DocumentViewer({
     },
   ]
 
-  // Use fallback chunks if document exists but no chunks loaded
   const effectiveChunks =
     documentChunks.length > 0 ? documentChunks : fallbackDemoChunks
   const chunksByPage: Record<number, { page_number: number; content: string }[]> = {}
@@ -84,112 +82,8 @@ export function DocumentViewer({
     ? numPages ?? document?.page_count ?? 1
     : maxPage
 
-  // Fetch signed URL from Supabase storage
-  useEffect(() => {
-    let mounted = true
-
-    if (!documentId || storageUrl) {
-      if (storageUrl) {
-        setPdfUrl(storageUrl)
-        setLoading(false)
-      } else if (!documentId) {
-        setPdfUrl(null)
-        setLoading(false)
-      }
-      return
-    }
-
-    ;(async () => {
-      try {
-        const supabase = createClient()
-        const { data: doc, error: docErr } = await supabase
-          .from("documents")
-          .select("storage_path")
-          .eq("id", documentId)
-          .single()
-
-        if (docErr || !doc?.storage_path) {
-          if (mounted) setLoading(false)
-          return
-        }
-
-        const { data, error } = await supabase.storage
-          .from("documents")
-          .createSignedUrl(doc.storage_path, 3600)
-
-        if (!error && data?.signedUrl && mounted) {
-          setPdfUrl(data.signedUrl)
-        }
-      } catch {
-        // ignore
-      } finally {
-        if (mounted) setLoading(false)
-      }
-    })()
-
-    return () => {
-      mounted = false
-    }
-  }, [documentId, storageUrl])
-
-  // Highlight snippet in the PDF text layer
-  useEffect(() => {
-    if (!highlightedSnippet || !pageRef.current) return
-    const container = pageRef.current
-    const textLayer = container.querySelector(".textLayer")
-    if (!textLayer) return
-
-    const walker = globalThis.document.createTreeWalker(textLayer, NodeFilter.SHOW_TEXT)
-    const textNodes: Text[] = []
-    let node: Node | null
-    while ((node = walker.nextNode())) {
-      textNodes.push(node as Text)
-    }
-
-    const fullText = textNodes.map((n) => n.textContent ?? "").join("")
-    const idx = fullText.indexOf(highlightedSnippet)
-    if (idx === -1) return
-
-    let pos = 0
-    let startNode: Text | null = null
-    let startOffset = 0
-    let endNode: Text | null = null
-    let endOffset = 0
-
-    for (const textNode of textNodes) {
-      const len = (textNode.textContent ?? "").length
-      if (!startNode && pos <= idx && idx < pos + len) {
-        startNode = textNode
-        startOffset = idx - pos
-      }
-      if (startNode && pos <= idx + highlightedSnippet.length && idx + highlightedSnippet.length <= pos + len) {
-        endNode = textNode
-        endOffset = idx + highlightedSnippet.length - pos
-        break
-      }
-      pos += len
-    }
-
-    if (startNode && endNode && startNode === endNode) {
-      const text = startNode.textContent ?? ""
-      const match = text.slice(startOffset, endOffset)
-      const el = globalThis.document.createElement("mark")
-      el.className = "bg-[#dbeafe] border-l-4 border-[#3b82f6] px-3 py-2.5 rounded-r-md text-slate-900 font-medium my-2"
-      el.textContent = match
-      startNode.splitText(startOffset)
-      const afterNode = startNode.splitText(match.length)
-      startNode.parentElement?.insertBefore(el, afterNode)
-    }
-    container.scrollIntoView({ behavior: "smooth", block: "center" })
-  }, [highlightedSnippet, page])
-
-  const onDocumentLoadSuccess = useCallback(
-    ({ numPages }: { numPages: number }) => {
-      setNumPages(numPages)
-      setLoading(false)
-    },
-    [],
-  )
+  const docTitle = file.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ")
+  const displayFile = file || "Document"
 
   const goToPage = useCallback(
     (next: number) => {
@@ -198,12 +92,6 @@ export function DocumentViewer({
     },
     [totalPages, onPageChange],
   )
-
-  const highlightedChunkIndex = currentPageChunks.findIndex(
-    (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
-  )
-
-  const displayFile = file || "Document"
 
   const headerNav = (
     <div className="flex items-center gap-2">
@@ -239,36 +127,9 @@ export function DocumentViewer({
     }
   }
 
-  // Sync selected document state
-  useEffect(() => {
-    if (!selectedDocumentId || !allDocuments.length) return
-    const doc = allDocuments.find((d) => d.id === selectedDocumentId)
-    if (!doc || doc.id === documentId) return
-    onDocumentSelect?.(doc.id)
-  }, [selectedDocumentId, allDocuments, documentId, onDocumentSelect])
-
-  if (!document && effectiveChunks.length === 0) {
-    return (
-      <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
-        <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
-          <div className="flex items-center gap-2">
-            <FileText size={18} className="text-[#3b82f6]" />
-            <div className="flex flex-col leading-none">
-              <div className="text-sm font-semibold text-white">{displayFile}</div>
-              <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
-                <span aria-hidden="true">•</span>
-                <span>Page {page}</span>
-              </div>
-            </div>
-          </div>
-          {headerNav}
-        </header>
-        <div className="flex-1 items-center justify-center bg-[#0f1117]/30">
-          <div className="text-sm text-[#94A3B8]">No document selected.</div>
-        </div>
-      </div>
-    )
-  }
+  const highlightedChunkIndex = currentPageChunks.findIndex(
+    (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
+  )
 
   return (
     <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
@@ -301,14 +162,12 @@ export function DocumentViewer({
         </div>
       </header>
 
-      {/* Realistic white paper document sheet */}
       <div className="flex-1 flex items-center justify-center bg-[#0f1117]/30 p-6">
-        <div className="w-full max-w-[390px] bg-white text-slate-800 rounded-xl shadow-2xl p-7 mx-auto my-2 min-h-[500px] overflow-hidden flex flex-col">
-          {/* Header */}
+        <div className="w-full max-w-[400px] bg-white text-slate-800 rounded-xl shadow-2xl p-7 mx-auto my-2 min-h-[500px] overflow-hidden flex flex-col">
           <div className="mb-6 border-b border-slate-200 pb-3 flex items-center gap-2">
             <FileText size={16} className="text-blue-600" />
             <div className="flex flex-col leading-none">
-              <div className="text-sm font-medium text-slate-900">{file}</div>
+              <div className="text-sm font-semibold text-slate-900">{docTitle}</div>
               <div className="text-xs text-slate-500 flex items-center gap-1">
                 <span aria-hidden="true">•</span>
                 <span>Page {page} of {totalPages}</span>
@@ -316,7 +175,6 @@ export function DocumentViewer({
             </div>
           </div>
 
-          {/* Document content */}
           <div ref={pageRef} className="h-[calc(100vh-170px)] overflow-y-auto pr-2">
             {currentPageChunks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-slate-400">
@@ -325,25 +183,30 @@ export function DocumentViewer({
               </div>
             ) : (
               <>
-                {currentPageChunks.map((chunk, idx) => (
-                  <div
-                    key={idx}
-                    ref={highlightedChunkIndex === idx ? pageRef : undefined}
-                    className={cn(
-                      "rounded-lg border border-slate-200 p-4 transition-colors",
-                      highlightedSnippet && highlightedChunkIndex === idx
-                        ? "bg-[#dbeafe] border-l-4 border-[#3b82f6] px-3 py-2.5 rounded-r-md text-slate-900 font-medium my-2"
-                        : "bg-slate-50 border-white hover:bg-slate-100",
-                    )}
-                  >
-                    <div className="text-xs font-semibold text-blue-600 mb-2 uppercase tracking-tighter">
-                      Page {chunk.page_number}
+                {currentPageChunks.map((chunk, idx) => {
+                  const isHighlighted =
+                    highlightedSnippet &&
+                    highlightedChunkIndex === idx
+                  return (
+                    <div
+                      key={idx}
+                      ref={isHighlighted ? pageRef : undefined}
+                      className={cn(
+                        "rounded-lg border border-slate-200 p-4 transition-colors mb-3",
+                        isHighlighted
+                          ? "bg-[#dbeafe] border-l-4 border-[#3b82f6] px-3.5 py-2.5 rounded-r-md text-slate-900 font-medium shadow-xs"
+                          : "bg-slate-50 border-white hover:bg-slate-100",
+                      )}
+                    >
+                      <div className="text-xs font-semibold text-blue-600 mb-2 uppercase tracking-tighter">
+                        Page {chunk.page_number}
+                      </div>
+                      <div className="text-sm leading-relaxed text-slate-800">
+                        {chunk.content}
+                      </div>
                     </div>
-                    <div className="text-sm leading-relaxed text-slate-800">
-                      {chunk.content}
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </>
             )}
           </div>
