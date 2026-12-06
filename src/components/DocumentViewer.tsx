@@ -204,6 +204,8 @@ export function DocumentViewer({
     (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
   )
 
+  const displayFile = file || "Document"
+
   if (!document && effectiveChunks.length === 0) {
     return (
       <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
@@ -211,7 +213,7 @@ export function DocumentViewer({
           <div className="flex items-center gap-2">
             <FileText size={18} className="text-[#3b82f6]" />
             <div className="flex flex-col leading-none">
-              <div className="text-sm font-semibold text-white">{file}</div>
+              <div className="text-sm font-semibold text-white">{displayFile}</div>
               <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
                 <span aria-hidden="true">•</span>
                 <span>Page {page}</span>

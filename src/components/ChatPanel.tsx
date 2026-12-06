@@ -13,7 +13,14 @@ export interface ChatMessage {
   id: string
   role: "user" | "assistant"
   text: string
-  citations?: { file: string; page: number; documentId: string; snippet: string }[]
+  citations?: {
+    documentId?: string
+    file?: string
+    fileName?: string
+    page?: number
+    pageNumber?: number
+    snippet?: string
+  }[]
   suggestions?: string[]
 }
 
@@ -277,26 +284,34 @@ export function ChatPanel({
                 <div className="rounded-xl border border-white/10 bg-[#161922] p-3 text-sm leading-relaxed text-[#CBD5E1] shadow-sm">
                   {renderLines(message.text)}
                 </div>
-                {message.citations && message.citations.length > 0 && (
+                {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {message.citations.map((citation) => (
-                      <Badge
-                        key={`${citation.documentId}-${citation.page}`}
-                        variant="outline"
-                        onClick={() =>
-                          onCitation(
-                            citation.file,
-                            citation.page,
-                            citation.documentId,
-                            citation.snippet,
-                          )
-                        }
-                        className="cursor-pointer border-[#3b82f6] text-[#3b82f6] hover:bg-[#3b82f6]/10 hover:text-white text-xs px-2.5 py-1.5 transition-colors"
-                      >
-                        Source: {citation.file} (Page {citation.page}){" "}
-                        <ExternalLink size={12} className="ml-1 opacity-60" />
-                      </Badge>
-                    ))}
+                    {message.citations
+                      .filter((c) => c.fileName && c.pageNumber != null)
+                      .map((citation) => {
+                        const fileName =
+                          citation.fileName || "Document"
+                        const pageNumber =
+                          citation.pageNumber ?? 1
+                        return (
+                          <Badge
+                            key={`${citation.documentId}-${pageNumber}`}
+                            variant="outline"
+                            onClick={() =>
+                              onCitation(
+                                fileName,
+                                pageNumber,
+                                citation.documentId ?? "",
+                                citation.snippet ?? "",
+                              )
+                            }
+                            className="cursor-pointer border-[#3b82f6] text-[#3b82f6] hover:bg-[#3b82f6]/10 hover:text-white text-xs px-2.5 py-1.5 transition-colors"
+                          >
+                            Source: {fileName} (Page {pageNumber}){" "}
+                            <ExternalLink size={12} className="ml-1 opacity-60" />
+                          </Badge>
+                        )
+                      })}
                   </div>
                 )}
                 {message.suggestions && message.suggestions.length > 0 && (

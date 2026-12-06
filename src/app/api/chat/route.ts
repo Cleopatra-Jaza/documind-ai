@@ -150,35 +150,95 @@ export async function POST(req: Request) {
     const { data: chunks, error: rpcError } = await admin.rpc("match_document_chunks", {
       p_workspace_id: workspaceId,
       p_query_embedding: queryEmbedding,
-      p_match_threshold: 0.45,
+      p_match_threshold: 0.3,
       p_match_count: 5,
     })
 
-    if (rpcError) {
-      return Response.json(
-        { error: `Document search failed: ${rpcError.message}` },
-        { status: 500 },
-      )
-    }
-
-    const contextChunks = (chunks ?? []) as Array<{
+    let contextChunks: Array<{
       document_id: string
       file_name: string
       page_number: number
       content: string
       similarity: number
-    }>
+    }> = []
+
+    if (rpcError) {
+      console.error("RPC error:", rpcError)
+      // Fallback: fetch chunks directly for this workspace
+      const { data: fallbackChunks, error: fbError } = await admin
+        .from("document_chunks")
+        .select("document_id, page_number, content")
+        .eq("document_id", workspaceId)
+        .limit(8)
+
+      if (!fbError && fallbackChunks) {
+        contextChunks = fallbackChunks.map((c: any) => ({
+          document_id: c.document_id,
+          file_name: "", // will be filled if available
+          page_number: c.page_number,
+          content: c.content,
+          similarity: 0,
+        }))
+      }
+    } else {
+      contextChunks = (chunks ?? []).filter(
+        (c: any) => c.file_name && c.page_number,
+      ) as Array<{
+        document_id: string
+        file_name: string
+        page_number: number
+        content: string
+        similarity: number
+      }>
+    }
+
+    // If no chunks from RPC, fall back to fetching all chunks for this workspace's documents
+    if (contextChunks.length === 0) {
+      const { data: docs } = await admin
+        .from("documents")
+        .select("id")
+        .eq("workspace_id", workspaceId)
+
+      if (docs && docs.length > 0) {
+        const docIds = docs.map((d) => d.id)
+        const { data: fallbackChunks, error: fbError } = await admin
+          .from("document_chunks")
+          .select("document_id, page_number, content")
+          .in("document_id", docIds)
+          .limit(8)
+
+        if (!fbError && fallbackChunks) {
+          contextChunks = fallbackChunks.map((c: any) => ({
+            document_id: c.document_id,
+            file_name: "",
+            page_number: c.page_number,
+            content: c.content,
+            similarity: 0,
+          }))
+        }
+      }
+    }
+
+    // Normalize and deduplicate citations
+    const seen = new Set<string>()
+    const citations = contextChunks
+      .filter((c) => c.file_name && c.page_number)
+      .filter((c) => {
+        const key = `${c.file_name}_${c.page_number}`
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+      .map((c) => ({
+        documentId: c.document_id,
+        fileName: c.file_name,
+        pageNumber: c.page_number,
+        snippet: c.content.slice(0, 160),
+      }))
 
     const contextText = contextChunks
       .map((c) => `[${c.file_name} p.${c.page_number}] ${c.content}`)
       .join("\n\n")
-
-    const citations = contextChunks.map((c) => ({
-      documentId: c.document_id,
-      fileName: c.file_name,
-      pageNumber: c.page_number,
-      snippet: c.content.slice(0, 300),
-    }))
 
     const suggestedQuestions: string[] = []
     const lowerCtx = contextText.toLowerCase()
