@@ -1,7 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, LayoutDashboard, Link2, Moon, Plus, Sun, Upload, FileText } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ChevronLeft, ChevronRight, LayoutDashboard, Link2, Moon, Plus, Sun, Upload, FileText, Trash2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { LogOut } from "lucide-react"
@@ -62,6 +62,7 @@ interface SidebarProps {
   onImport?: (payload: { type: "file"; file: File } | { type: "url"; url: string }) => Promise<void>
   onCreateWorkspace?: (name: string) => Promise<void>
   onDocumentSelect?: (docId: string) => void
+  onDeleteDocument?: (docId: string) => Promise<void>
   userWorkspaces?: Array<{ id: string; name: string }>
   allDocuments?: Document[]
   className?: string
@@ -74,6 +75,7 @@ export function Sidebar({
   onImport,
   onCreateWorkspace,
   onDocumentSelect,
+  onDeleteDocument,
   userWorkspaces = [],
   allDocuments = [],
   className,
@@ -87,7 +89,20 @@ export function Sidebar({
   const [newWorkspaceName, setNewWorkspaceName] = useState("")
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+
+  const visibleDocuments = useMemo(() => {
+    const seen = new Set<string>()
+    const deduped: Document[] = []
+    for (const doc of allDocuments) {
+      const key = doc.file_name.trim().toLowerCase()
+      if (seen.has(key)) continue
+      seen.add(key)
+      deduped.push(doc)
+    }
+    return deduped
+  }, [allDocuments])
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
@@ -138,6 +153,19 @@ export function Sidebar({
       setImportError(err instanceof Error ? err.message : "Failed to create workspace")
     } finally {
       setCreatingWorkspace(false)
+    }
+  }
+
+  const handleDeleteDocument = async (docId: string) => {
+    if (!onDeleteDocument || deletingId) return
+    setDeletingId(docId)
+    try {
+      await onDeleteDocument(docId)
+      if (selectedDocumentId === docId) setSelectedDocumentId(null)
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Failed to delete document")
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -218,22 +246,45 @@ export function Sidebar({
             )}
           </div>
 
-          {allDocuments && allDocuments.length > 0 && (
+          {visibleDocuments.length > 0 && (
             <div className="mt-5">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Documents</span>
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Documents</span>
+                </div>
+                <span className="text-[10px] text-[#64748B]">{visibleDocuments.length}</span>
               </div>
-              <div className="space-y-1">
-                {allDocuments.map((doc) => (
-                  <button
+              <div className="max-h-[150px] overflow-y-auto pr-1 space-y-1">
+                {visibleDocuments.map((doc) => (
+                  <div
                     key={doc.id}
-                    onClick={() => onDocumentSelect?.(doc.id)}
-                    className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg border border-white/10 text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white transition-colors"
+                    className="group flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg border border-white/10 text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white transition-colors"
                   >
-                    <FileText size={17} className="text-[#94A3B8] mr-2" />
-                    <div className="flex-1 min-w-0 truncate">{doc.file_name}</div>
-                  </button>
+                    <button
+                      onClick={() => {
+                        setSelectedDocumentId(doc.id)
+                        onDocumentSelect?.(doc.id)
+                      }}
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                      title={doc.file_name}
+                    >
+                      <FileText size={16} className="text-[#94A3B8] shrink-0" />
+                      <span className="flex-1 min-w-0 truncate">{doc.file_name}</span>
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        void handleDeleteDocument(doc.id)
+                      }}
+                      className="opacity-0 group-hover:opacity-100 text-[#64748B] hover:text-red-400 transition-opacity p-1 rounded-md hover:bg-red-500/10 disabled:opacity-50"
+                      aria-label={`Delete ${doc.file_name}`}
+                      title="Remove document"
+                      disabled={deletingId === doc.id}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>

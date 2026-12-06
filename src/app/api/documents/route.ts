@@ -35,7 +35,7 @@ export async function GET(req: Request) {
   // Fetch documents for this workspace
     const { data: documents, error: docsError } = await admin
       .from("documents")
-      .select("id, file_name, page_count, status, created_at")
+      .select("id, file_name, page_count, status, created_at, storage_path, storage_url")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false })
 
@@ -71,4 +71,64 @@ export async function GET(req: Request) {
     documents,
     chunksByDoc,
   })
+}
+
+export async function DELETE(req: Request) {
+  const supabase = await createClient()
+  const admin = createServiceRoleClient()
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser()
+  if (authError || !user) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const { searchParams } = new URL(req.url)
+  const workspaceId = searchParams.get("workspaceId")
+  const documentId = searchParams.get("documentId")
+
+  if (!workspaceId || !documentId) {
+    return Response.json({ error: "workspaceId and documentId are required" }, { status: 400 })
+  }
+
+  const { data: workspace, error: wsError } = await admin
+    .from("workspaces")
+    .select("id")
+    .eq("id", workspaceId)
+    .eq("user_id", user.id)
+    .single()
+
+  if (wsError || !workspace) {
+    return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
+  }
+
+  const { data: doc, error: docError } = await admin
+    .from("documents")
+    .select("id, storage_path")
+    .eq("id", documentId)
+    .eq("workspace_id", workspaceId)
+    .single()
+
+  if (docError || !doc) {
+    return Response.json({ error: "Document not found" }, { status: 404 })
+  }
+
+  await admin.from("document_chunks").delete().eq("document_id", documentId)
+  const { error: delError } = await admin
+    .from("documents")
+    .delete()
+    .eq("id", documentId)
+    .eq("workspace_id", workspaceId)
+
+  if (delError) {
+    return Response.json({ error: delError.message }, { status: 500 })
+  }
+
+  if (doc.storage_path) {
+    await admin.storage.from("documents").remove([doc.storage_path]).catch(() => {})
+  }
+
+  return Response.json({ ok: true })
 }

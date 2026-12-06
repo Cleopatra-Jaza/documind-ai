@@ -132,24 +132,24 @@ export function DocumentViewer({
   )
 
   return (
-    <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
-      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
-        <div className="flex items-center gap-2">
-          <FileText size={18} className="text-[#3b82f6]" />
-          <div className="flex flex-col leading-none">
-            <div className="text-sm font-semibold text-white">{displayFile}</div>
+    <div className={cn("flex h-[100dvh] flex-col bg-[#111623] min-w-0", className)}>
+      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
+        <div className="flex items-center gap-2 min-w-0">
+          <FileText size={18} className="text-[#3b82f6] shrink-0" />
+          <div className="flex flex-col leading-none min-w-0">
+            <div className="text-sm font-semibold text-white truncate">{displayFile}</div>
             <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
               <span aria-hidden="true">•</span>
               <span>Page {page}</span>
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {allDocuments && allDocuments.length > 1 && (
             <select
               value={selectedDocumentId || documentId || ""}
               onChange={(e) => handleDocumentSelect(e.target.value)}
-              className="text-xs border border-white/20 bg-[#0f1117] text-[#A1A1AA] px-2 py-1 rounded focus:border-[#3b82f6] outline-none"
+              className="text-xs border border-white/15 bg-[#0f1420] text-[#A1A1AA] px-2 py-1.5 rounded-lg focus:border-[#3b82f6] outline-none max-w-[140px]"
             >
               {allDocuments.map((doc) => (
                 <option key={doc.id} value={doc.id}>
@@ -162,52 +162,63 @@ export function DocumentViewer({
         </div>
       </header>
 
-      <div className="flex-1 flex items-center justify-center bg-[#0f1117]/30 p-6">
-        <div className="w-full max-w-[400px] bg-white text-slate-800 rounded-xl shadow-2xl p-7 mx-auto my-2 min-h-[500px] overflow-hidden flex flex-col">
-          <div className="mb-6 border-b border-white/10 bg-[#161922]/30 p-6 flex items-center gap-2">
-            <FileText size={18} className="text-blue-600" />
-            <div className="flex flex-col leading-none">
-              <div className="text-sm font-semibold text-white">{docTitle}</div>
-              <div className="text-xs text-[#94A3B8] flex items-center gap-1">
-                <span aria-hidden="true">•</span>
-                <span>Page {page} of {totalPages}</span>
+      <div className="flex-1 flex items-start justify-center bg-[#0c1018] p-5 overflow-hidden">
+        <div className="w-full max-w-[400px] xl:max-w-[420px] bg-white text-slate-900 rounded-xl shadow-2xl shadow-black/30 mx-auto my-1 min-h-[520px] max-h-full overflow-hidden flex flex-col border border-slate-200/80">
+          <div className="px-6 py-5 border-b border-slate-200 bg-slate-50/80">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100">
+                <FileText size={16} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-slate-900 truncate">{docTitle}</div>
+                <div className="text-xs text-slate-500 flex items-center gap-1">
+                  <span>Document preview</span>
+                  <span aria-hidden="true">•</span>
+                  <span>Page {page} of {totalPages}</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div ref={pageRef} className="h-[calc(100vh-170px)] overflow-y-auto pr-2">
+          <div ref={pageRef} className="flex-1 overflow-y-auto px-6 py-5">
             {currentPageChunks.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-slate-400">
                 <FileText size={32} className="mb-2 opacity-40" />
                 <div className="text-sm">No content on this page</div>
               </div>
             ) : (
-              <>
+              <div className="space-y-4">
                 {currentPageChunks.map((chunk, idx) => {
-                  const isHighlighted =
-                    highlightedSnippet &&
-                    highlightedChunkIndex === idx
+                  const isHighlighted = Boolean(
+                    highlightedSnippet && highlightedChunkIndex === idx,
+                  )
                   return (
                     <div
                       key={idx}
                       ref={isHighlighted ? pageRef : undefined}
                       className={cn(
-                        "p-3 rounded-r-lg border border-slate-200 transition-colors mb-3",
+                        "rounded-lg transition-colors",
                         isHighlighted
-                          ? "bg-[#3b82f6]/20 border-l-4 border-[#3b82f6] text-[#3b82f6] font-semibold"
-                          : "bg-[#0f1117]/30 border-white/10 hover:bg-[#0f1117]/50",
+                          ? "bg-blue-100 border-l-4 border-blue-600 text-slate-950 font-medium px-3.5 py-2.5 rounded-r-lg shadow-sm"
+                          : "px-1 py-1",
                       )}
                     >
-                      <div className="text-xs font-semibold text-blue-600 mb-2 uppercase tracking-tighter">
+                      <div className={cn(
+                        "text-[11px] font-semibold uppercase tracking-wider mb-2",
+                        isHighlighted ? "text-blue-700" : "text-slate-500"
+                      )}>
                         Page {chunk.page_number}
                       </div>
-                      <div className="text-sm leading-relaxed text-[#CBD5E1]">
+                      <div className={cn(
+                        "text-[13px] leading-7 whitespace-pre-wrap",
+                        isHighlighted ? "text-slate-900" : "text-slate-700"
+                      )}>
                         {chunk.content}
                       </div>
                     </div>
                   )
                 })}
-              </>
+              </div>
             )}
           </div>
         </div>

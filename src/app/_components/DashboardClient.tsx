@@ -218,6 +218,35 @@ export function DashboardClient() {
     })()
   }, [])
 
+  const onDeleteDocument = useCallback(
+    async (docId: string) => {
+      if (!activeWorkspaceId) return
+      const res = await fetch(
+        `/api/documents?workspaceId=${encodeURIComponent(activeWorkspaceId)}&documentId=${encodeURIComponent(docId)}`,
+        { method: "DELETE" },
+      )
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || "Failed to delete document")
+      }
+      setAllDocuments((prev) => {
+        const next = prev.filter((d) => d.id !== docId)
+        if (documentId === docId) {
+          const fallback = next[0] ?? null
+          setActiveDocument(fallback)
+          setDocumentId(fallback?.id ?? null)
+          setActiveFile(fallback?.file_name ?? "Document")
+          setActivePage(1)
+          setHighlightedSnippet(null)
+          setChunks([])
+        }
+        return next
+      })
+      toast.success("Document removed")
+    },
+    [activeWorkspaceId, documentId],
+  )
+
   const handleCitation = useCallback(
     (file: string, page: number, docId: string, snippet: string) => {
       setActiveFile(file)
@@ -357,7 +386,7 @@ export function DashboardClient() {
   }
 
   return (
-    <div className="flex h-[100dvh] w-full bg-[#0b0e14] text-slate-100 p-3 gap-3 overflow-hidden">
+    <div className="flex h-[100dvh] w-full bg-[#090c12] bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_60%)] text-slate-100 p-3 gap-3 overflow-hidden">
       <Toaster />
       <Sidebar
         activeWorkspaceId={activeWorkspaceId}
@@ -368,9 +397,10 @@ export function DashboardClient() {
         userWorkspaces={userWorkspaces}
         allDocuments={allDocuments}
         onDocumentSelect={onDocumentSelect}
-        className="bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl overflow-hidden w-[270px] shrink-0"
+        onDeleteDocument={onDeleteDocument}
+        className="bg-[#111623] border border-white/[0.08] rounded-2xl shadow-xl shadow-black/20 overflow-hidden w-[270px] shrink-0"
       />
-      <div className="flex-1 min-w-0 overflow-hidden flex flex-col bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl">
+      <div className="flex-1 min-w-0 overflow-hidden flex flex-col bg-[#111623] border border-white/[0.08] rounded-2xl shadow-xl shadow-black/20">
         <ChatPanel
           workspace={{
             id: activeWorkspaceId,
@@ -403,7 +433,7 @@ export function DashboardClient() {
         documentChunks={chunks}
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}
-        className="bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl overflow-hidden w-[420px] xl:w-[460px] shrink-0"
+        className="bg-[#111623] border border-white/[0.08] rounded-2xl shadow-xl shadow-black/20 overflow-hidden w-[430px] xl:w-[470px] shrink-0"
         allDocuments={allDocuments}
         onDocumentSelect={onDocumentSelect}
       />

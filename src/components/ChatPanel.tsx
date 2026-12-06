@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { toast } from "sonner"
 
 export interface ChatMessage {
@@ -186,19 +185,19 @@ export function ChatPanel({
   }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
 
   return (
-    <div className="flex h-full flex-col bg-[#0f1117] min-w-0">
-      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
+    <div className="flex h-full flex-col bg-[#111623] min-w-0 font-sans">
+      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
             <div className="relative z-10">
-              <Avatar className="bg-[#0f1117] border-white/10 relative z-10 w-10 h-10">
-                <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
+              <Avatar className="bg-[#0f1117] border border-white/10 relative z-10 w-10 h-10">
+                <AvatarFallback className="text-[#3b82f6] bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
               </Avatar>
             </div>
-            <div className="absolute -right-1 -bottom-1 h-2 w-2 rounded-full bg-[#22c55e] border-2 border-[#0f1117] animate-pulse" />
+            <div className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-white">{workspace.name}</div>
+            <div className="text-sm font-semibold text-white tracking-tight">{workspace.name}</div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="h-2 w-2 rounded-full bg-[#22c55e] animate-pulse" />
               <span className="text-[#94A3B8]">DocuMind Assistant • Online</span>
@@ -210,7 +209,7 @@ export function ChatPanel({
             variant="ghost"
             size="sm"
             onClick={onToggleProcessing}
-            className="text-xs border-white/10 text-[#94A3B8] hover:text-white hover:border-white/30 px-2"
+            className="text-xs border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20 hover:bg-white/[0.04] px-2.5"
           >
             {processing.shown ? "Hide status" : "Show status"}
           </Button>
@@ -261,7 +260,7 @@ export function ChatPanel({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 mx-auto w-full max-w-[680px]" ref={scrollRef}>
+      <div className="flex-1 overflow-y-auto p-5 mx-auto w-full max-w-[760px]" ref={scrollRef}>
         {messages.map((message) => (
           <div
             key={message.id}
@@ -271,14 +270,16 @@ export function ChatPanel({
             )}
           >
             {message.role === "user" ? (
-              <div className="max-w-[80%] rounded-2xl bg-[#22293a] border border-white/10 p-4 text-sm leading-relaxed text-white shadow-sm">
+              <div className="max-w-[78%] rounded-2xl bg-gradient-to-br from-blue-600/90 to-indigo-600/90 text-white shadow-md shadow-blue-950/40 px-4 py-3 text-sm leading-relaxed">
                 {renderLines(message.text)}
               </div>
             ) : (
-              <div className="max-w-[82%]">
-                <div className="rounded-2xl border border-white/[0.07] text-slate-100 rounded-2xl p-4">
-                  {renderLines(message.text)}
-                  <div className="flex items-center gap-2 mt-2">
+              <div className="max-w-[84%]">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#161c2a] text-slate-100 p-4 shadow-sm">
+                  <div className="text-sm leading-relaxed text-[#E2E8F0]">
+                    {renderLines(message.text)}
+                  </div>
+                  <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.06]">
                     <CopyButton text={message.text} />
                   </div>
                 </div>
@@ -290,9 +291,8 @@ export function ChatPanel({
                         const fileName = citation.fileName || "Document"
                         const pageNumber = citation.pageNumber ?? 1
                         return (
-                          <Badge
-                            key={`${citation.documentId}-${pageNumber}`}
-                            variant="outline"
+                          <button
+                            key={`${citation.documentId}-${pageNumber}-${fileName}`}
                             onClick={() =>
                               onCitation(
                                 fileName,
@@ -300,11 +300,11 @@ export function ChatPanel({
                                 citation.documentId ?? "",
                                 citation.snippet ?? "",
                               )}
-                            className="cursor-pointer bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md shadow-blue-600/30 inline-flex items-center gap-1.5"
+                            className="cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-lg shadow-blue-600/25 inline-flex items-center gap-1.5 transition-all"
                           >
-                            Source: {fileName} (Page {pageNumber}){" "}
-                            <ExternalLink size={12} className="ml-1 opacity-60" />
-                          </Badge>
+                            <span>Source: {fileName} (Page {pageNumber})</span>
+                            <ExternalLink size={12} className="opacity-80" />
+                          </button>
                         )
                       })}
                     </div>
@@ -317,7 +317,7 @@ export function ChatPanel({
                         variant="outline"
                         size="sm"
                         onClick={() => setDraft(suggestion)}
-                        className="text-xs border-[#3b82f6]/40 text-[#94A3B8] hover:text-[#3b82f6] hover:border-[#3b82f6] px-3.5 py-1.5 rounded-xl transition-colors"
+                        className="text-xs border-[#3b82f6]/30 bg-[#0f1522] text-[#A8B3C7] hover:text-white hover:border-[#3b82f6]/70 hover:bg-[#172033] px-3.5 py-1.5 rounded-xl transition-colors"
                       >
                         {suggestion}
                       </Button>
@@ -330,19 +330,19 @@ export function ChatPanel({
         ))}
         {streaming && streamText && (
           <div className="mb-6 flex justify-start">
-            <div className="max-w-[82%] rounded-2xl border border-white/10 bg-[#161922] p-4 text-sm leading-relaxed text-[#CBD5E1] shadow-sm animate-pulse">
+            <div className="max-w-[84%] rounded-2xl border border-white/[0.08] bg-[#161c2a] p-4 text-sm leading-relaxed text-[#CBD5E1] shadow-sm animate-pulse">
               {renderLines(streamText)}
             </div>
           </div>
         )}
       </div>
 
-      <footer className="h-14 shrink-0 border-t border-white/10 bg-[#161922] px-4">
-        <div className="flex h-full items-center gap-2 rounded-xl border border-white/10 bg-[#171c2b] px-3 py-2 focus-within:border-[#3b82f6] focus-within:ring-1 focus-within:ring-[#3b82f6]">
+      <footer className="shrink-0 border-t border-white/[0.08] bg-[#121826] px-4 py-3">
+        <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0f1522] px-3 py-2 focus-within:border-[#3b82f6]/60 focus-within:ring-1 focus-within:ring-[#3b82f6]/40 shadow-inner shadow-black/20">
           <button
             onClick={() => fileInput.current?.click()}
             disabled={streaming}
-            className={cn("text-[#94A3B8] hover:text-white transition-colors", streaming && "opacity-50")}
+            className={cn("text-[#94A3B8] hover:text-white transition-colors p-1", streaming && "opacity-50")}
             aria-label="Attach file"
           >
             <Paperclip size={18} />
@@ -370,12 +370,12 @@ export function ChatPanel({
             }}
             disabled={streaming}
             placeholder="Ask DocuMind Assistant…"
-            className="flex-1 min-w-0 bg-transparent text-xs text-[#CBD5E1] placeholder-[#71717A] outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm text-[#E2E8F0] placeholder-[#64748B] outline-none"
           />
           <Button
             disabled={!draft.trim() || streaming}
             onClick={handleSend}
-            className="shrink-0 rounded-lg bg-[#3b82f6] p-2.5 text-[#0f1117] hover:bg-[#2563eb] flex items-center justify-center"
+            className="shrink-0 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-3 py-2 text-white shadow-md shadow-blue-600/20 disabled:opacity-50"
           >
             <Send size={16} />
           </Button>
