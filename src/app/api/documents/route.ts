@@ -1,12 +1,14 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
 
 export async function GET(req: Request) {
+  const supabase = await createClient()
   const admin = createServiceRoleClient()
 
   const {
     data: { user },
     error: authError,
-  } = await admin.auth.getUser()
+  } = await supabase.auth.getUser()
   if (authError || !user) {
     return Response.json({ error: "Unauthorized" }, { status: 401 })
   }

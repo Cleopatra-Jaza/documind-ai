@@ -272,7 +272,7 @@ RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
     const result = streamText({
-      model: googleGenAI("gemini-3.5-flash-lite"),
+      model: googleGenAI("gemini-2.5-flash"),
       system: systemWithContext,
       messages: messages.map((m) => ({
         role: m.role as "user" | "assistant" | "system",
@@ -295,7 +295,7 @@ ${contextText || "No relevant context found in your uploaded documents."}`
 
     // Collect full text for DB persistence
     let fullText = ""
-    let streamError: Error | null = null
+    let streamErrorMessage = ""
 
     const pump = (): Promise<any> => {
       return serverStream
@@ -313,15 +313,27 @@ ${contextText || "No relevant context found in your uploaded documents."}`
           fullText += value ?? ""
           return pump()
         })
-        .catch((err) => {
-          streamError = err
+        .catch((err: any) => {
+          streamErrorMessage = err?.message ?? String(err)
         })
     }
 
     await pump()
 
-    if (streamError) {
-      console.error("Stream processing error:", streamError)
+    if (streamErrorMessage) {
+      console.error("Stream processing error:", streamErrorMessage)
+    }
+
+    // If no text was streamed but we had context, surface the error instead of
+    // silently masking it as "I couldn't find the answer..."
+    if (!fullText && contextChunks.length > 0) {
+      console.error("Empty assistant response despite context:", streamErrorMessage)
+      return Response.json(
+        {
+          error: `Assistant returned no answer.${streamErrorMessage ? ` Stream error: ${streamErrorMessage}` : ""}`,
+        },
+        { status: 500 },
+      )
     }
 
     // Encode text stream + append metadata marker at end
