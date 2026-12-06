@@ -196,7 +196,7 @@ RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
     const result = streamText({
-      model: googleGenAI("gemini-2.5-flash"),
+      model: googleGenAI("gemini-3.5-flash-lite"),
       system: systemWithContext,
       messages: messages.map((m) => ({
         role: m.role as "user" | "assistant" | "system",
