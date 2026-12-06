@@ -268,11 +268,25 @@ export function DashboardClient() {
       if (!res.ok) {
         const errText = await res.text()
         let errMessage = "Ingest failed"
-        try {
-          const errBody = JSON.parse(errText)
-          errMessage = errBody.error || errMessage
-        } catch {
-          errMessage = errText || errMessage
+        // Sanitize raw HTML error pages from Next.js/Vercel serverless
+        const trimmed = errText.trim()
+        if (
+          trimmed.startsWith("<!DOCTYPE") ||
+          trimmed.startsWith("<html") ||
+          trimmed.includes("<script")
+        ) {
+          errMessage = `Server error (${res.status}) during file ingestion`
+        } else {
+          try {
+            const errBody = JSON.parse(trimmed)
+            errMessage = errBody.error || errMessage
+          } catch {
+            errMessage = trimmed || errMessage
+          }
+        }
+        // Truncate to max 180 characters
+        if (errMessage.length > 180) {
+          errMessage = errMessage.slice(0, 177) + "..."
         }
         setProcessing({ shown: false, step: null })
         toast.error(errMessage)

@@ -19,7 +19,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 export async function embedTexts(texts: string[]): Promise<number[][]> {
   const allEmbeddings: number[][] = []
   for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-    const batch = texts.slice(i, i + BATCH_SIZE)
+    const batch = texts.slice(i, i + BATCH_SIZE).filter((t) => t.trim().length > 0)
+    if (batch.length === 0) continue
     const result = await embeddingModel.doEmbed({ values: batch, providerOptions: { google: { outputDimensionality: 768 } } })
     allEmbeddings.push(...result.embeddings)
     if (i + BATCH_SIZE < texts.length) {

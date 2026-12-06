@@ -2,7 +2,6 @@ import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import mammoth from "mammoth"
 import { load as loadCheerio } from "cheerio"
-import { extractText } from "unpdf"
 import { embedTexts } from "@/lib/gemini"
 
 const CHUNK_SIZE = 800
@@ -41,6 +40,7 @@ function chunkText(text: string, pageNumber: number): Chunk[] {
 }
 
 async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; text: string }[]> {
+  const { extractText } = await import("unpdf")
   const uint8 = new Uint8Array(buffer)
   const { totalPages, text } = await extractText(uint8, { mergePages: false })
   return text.map((t, idx) => ({ pageNumber: idx + 1, text: t || "" }))
