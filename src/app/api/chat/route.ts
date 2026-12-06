@@ -1,6 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { streamText } from "ai"
+import { generateText } from "ai"
 import { embedText, googleGenAI } from "@/lib/gemini"
 
 const MAX_MESSAGES_PER_DAY = 25
@@ -270,93 +270,81 @@ export async function POST(req: Request) {
 RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
-    const result = streamText({
-      model: googleGenAI("gemini-3.5-flash-lite"),
-      system: systemWithContext,
-      messages: messages.map((m) => ({
-        role: m.role as "user" | "assistant" | "system",
-        content: m.content,
-      })),
-    })
+    // Sanitize messages passed to Gemini
+    const validMessages = (messages ?? [])
+      .map((m) => ({
+        role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
+        content: String(m.content || m.text || "").trim(),
+      }))
+      .filter((m) => m.content.length > 0)
 
-    const [clientStream, serverStream] = result.textStream.tee()
-
-    // Collect full text for DB persistence by reading server stream
-    let fullText = ""
-    let streamErrorMessage = ""
-
-    const pumpPromise = (async () => {
-      try {
-        const reader = serverStream.getReader()
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          fullText += value ?? ""
-        }
-      } catch (err: any) {
-        streamErrorMessage = err?.message ?? String(err)
-      }
-    })()
-
-    // Encode text stream + append metadata marker at end
-    const textEncoder = new TextEncoder()
-    const byteStream = clientStream.pipeThrough(
-      new TransformStream<string, Uint8Array>({
-        transform(chunk, controller) {
-          controller.enqueue(textEncoder.encode(chunk))
-        },
-      }),
-    )
-
-    const metaPayload = textEncoder.encode(
-      META_MARKER + JSON.stringify({ citations, suggestedQuestions }),
-    )
-
-    const finalStream = byteStream.pipeThrough(
-      new TransformStream<Uint8Array, Uint8Array>({
-        transform(chunk, controller) {
-          controller.enqueue(chunk)
-        },
-        flush(controller) {
-          controller.enqueue(metaPayload)
-        },
-      }),
-    )
-
-    // Wait for server stream to complete so we can save to DB
-    await pumpPromise
-
-    if (streamErrorMessage) {
-      console.error("Stream processing error:", streamErrorMessage)
+    if (validMessages.length === 0) {
+      validMessages.push({ role: "user", content: trimmedText })
     }
 
-    // If no text was streamed but we had context, surface the error
-    if (!fullText && contextChunks.length > 0) {
-      console.error("Empty assistant response despite context:", streamErrorMessage)
+    // Generate answer with fallback: try gemini-3.5-flash-lite first, then gemini-2.5-flash
+    let answerText = ""
+    let genError: any = null
+
+    try {
+      const genResult = await generateText({
+        model: googleGenAI("gemini-3.5-flash-lite"),
+        system: systemWithContext,
+        messages: validMessages,
+      })
+      answerText = genResult.text ?? ""
+    } catch (err: any) {
+      genError = err
+      console.error("gemini-3.5-flash-lite error:", err?.message ?? err)
+      // Fallback to gemini-2.5-flash
+      try {
+        const genResult2 = await generateText({
+          model: googleGenAI("gemini-2.5-flash"),
+          system: systemWithContext,
+          messages: validMessages,
+        })
+        answerText = genResult2.text ?? ""
+        genError = null
+      } catch (err2: any) {
+        genError = err2
+        console.error("gemini-2.5-flash error:", err2?.message ?? err2)
+      }
+    }
+
+    if (genError) {
+      console.error("Chat generation failed:", genError)
       return Response.json(
-        {
-          error: `Assistant returned no answer.${streamErrorMessage ? ` Stream error: ${streamErrorMessage}` : ""}`,
-        },
+        { error: genError?.message ?? "Chat generation failed" },
+        { status: 500 },
+      )
+    }
+
+    if (!answerText || answerText.trim().length === 0) {
+      console.error("Gemini returned empty answer text")
+      return Response.json(
+        { error: "Gemini returned an empty response" },
         { status: 500 },
       )
     }
 
     // Save assistant message to DB
-    if (fullText) {
-      await admin.from("messages").insert({
-        workspace_id: workspaceId,
-        role: "assistant",
-        content: fullText,
-      })
-    } else {
-      await admin.from("messages").insert({
-        workspace_id: workspaceId,
-        role: "assistant",
-        content: "I couldn't find the answer to that in your uploaded documents.",
-      })
-    }
+    await admin.from("messages").insert({
+      workspace_id: workspaceId,
+      role: "assistant",
+      content: answerText,
+    })
 
-    return new Response(finalStream, {
+    // Encode answer + metadata marker at end
+    const textEncoder = new TextEncoder()
+    const metaPayload = textEncoder.encode(
+      META_MARKER + JSON.stringify({ citations, suggestedQuestions }),
+    )
+    const answerPayload = textEncoder.encode(answerText)
+    const combined = new Uint8Array(answerPayload.length + metaPayload.length)
+    combined.set(answerPayload)
+    combined.set(metaPayload, answerPayload.length)
+
+    return new Response(combined, {
       headers: { "content-type": "text/plain; charset=utf-8" },
     })
   } catch (err: any) {
