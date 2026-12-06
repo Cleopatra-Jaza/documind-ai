@@ -115,7 +115,7 @@ export async function POST(req: Request) {
       const arrayBuffer = await file.arrayBuffer()
       const buffer = Buffer.from(arrayBuffer)
 
-      // Create document record (uploading)
+      // Create document record (processing)
       const { data: docRow, error: docError } = await admin
         .from("documents")
         .insert({
@@ -123,7 +123,7 @@ export async function POST(req: Request) {
           file_name: fileName,
           file_type: ext,
           page_count: 0,
-          status: "uploading",
+          status: "processing",
         })
         .select("id")
         .single()
