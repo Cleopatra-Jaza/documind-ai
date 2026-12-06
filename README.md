@@ -1,21 +1,26 @@
 # DocuMind AI (CiteBase)
 
-Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, OpenAI embeddings, and Vercel AI SDK streaming.
+> **🚀 Live Demo:** [https://documind-ai-flax-ten.vercel.app](https://documind-ai-flax-ten.vercel.app)
+>
+> Click **"1-Click Try Live Demo"** on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.
+
+Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, Google Gemini API, and Vercel AI SDK.
 
 ## Overview
 
-DocuMind AI lets recruiters, HR teams, and product managers upload PDFs and website URLs, then ask natural-language questions against their indexed documents. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded PDF viewer.
+DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then ask natural-language questions against their indexed documents. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded document viewer.
 
 ## Key Features
 
 | Feature | Description |
 |---|---|
-| **Workspace isolation** | Multi-tenant workspaces (e.g. "HR Policies", "Product Docs") with row-level security; each user sees only their own documents. |
-| **1-Click Recruiter Demo** | Zero-friction onboarding via `/api/demo` — creates/signs in a demo user, seeds two workspaces with `Policy.pdf` and `Product_Specs.pdf`, pre-embedded chunks, and welcome chat history. |
-| **Page-level PDF citations** | Answers cite `Source: Policy.pdf (Page 4)`. Clicking a badge loads the PDF in the right panel, navigates to the exact page, and highlights the matching snippet in blue with smooth scroll. |
-| **Anti-hallucination guardrails** | Strict system prompt forces the model to answer **only** from retrieved context; otherwise it must respond verbatim: *"I couldn't find the answer to that in your uploaded documents."* |
-| **Usage limits** | Enforced backend quotas: max 3 workspaces per user, max 25 messages/day, with real-time progress bars in the sidebar. |
-| **Streaming RAG chat** | `streamText` + `gpt-4o-mini` streams answers token-by-token with structured metadata (citations + suggested follow-ups) appended to the data stream. |
+| **Multi-format Knowledge Ingestion** | Upload PDF, DOCX, TXT, MD, CSV, JSON files or paste website URLs. Gemini extracts text page-by-page and chunks it for vector search. |
+| **Multi-tenant Workspaces** | Row-level security (RLS) per user; each user sees only their own documents. Max 3 workspaces per user. |
+| **Usage Quotas** | Enforced backend quotas: max 3 workspaces per user, max 25 messages/day, with real-time progress bars in the sidebar. |
+| **Vector Similarity Search** | `gemini-embedding-001` 768-dimensional vectors stored in Supabase `pgvector`. Cosine similarity search via `match_document_chunks` RPC, filtered strictly by `workspace_id`. |
+| **Grounded RAG Chat** | `gemini-3.5-flash-lite` answers **only** from retrieved context. Clickable page-level citations (`Source: Policy.pdf (Page 4)`) jump to and highlight the matching snippet in the right-panel Document Viewer. |
+| **Document Switcher** | Right-panel `<select>` dropdown lets you jump between any document in the current workspace. |
+| **Anti-hallucination Guardrails** | Strict system prompt forces the model to answer **only** from retrieved context; otherwise it must respond verbatim: *"I couldn't find the answer to that in your uploaded documents."* |
 | **Dark-mode SaaS UI** | Slate/zinc theme (`#0F1117` background, `#161922` panels, `#3B82F6` primary blue) with responsive 3-column layout: Sidebar / Chat Panel / Document Viewer. |
 
 ## System Architecture
@@ -30,43 +35,46 @@ graph TD
     subgraph Ingest[Ingestion API — /api/ingest]
         PDF[PDF Upload<br/>multipart/form-data]
         URL[Website URL<br/>JSON body]
-        PP[pdf-parse / Cheerio<br/>page-by-page text extraction]
+        PP[Gemini PDF Extraction<br/>gemini-2.5-flash + inlineData]
+        DOCX[DOCX via Mammoth]
+        TXT[TXT/MD/CSV/JSON<br/>buffer.toString]
         Chunk[Chunking<br/>800 chars / 150 overlap]
-        Emb[OpenAI text-embedding-3-small<br/>1536-dim vectors]
+        Emb[Gemini text-embedding-001<br/>768-dim vectors]
     end
 
     subgraph Storage[Supabase — pgvector]
-        StorageBucket[documents bucket<br/>raw PDF files]
         Tables[Tables<br/>workspaces • documents<br/>document_chunks • messages]
         RLS[Row-Level Security<br/>workspace isolation]
     end
 
     subgraph RAG[RAG Chat API — /api/chat]
         Auth[Auth session validation<br/>+ usage limit check]
-        QEmb[Query embedding]
-        Match[match_document_chunks RPC<br/>p_workspace_id filter]
-        LLM[gpt-4o-mini<br/>streamText]
+        QEmb[Query embedding<br/>gemini-embedding-001]
+        Match[match_document_chunks RPC<br/>p_workspace_id filter / threshold 0.3]
+        LLM[gemini-3.5-flash-lite<br/>generateText]
         Meta[Citations + suggested questions]
     end
 
     UI --> Login
-    UI -->|upload PDF / URL| Ingest
+    UI -->|upload PDF / URL / TXT / DOCX| Ingest
     PDF --> PP
     URL --> PP
+    DOCX --> DOCX
+    TXT --> TXT
     PP --> Chunk
+    DOCX --> Chunk
+    TXT --> Chunk
     Chunk --> Emb
     Emb -->|store chunks| Tables
-    PDF -->|upload raw| StorageBucket
     UI -->|ask question| RAG
     RAG --> Auth
     RAG --> QEmb
     QEmb --> Match
     Match -->|top-5 chunks| Tables
     Tables --> LLM
-    LLM -->|stream answer + meta| UI
+    LLM -->|answer + citations + meta| UI
     UI -->|click citation| DocumentViewer
-    DocumentViewer -->|signed URL| StorageBucket
-    DocumentViewer -->|highlight snippet| Tables
+    DocumentViewer -->|document switcher| Tables
 ```
 
 ## Local Setup
@@ -76,7 +84,7 @@ graph TD
 - Node.js 18+
 - pnpm / npm / yarn
 - A Supabase project with the `pgvector` extension enabled
-- An OpenAI API key
+- A Google Gemini API key
 
 ### 1. Clone & install
 
@@ -95,8 +103,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-# OpenAI
-OPENAI_API_KEY=sk-your-openai-key
+# Google Gemini
+GEMINI_API_KEY=your-gemini-api-key
 ```
 
 ### 3. Supabase schema
@@ -128,7 +136,6 @@ create table if not exists documents (
   workspace_id uuid references workspaces(id) on delete cascade not null,
   file_name text not null,
   page_count int default 0,
-  storage_path text,
   status text default 'processing', -- processing | ready | error
   created_at timestamptz default now()
 );
@@ -139,7 +146,7 @@ create table if not exists document_chunks (
   document_id uuid references documents(id) on delete cascade not null,
   page_number int not null,
   content text not null,
-  embedding vector(1536),
+  embedding vector(768),
   created_at timestamptz default now()
 );
 
@@ -154,11 +161,6 @@ create table if not exists messages (
   suggested_questions jsonb,
   created_at timestamptz default now()
 );
-
--- Storage bucket for raw PDF files
-insert into storage.buckets (id, name, public)
-values ('documents', 'documents', false)
-on conflict (id) do nothing;
 
 -- RLS policies
 alter table profiles enable row level security;
@@ -237,7 +239,7 @@ Open `http://localhost:3000` — you'll be redirected to `/login`. Use **1-Click
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL | `https://abc123.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon (public) key | `eyJhbG...` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role key (server-only) | `eyJhbG...` |
-| `OPENAI_API_KEY` | Yes | OpenAI API key for embeddings + chat | `sk-proj-...` |
+| `GEMINI_API_KEY` | Yes | Google Gemini API key for embeddings + chat | `AIza...` |
 
 Add all four in **Vercel Project Settings → Environment Variables**, then redeploy.
 
@@ -249,19 +251,22 @@ src/
 │   ├── page.tsx                 # Main 3-column dashboard
 │   ├── login/page.tsx           # Login + 1-Click Demo CTA
 │   ├── api/
-│   │   ├── chat/route.ts        # RAG streaming chat
+│   │   ├── chat/route.ts        # RAG chat (gemini-3.5-flash-lite + generateText)
 │   │   ├── demo/route.ts        # Demo user + workspace seeding
-│   │   ├── ingest/route.ts      # PDF/URL ingestion pipeline
-│   │   └── usage/route.ts       # Workspace/message limit checks
+│   │   ├── ingest/route.ts      # PDF/DOCX/TXT/URL ingestion pipeline
+│   │   ├── usage/route.ts       # Workspace/message limit checks
+│   │   └── workspaces/route.ts  # Workspace creation (max 3 per user)
 │   └── layout.tsx
 ├── components/
 │   ├── Sidebar.tsx              # Left panel: upload, workspaces, usage
 │   ├── ChatPanel.tsx            # Center panel: streaming RAG chat
-│   └── DocumentViewer.tsx       # Right panel: react-pdf + snippet highlight
-├── lib/supabase/
-│   ├── client.ts                # Browser Supabase client
-│   ├── server.ts                # SSR Supabase client
-│   └── admin.ts                 # Service-role Supabase client
+│   └── DocumentViewer.tsx       # Right panel: document switcher + snippet highlight
+├── lib/
+│   ├── gemini.ts                # Google Gemini client (createGoogleGenerativeAI)
+│   └── supabase/
+│       ├── client.ts            # Browser Supabase client
+│       ├── server.ts            # SSR Supabase client
+│       └── admin.ts             # Service-role Supabase client
 └── middleware.ts                # Auth route protection
 ```
 
