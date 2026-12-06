@@ -55,7 +55,7 @@ export function DocumentViewer({
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
   const pageRef = useRef<HTMLDivElement>(null)
 
-  // Group chunks by page_number
+  // Fallback demo text for Policy.pdf when no chunks are in the DB yet
   const fallbackDemoChunks: { page_number: number; content: string }[] = [
     {
       page_number: 4,
@@ -64,6 +64,7 @@ export function DocumentViewer({
     },
   ]
 
+  // Use fallback chunks if document exists but no chunks loaded
   const effectiveChunks =
     documentChunks.length > 0 ? documentChunks : fallbackDemoChunks
   const chunksByPage: Record<number, { page_number: number; content: string }[]> = {}
@@ -75,13 +76,13 @@ export function DocumentViewer({
   }
 
   const currentPageChunks = chunksByPage[page] ?? []
+
   const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
+
   const isPdfMode = Boolean(pdfUrl)
   const totalPages = isPdfMode
     ? numPages ?? document?.page_count ?? 1
     : maxPage
-
-  const displayFile = file || "Document"
 
   // Fetch signed URL from Supabase storage
   useEffect(() => {
@@ -173,7 +174,7 @@ export function DocumentViewer({
       const text = startNode.textContent ?? ""
       const match = text.slice(startOffset, endOffset)
       const el = globalThis.document.createElement("mark")
-      el.className = "bg-blue-100/90 border-l-4 border-blue-600 px-3 py-2 rounded-r-md text-slate-900"
+      el.className = "bg-[#dbeafe] border-l-4 border-[#3b82f6] px-3 py-2.5 rounded-r-md text-slate-900 font-medium my-2"
       el.textContent = match
       startNode.splitText(startOffset)
       const afterNode = startNode.splitText(match.length)
@@ -202,66 +203,7 @@ export function DocumentViewer({
     (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
   )
 
-  const handleDocumentSelect = (docId: string) => {
-    setSelectedDocumentId(docId)
-    if (onDocumentSelect) {
-      onDocumentSelect(docId)
-    }
-  }
-
-  // Sync selected document state
-  useEffect(() => {
-    if (!selectedDocumentId || !allDocuments.length) return
-    const doc = allDocuments.find((d) => d.id === selectedDocumentId)
-    if (!doc || doc.id === documentId) return
-    onDocumentSelect?.(doc.id)
-  }, [selectedDocumentId, allDocuments, documentId, onDocumentSelect])
-
-  if (!document && effectiveChunks.length === 0) {
-    return (
-      <div className="flex h-[100dvh] flex-col bg-[#0f1117] min-w-0">
-        <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
-          <div className="flex items-center gap-2">
-            <FileText size={18} className="text-[#3b82f6]" />
-            <div className="flex flex-col leading-none">
-              <div className="text-sm font-semibold text-white">{displayFile}</div>
-              <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
-                <span aria-hidden="true">•</span>
-                <span>Page {page}</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => goToPage(page - 1)}
-              className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
-            >
-              <ChevronLeft size={16} />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => goToPage(page + 1)}
-              className="text-xs border-white/20 text-[#94A3B8] hover:text-white disabled:opacity-40 disabled:pointer-events-none px-2.5"
-            >
-              <ChevronRight size={16} />
-            </Button>
-            <span className="text-xs text-[#A1A1AA]">{page} of {totalPages}</span>
-            <Button variant="ghost" size="icon-sm" className="size-8 text-[#94A3B8] hover:text-white" aria-label="Refresh document">
-              <RefreshCw size={16} />
-            </Button>
-          </div>
-        </header>
-        <div className="flex-1 items-center justify-center bg-[#0f1117]/30">
-          <div className="text-sm text-[#94A3B8]">No document selected.</div>
-        </div>
-      </div>
-    )
-  }
+  const displayFile = file || "Document"
 
   const headerNav = (
     <div className="flex items-center gap-2">
@@ -289,6 +231,44 @@ export function DocumentViewer({
       </Button>
     </div>
   )
+
+  const handleDocumentSelect = (docId: string) => {
+    setSelectedDocumentId(docId)
+    if (onDocumentSelect) {
+      onDocumentSelect(docId)
+    }
+  }
+
+  // Sync selected document state
+  useEffect(() => {
+    if (!selectedDocumentId || !allDocuments.length) return
+    const doc = allDocuments.find((d) => d.id === selectedDocumentId)
+    if (!doc || doc.id === documentId) return
+    onDocumentSelect?.(doc.id)
+  }, [selectedDocumentId, allDocuments, documentId, onDocumentSelect])
+
+  if (!document && effectiveChunks.length === 0) {
+    return (
+      <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
+        <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
+          <div className="flex items-center gap-2">
+            <FileText size={18} className="text-[#3b82f6]" />
+            <div className="flex flex-col leading-none">
+              <div className="text-sm font-semibold text-white">{displayFile}</div>
+              <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
+                <span aria-hidden="true">•</span>
+                <span>Page {page}</span>
+              </div>
+            </div>
+          </div>
+          {headerNav}
+        </header>
+        <div className="flex-1 items-center justify-center bg-[#0f1117]/30">
+          <div className="text-sm text-[#94A3B8]">No document selected.</div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className={cn("flex h-[100dvh] flex-col bg-[#0f1117] min-w-0", className)}>
@@ -321,9 +301,9 @@ export function DocumentViewer({
         </div>
       </header>
 
-      {/* White paper document sheet */}
+      {/* Realistic white paper document sheet */}
       <div className="flex-1 flex items-center justify-center bg-[#0f1117]/30 p-6">
-        <div className="w-full max-w-[440px] bg-white text-slate-900 rounded-xl shadow-2xl p-7 min-h-[520px] mx-auto overflow-hidden flex flex-col">
+        <div className="w-full max-w-[390px] bg-white text-slate-800 rounded-xl shadow-2xl p-7 mx-auto my-2 min-h-[500px] overflow-hidden flex flex-col">
           {/* Header */}
           <div className="mb-6 border-b border-slate-200 pb-3 flex items-center gap-2">
             <FileText size={16} className="text-blue-600" />
@@ -352,7 +332,7 @@ export function DocumentViewer({
                     className={cn(
                       "rounded-lg border border-slate-200 p-4 transition-colors",
                       highlightedSnippet && highlightedChunkIndex === idx
-                        ? "bg-blue-100/90 border-l-4 border-blue-600 px-3 py-2 rounded-r-md text-slate-900"
+                        ? "bg-[#dbeafe] border-l-4 border-[#3b82f6] px-3 py-2.5 rounded-r-md text-slate-900 font-medium my-2"
                         : "bg-slate-50 border-white hover:bg-slate-100",
                     )}
                   >

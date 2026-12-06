@@ -208,6 +208,8 @@ export async function POST() {
         workspace_id: targetWorkspace,
         role: "assistant",
         content: "Hi! I'm DocuMind Assistant. Ask me anything about your HR Policies.",
+        citations: [{ documentId: "doc-policy", fileName: "Policy.pdf", pageNumber: 4, snippet: "Eligible employees may work remotely up to three days per week, subject to manager approval." }],
+        suggested_questions: ["How do I submit a request?", "Are there any exceptions?", "Equipment allowance?"],
       },
     ])
   }

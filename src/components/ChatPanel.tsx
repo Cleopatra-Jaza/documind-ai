@@ -250,10 +250,10 @@ export function ChatPanel({
 
       {!bannerDismissed && (
         <div className="mx-4 mt-4 shrink-0">
-          <Card className="border border-blue-500/20 bg-gradient-to-r from-[#1a2236] to-[#151b2b] rounded-xl p-4">
+          <Card className="rounded-2xl bg-gradient-to-r from-[#1c2333] via-[#19202e] to-[#171d2b] border border-blue-400/20 p-4 flex items-center gap-3.5">
             <CardContent className="px-4 py-3">
               <div className="flex gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#161922] text-[#3b82f6]">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-500/20 border border-blue-400/40">
                   {BOT_AVATAR}
                 </div>
                 <div className="flex flex-col leading-none">
@@ -279,12 +279,12 @@ export function ChatPanel({
             )}
           >
             {message.role === "user" ? (
-              <div className="max-w-[80%] rounded-xl bg-[#1e2330] border border-white/10 p-3 text-sm leading-relaxed text-white shadow-sm">
+              <div className="max-w-[80%] rounded-2xl bg-[#22293a] border border-white/10 p-4 text-sm leading-relaxed text-white shadow-sm">
                 {renderLines(message.text)}
               </div>
             ) : (
               <div className="max-w-[82%]">
-                <div className="rounded-xl border border-white/10 bg-[#161922] p-3 text-sm leading-relaxed text-[#CBD5E1] shadow-sm">
+                <div className="rounded-2xl border border-white/[0.07] text-slate-100 rounded-2xl p-4">
                   {renderLines(message.text)}
                 </div>
                 {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
@@ -308,7 +308,7 @@ export function ChatPanel({
                                 citation.snippet ?? "",
                               )
                             }
-                            className="cursor-pointer bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md shadow-blue-600/25 inline-flex items-center gap-1.5"
+                            className="cursor-pointer bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md shadow-blue-600/30 inline-flex items-center gap-1.5"
                           >
                             Source: {fileName} (Page {pageNumber}){" "}
                             <ExternalLink size={12} className="ml-1 opacity-60" />
@@ -325,7 +325,7 @@ export function ChatPanel({
                         variant="outline"
                         size="sm"
                         onClick={() => setDraft(suggestion)}
-                        className="text-xs border-[#3b82f6]/40 text-[#94A3B8] hover:text-[#3b82f6] hover:border-[#3b82f6] px-3 py-1.5 transition-colors"
+                        className="text-xs border-[#3b82f6]/40 text-[#94A3B8] hover:text-[#3b82f6] hover:border-[#3b82f6] px-3.5 py-1.5 rounded-xl transition-colors"
                       >
                         {suggestion}
                       </Button>
@@ -338,7 +338,7 @@ export function ChatPanel({
         ))}
         {streaming && streamText && (
           <div className="mb-6 flex justify-start">
-            <div className="max-w-[82%] rounded-xl border border-white/10 bg-[#161922] p-3 text-sm leading-relaxed text-[#CBD5E1] shadow-sm animate-pulse">
+            <div className="max-w-[82%] rounded-2xl border border-white/10 bg-[#161922] p-4 text-sm leading-relaxed text-[#CBD5E1] shadow-sm animate-pulse">
               {renderLines(streamText)}
             </div>
           </div>
@@ -346,7 +346,7 @@ export function ChatPanel({
       </div>
 
       <footer className="h-14 shrink-0 border-t border-white/10 bg-[#161922] px-4">
-        <div className="flex h-full items-center gap-2 rounded-xl border border-white/10 bg-[#0f1117] px-3 py-2 focus-within:border-[#3b82f6] focus-within:ring-1 focus-within:ring-[#3b82f6]">
+        <div className="flex h-full items-center gap-2 rounded-xl border border-white/10 bg-[#171c2b] px-3 py-2 focus-within:border-[#3b82f6] focus-within:ring-1 focus-within:ring-[#3b82f6]">
           <button
             onClick={() => fileInput.current?.click()}
             disabled={streaming}
@@ -383,7 +383,7 @@ export function ChatPanel({
           <Button
             disabled={!draft.trim() || streaming}
             onClick={handleSend}
-            className="shrink-0 rounded-lg bg-[#3b82f6] p-2.5 text-[#0f1117] hover:bg-[#3b82f6]/90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="shrink-0 rounded-lg bg-[#3b82f6] p-2.5 text-[#0f1117] hover:bg-[#2563eb] flex items-center justify-center"
           >
             <Send size={16} />
           </Button>

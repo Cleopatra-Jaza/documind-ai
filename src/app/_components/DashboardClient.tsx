@@ -334,7 +334,7 @@ export function DashboardClient() {
   }
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-[#0f1117] text-[#E4E4E7]">
+    <div className="flex h-[100dvh] w-full bg-[#0b0e14] text-slate-100 p-3 gap-3 overflow-hidden">
       <Toaster />
       <Sidebar
         activeWorkspaceId={activeWorkspaceId}
@@ -343,8 +343,9 @@ export function DashboardClient() {
         onImport={onImport}
         onCreateWorkspace={onCreateWorkspace}
         userWorkspaces={userWorkspaces}
+        className="bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl overflow-hidden w-[270px] shrink-0"
       />
-      <div className="flex-1 min-w-0 overflow-hidden flex flex-col">
+      <div className="flex-1 min-w-0 overflow-hidden flex flex-col bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl">
         <ChatPanel
           workspace={{
             id: activeWorkspaceId,
@@ -377,7 +378,7 @@ export function DashboardClient() {
         documentChunks={chunks}
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}
-        className="w-[380px] shrink-0"
+        className="bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl overflow-hidden w-[420px] xl:w-[460px] shrink-0"
         allDocuments={allDocuments}
         onDocumentSelect={(docId: string) => {
           const doc = allDocuments.find((d) => d.id === docId)
