@@ -84,6 +84,29 @@ export function DashboardClient() {
 
   const supabase = createClient()
 
+  const onDocumentSelect = useCallback(
+    (docId: string) => {
+      const doc = allDocuments.find((d) => d.id === docId)
+      if (!doc) return
+      setActiveFile(doc.file_name)
+      setActivePage(1)
+      setDocumentId(doc.id)
+      setActiveDocument(doc)
+      setHighlightedSnippet(null)
+      ;(async () => {
+        try {
+          const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+          if (!res.ok) return
+          const data = await res.json()
+          setChunks((data.chunksByDoc ?? {})[doc.id] ?? [])
+        } catch {
+          // ignore
+        }
+      })()
+    },
+    [allDocuments, activeWorkspaceId],
+  )
+
   // Fetch user's workspaces and set active workspace
   useEffect(() => {
     let mounted = true
@@ -343,6 +366,8 @@ export function DashboardClient() {
         onImport={onImport}
         onCreateWorkspace={onCreateWorkspace}
         userWorkspaces={userWorkspaces}
+        allDocuments={allDocuments}
+        onDocumentSelect={onDocumentSelect}
         className="bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl overflow-hidden w-[270px] shrink-0"
       />
       <div className="flex-1 min-w-0 overflow-hidden flex flex-col bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl">
@@ -380,25 +405,7 @@ export function DashboardClient() {
         onPageChange={setActivePage}
         className="bg-[#121622] border border-white/[0.08] rounded-2xl shadow-xl overflow-hidden w-[420px] xl:w-[460px] shrink-0"
         allDocuments={allDocuments}
-        onDocumentSelect={(docId: string) => {
-          const doc = allDocuments.find((d) => d.id === docId)
-          if (!doc) return
-          setActiveFile(doc.file_name)
-          setActivePage(1)
-          setDocumentId(doc.id)
-          setActiveDocument(doc)
-          setHighlightedSnippet(null)
-          ;(async () => {
-            try {
-              const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
-              if (!res.ok) return
-              const data = await res.json()
-              setChunks((data.chunksByDoc ?? {})[doc.id] ?? [])
-            } catch {
-              // ignore
-            }
-          })()
-        }}
+        onDocumentSelect={onDocumentSelect}
       />
     </div>
   )

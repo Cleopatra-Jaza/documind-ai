@@ -164,11 +164,11 @@ export function DocumentViewer({
 
       <div className="flex-1 flex items-center justify-center bg-[#0f1117]/30 p-6">
         <div className="w-full max-w-[400px] bg-white text-slate-800 rounded-xl shadow-2xl p-7 mx-auto my-2 min-h-[500px] overflow-hidden flex flex-col">
-          <div className="mb-6 border-b border-slate-200 pb-3 flex items-center gap-2">
-            <FileText size={16} className="text-blue-600" />
+          <div className="mb-6 border-b border-white/10 bg-[#161922]/30 p-6 flex items-center gap-2">
+            <FileText size={18} className="text-blue-600" />
             <div className="flex flex-col leading-none">
-              <div className="text-sm font-semibold text-slate-900">{docTitle}</div>
-              <div className="text-xs text-slate-500 flex items-center gap-1">
+              <div className="text-sm font-semibold text-white">{docTitle}</div>
+              <div className="text-xs text-[#94A3B8] flex items-center gap-1">
                 <span aria-hidden="true">•</span>
                 <span>Page {page} of {totalPages}</span>
               </div>
@@ -192,16 +192,16 @@ export function DocumentViewer({
                       key={idx}
                       ref={isHighlighted ? pageRef : undefined}
                       className={cn(
-                        "rounded-lg border border-slate-200 p-4 transition-colors mb-3",
+                        "p-3 rounded-r-lg border border-slate-200 transition-colors mb-3",
                         isHighlighted
-                          ? "bg-[#dbeafe] border-l-4 border-[#3b82f6] px-3.5 py-2.5 rounded-r-md text-slate-900 font-medium shadow-xs"
-                          : "bg-slate-50 border-white hover:bg-slate-100",
+                          ? "bg-[#3b82f6]/20 border-l-4 border-[#3b82f6] text-[#3b82f6] font-semibold"
+                          : "bg-[#0f1117]/30 border-white/10 hover:bg-[#0f1117]/50",
                       )}
                     >
                       <div className="text-xs font-semibold text-blue-600 mb-2 uppercase tracking-tighter">
                         Page {chunk.page_number}
                       </div>
-                      <div className="text-sm leading-relaxed text-slate-800">
+                      <div className="text-sm leading-relaxed text-[#CBD5E1]">
                         {chunk.content}
                       </div>
                     </div>

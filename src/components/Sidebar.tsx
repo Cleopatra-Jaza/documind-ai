@@ -34,6 +34,15 @@ const LOGO = (
   </svg>
 )
 
+interface Document {
+  id: string
+  file_name: string
+  page_count: number
+  storage_path: string | null
+  status: string
+  storage_url: string | null
+}
+
 interface Workspace {
   id: string
   name: string
@@ -52,7 +61,9 @@ interface SidebarProps {
   }
   onImport?: (payload: { type: "file"; file: File } | { type: "url"; url: string }) => Promise<void>
   onCreateWorkspace?: (name: string) => Promise<void>
+  onDocumentSelect?: (docId: string) => void
   userWorkspaces?: Array<{ id: string; name: string }>
+  allDocuments?: Document[]
   className?: string
 }
 
@@ -62,7 +73,9 @@ export function Sidebar({
   usage,
   onImport,
   onCreateWorkspace,
+  onDocumentSelect,
   userWorkspaces = [],
+  allDocuments = [],
   className,
 }: SidebarProps) {
   const [theme, setTheme] = useState<"dark" | "light">("dark")
@@ -73,6 +86,7 @@ export function Sidebar({
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false)
   const [newWorkspaceName, setNewWorkspaceName] = useState("")
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -162,82 +176,147 @@ export function Sidebar({
 
       <div className="flex-1 overflow-y-auto px-4 pb-2">
         <div className="mt-4">
-          <Card className="rounded-xl bg-[#161b29] border border-white/[0.08] p-4">
-            <div className="flex flex-col items-center justify-center gap-3">
-              <div className="text-xs font-medium text-slate-300">Upload PDF or Website URL</div>
-              <div className="flex items-center justify-center gap-3">
+          <Button
+            variant="outline"
+            className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-white/10 text-[#E4E4E7] hover:bg-[#1a2030] hover:bg-white/5 hover:text-white flex items-center justify-center gap-2"
+            onClick={() => {
+              setNewWorkspaceName("")
+              setCreateWorkspaceOpen(true)
+            }}
+          >
+            <Plus size={16} className="mr-2" /> + New Workspace
+          </Button>
+
+          <div className="flex items-center gap-2 mb-3">
+            <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Workspaces</span>
+          </div>
+          <div className="space-y-1">
+            {userWorkspaces.map((ws) => {
+              const active = ws.id === activeWorkspaceId
+              return (
                 <button
-                  onClick={() => {
-                    setImportError("")
-                    fileInput.current?.click()
-                  }}
-                  className="w-11 h-11 rounded-xl bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#f87171] flex items-center justify-center shadow-sm"
-                  aria-label="Upload PDF"
+                  key={ws.id}
+                  onClick={() => onWorkspaceChange(ws.id)}
+                  className={cn(
+                    "flex items-center gap-3 w-full px-3.5 py-2.5 text-sm rounded-lg transition-all",
+                    active
+                      ? "bg-[#dbeafe] text-[#0f172a] font-semibold shadow-sm"
+                      : "text-[#A1A1AA] hover:bg-white/[0.05] rounded-xl px-3.5 py-2.5",
+                  )}
                 >
-                  <FileText size={20} />
+                  <LayoutDashboard size={17} />
+                  {ws.name}
                 </button>
-                <button
-                  onClick={() => setUrlDialogOpen(true)}
-                  className="w-11 h-11 rounded-xl bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#60a5fa] flex items-center justify-center shadow-sm"
-                  aria-label="Website URL"
-                >
-                  <Link2 size={20} />
-                </button>
+              )
+            })}
+            {userWorkspaces.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                <LayoutDashboard size={32} className="mb-2 opacity-40" />
+                <div className="text-sm">No workspaces</div>
+              </div>
+            )}
+          </div>
+
+          {allDocuments && allDocuments.length > 0 && (
+            <div className="mt-5">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Documents</span>
+              </div>
+              <div className="space-y-1">
+                {allDocuments.map((doc) => (
+                  <button
+                    key={doc.id}
+                    onClick={() => onDocumentSelect?.(doc.id)}
+                    className="flex items-center gap-3 w-full px-3 py-2 text-sm rounded-lg border border-white/10 text-[#A1A1AA] hover:bg-white/[0.05] hover:text-white transition-colors"
+                  >
+                    <FileText size={17} className="text-[#94A3B8] mr-2" />
+                    <div className="flex-1 min-w-0 truncate">{doc.file_name}</div>
+                  </button>
+                ))}
               </div>
             </div>
-          </Card>
+          )}
 
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.docx,.txt,.md,.csv,.json"
-            className="hidden"
-            onChange={handleFile}
-          />
-
-          <Card className="rounded-xl bg-[#171c2b] border border-white/[0.08] p-4">
-            <CardHeader>
-              <CardTitle className="text-sm font-semibold text-[#E4E4E7]">Usage Limits</CardTitle>
-              <CardDescription className="text-xs text-[#94A3B8]">Quotas reset on the 1st of every month</CardDescription>
-            </CardHeader>
-            <CardContent className="py-2">
-              <div className="space-y-3">
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-[#A1A1AA]">Workspaces</span>
-                    <span className="text-[#3b82f6] font-medium">
-                      {usage?.workspaces ?? 2} / {usage?.workspacesLimit ?? 3}
-                    </span>
-                  </div>
-                  <Progress
-                    value={usage ? Math.round((usage.workspaces / usage.workspacesLimit) * 100) : 66}
-                    className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
-                  />
-                </div>
-                <div>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-[#A1A1AA]">Messages today</span>
-                    <span className="text-[#3b82f6] font-medium">
-                      {usage?.messages ?? 10} / {usage?.messagesLimit ?? 25}
-                    </span>
-                  </div>
-                  <Progress
-                    value={usage ? Math.round((usage.messages / usage.messagesLimit) * 100) : 40}
-                    className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
-                  />
+          <div className="mt-8">
+            <Card className="rounded-xl bg-[#161b29] border border-white/[0.08] p-4">
+              <div className="flex flex-col items-center justify-center gap-3">
+                <div className="text-xs font-medium text-slate-300">Upload PDF or Website URL</div>
+                <div className="flex items-center justify-center gap-3">
+                  <button
+                    onClick={() => {
+                      setImportError("")
+                      fileInput.current?.click()
+                    }}
+                    className="w-11 h-11 rounded-xl bg-[#ef4444]/15 hover:bg-[#ef4444]/25 border border-[#ef4444]/40 text-[#f87171] flex items-center justify-center shadow-sm"
+                    aria-label="Upload PDF"
+                  >
+                    <FileText size={20} />
+                  </button>
+                  <button
+                    onClick={() => setUrlDialogOpen(true)}
+                    className="w-11 h-11 rounded-xl bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#60a5fa] flex items-center justify-center shadow-sm"
+                    aria-label="Website URL"
+                  >
+                    <Link2 size={20} />
+                  </button>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </Card>
 
-          <div className="mt-8 pt-4 border-t border-white/10">
-            <Button
-              variant="destructive"
-              onClick={handleSignOut}
-              className="w-full text-xs"
-            >
-              <LogOut size={16} className="mr-2" /> Sign Out
-            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".pdf,.docx,.txt,.md,.csv,.json"
+              className="hidden"
+              onChange={handleFile}
+            />
+
+            <Card className="mt-5 rounded-xl bg-[#171c2b] border border-white/[0.08] p-4">
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold text-[#E4E4E7]">Usage Limits</CardTitle>
+                <CardDescription className="text-xs text-[#94A3B8]">Quotas reset on the 1st of every month</CardDescription>
+              </CardHeader>
+              <CardContent className="py-2">
+                <div className="space-y-3">
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-[#A1A1AA]">Workspaces</span>
+                      <span className="text-[#3b82f6] font-medium">
+                        {usage?.workspaces ?? 2} / {usage?.workspacesLimit ?? 3}
+                      </span>
+                    </div>
+                    <Progress
+                      value={usage ? Math.round((usage.workspaces / usage.workspacesLimit) * 100) : 66}
+                      className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-[#A1A1AA]">Messages today</span>
+                      <span className="text-[#3b82f6] font-medium">
+                        {usage?.messages ?? 10} / {usage?.messagesLimit ?? 25}
+                      </span>
+                    </div>
+                    <Progress
+                      value={usage ? Math.round((usage.messages / usage.messagesLimit) * 100) : 40}
+                      className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <div className="mt-8 pt-4 border-t border-white/10">
+              <Button
+                variant="destructive"
+                onClick={handleSignOut}
+                className="w-full text-xs"
+              >
+                <LogOut size={16} className="mr-2" /> Sign Out
+              </Button>
+            </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { CheckCircle2, ExternalLink, Paperclip, Send, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, CheckCircle2, Copy, ExternalLink, Paperclip, Send, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -13,14 +13,7 @@ export interface ChatMessage {
   id: string
   role: "user" | "assistant"
   text: string
-  citations?: {
-    documentId?: string
-    file?: string
-    fileName?: string
-    page?: number
-    pageNumber?: number
-    snippet?: string
-  }[]
+  citations?: { documentId?: string; file?: string; fileName?: string; page?: number; pageNumber?: number; snippet?: string }[]
   suggestions?: string[]
 }
 
@@ -112,7 +105,6 @@ export function ChatPanel({
       text: userText,
     }
 
-    // Optimistic UI: add user message immediately
     onUserMessage(userMsg)
 
     try {
@@ -153,7 +145,6 @@ export function ChatPanel({
         if (!value) continue
         buffer += decoder.decode(value, { stream: true })
 
-        // Check for metadata marker (__DOCUMIND_META__ + JSON payload)
         const markerIdx = buffer.indexOf(META_MARKER)
         if (markerIdx !== -1) {
           const beforeMarker = buffer.slice(0, markerIdx)
@@ -168,7 +159,6 @@ export function ChatPanel({
           break
         }
 
-        // Accumulate raw text chunks (server sends plain text, not SSE)
         fullText += buffer
         setStreamText(fullText)
         buffer = ""
@@ -200,7 +190,7 @@ export function ChatPanel({
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500/30 to-cyan-500/20 border border-blue-400/40 shadow-md shadow-blue-500/20">
+            <div className="relative z-10">
               <Avatar className="bg-[#0f1117] border-white/10 relative z-10 w-10 h-10">
                 <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
               </Avatar>
@@ -288,16 +278,17 @@ export function ChatPanel({
               <div className="max-w-[82%]">
                 <div className="rounded-2xl border border-white/[0.07] text-slate-100 rounded-2xl p-4">
                   {renderLines(message.text)}
+                  <div className="flex items-center gap-2 mt-2">
+                    <CopyButton text={message.text} />
+                  </div>
                 </div>
                 {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {message.citations
                       .filter((c) => c.fileName && c.pageNumber != null)
                       .map((citation) => {
-                        const fileName =
-                          citation.fileName || "Document"
-                        const pageNumber =
-                          citation.pageNumber ?? 1
+                        const fileName = citation.fileName || "Document"
+                        const pageNumber = citation.pageNumber ?? 1
                         return (
                           <Badge
                             key={`${citation.documentId}-${pageNumber}`}
@@ -308,8 +299,7 @@ export function ChatPanel({
                                 pageNumber,
                                 citation.documentId ?? "",
                                 citation.snippet ?? "",
-                              )
-                            }
+                              )}
                             className="cursor-pointer bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md shadow-blue-600/30 inline-flex items-center gap-1.5"
                           >
                             Source: {fileName} (Page {pageNumber}){" "}
@@ -317,7 +307,7 @@ export function ChatPanel({
                           </Badge>
                         )
                       })}
-                  </div>
+                    </div>
                 )}
                 {message.suggestions && message.suggestions.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -401,4 +391,26 @@ function renderLines(text: string) {
       {line}
     </div>
   ))
+}
+
+const CopyButton = ({ text }: { text: string }) => {
+  const [copied, setCopied] = useState(false)
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <button
+      onClick={handleCopy}
+      className="text-xs border-white/20 text-[#94A3B8] hover:text-white hover:border-white/30 transition-colors px-2 py-1 rounded-md"
+      title="Copy to clipboard"
+    >
+      {copied ? (
+        <CheckCircle2 size={16} className="text-[#22c55e]" />
+      ) : (
+        <Copy size={16} />
+      )}
+    </button>
+  )
 }

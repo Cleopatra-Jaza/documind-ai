@@ -19,7 +19,6 @@ const META_MARKER = "__DOCUMIND_META__"
 
 export async function POST(req: Request) {
   try {
-    // Explicit Gemini API key guard
     const geminiKey = process.env.GEMINI_API_KEY?.trim() || ""
     if (!geminiKey) {
       return Response.json(
@@ -61,7 +60,6 @@ export async function POST(req: Request) {
       return Response.json({ error: "workspaceId is required" }, { status: 400 })
     }
 
-    // Safely extract the user's prompt from multiple possible field names
     const lastMsg = messages?.[messages.length - 1]
     const userText =
       body.message ||
@@ -75,7 +73,6 @@ export async function POST(req: Request) {
 
     const trimmedText = userText.trim()
 
-    // Verify workspace ownership
     const { data: workspace, error: wsError } = await admin
       .from("workspaces")
       .select("id")
@@ -89,7 +86,6 @@ export async function POST(req: Request) {
       )
     }
 
-    // Check daily message limit — count by user's workspaces
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
@@ -128,7 +124,6 @@ export async function POST(req: Request) {
       )
     }
 
-    // Save user message
     const { error: userMsgError } = await admin.from("messages").insert({
       workspace_id: workspaceId,
       role: "user",
@@ -142,10 +137,8 @@ export async function POST(req: Request) {
       )
     }
 
-    // Generate embedding for the question using Gemini
     const queryEmbedding = await embedText(trimmedText)
 
-    // Retrieve matching chunks filtered strictly by workspace
     const { data: chunks, error: rpcError } = await admin.rpc("match_document_chunks", {
       p_workspace_id: workspaceId,
       p_query_embedding: queryEmbedding,
@@ -163,7 +156,6 @@ export async function POST(req: Request) {
 
     if (rpcError) {
       console.error("RPC error:", rpcError)
-      // Fallback: fetch documents and their chunks directly for this workspace
       const { data: docs } = await admin
         .from("documents")
         .select("id, file_name")
@@ -176,10 +168,7 @@ export async function POST(req: Request) {
       const { data: fallbackChunks, error: fbError } = await admin
         .from("document_chunks")
         .select("document_id, page_number, content")
-        .in(
-          "document_id",
-          docs ? docs.map((d: any) => d.id) : [],
-        )
+        .in("document_id", docs ? docs.map((d: any) => d.id) : [])
         .limit(8)
 
       if (!fbError && fallbackChunks) {
@@ -203,7 +192,6 @@ export async function POST(req: Request) {
       }>
     }
 
-    // If no chunks from RPC, fall back to fetching all chunks for this workspace's documents
     if (contextChunks.length === 0) {
       const { data: docs } = await admin
         .from("documents")
@@ -234,7 +222,6 @@ export async function POST(req: Request) {
       }
     }
 
-    // Normalize and deduplicate citations
     const seen = new Set<string>()
     const citations = contextChunks
       .filter((c) => c.file_name && c.page_number)
@@ -265,12 +252,28 @@ export async function POST(req: Request) {
       suggestedQuestions.push("What other policies are covered in this document?")
     }
 
+    // Generate dynamic suggested questions using Gemini based on retrieved context
+    let dynamicQuestions: string[] = []
+    try {
+      const genResult = await generateText({
+        model: googleGenAI("gemini-3.5-flash-lite"),
+        system: `You are a helpful assistant that generates exactly 3 short, relevant follow-up questions based on the provided document context. Return ONLY a JSON array of 3 short question strings, no markdown, no extra text.`,
+        messages: [
+          { role: "user", content: `Based on this document context, generate 3 short follow-up questions:\n\n${contextText.slice(0, 2000)}` },
+        ],
+      })
+      dynamicQuestions = JSON.parse(genResult.text ?? "[]")
+    } catch {
+      // Fallback to hardcoded questions if generation fails
+    }
+
+    const finalQuestions = dynamicQuestions.length > 0 ? dynamicQuestions : suggestedQuestions
+
     const systemWithContext = `${SYSTEM_PROMPT}
 
 RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`
 
-    // Sanitize messages passed to Gemini
     const validMessages = (messages ?? [])
       .map((m) => ({
         role: (m.role === "assistant" ? "assistant" : "user") as "user" | "assistant",
@@ -282,7 +285,6 @@ ${contextText || "No relevant context found in your uploaded documents."}`
       validMessages.push({ role: "user", content: trimmedText })
     }
 
-    // Generate answer with fallback: try gemini-3.5-flash-lite first, then gemini-2.5-flash
     let answerText = ""
     let genError: any = null
 
@@ -296,7 +298,6 @@ ${contextText || "No relevant context found in your uploaded documents."}`
     } catch (err: any) {
       genError = err
       console.error("gemini-3.5-flash-lite error:", err?.message ?? err)
-      // Fallback to gemini-2.5-flash
       try {
         const genResult2 = await generateText({
           model: googleGenAI("gemini-2.5-flash"),
@@ -327,17 +328,15 @@ ${contextText || "No relevant context found in your uploaded documents."}`
       )
     }
 
-    // Save assistant message to DB
     await admin.from("messages").insert({
       workspace_id: workspaceId,
       role: "assistant",
       content: answerText,
     })
 
-    // Encode answer + metadata marker at end
     const textEncoder = new TextEncoder()
     const metaPayload = textEncoder.encode(
-      META_MARKER + JSON.stringify({ citations, suggestedQuestions }),
+      META_MARKER + JSON.stringify({ citations, suggestedQuestions: finalQuestions }),
     )
     const answerPayload = textEncoder.encode(answerText)
     const combined = new Uint8Array(answerPayload.length + metaPayload.length)
