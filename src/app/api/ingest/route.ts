@@ -275,6 +275,7 @@ export async function POST(req: Request) {
 
     const chunkRows = allChunks.map((chunk, i) => ({
       document_id: documentId,
+      workspace_id: workspaceId,
       page_number: chunk.page_number,
       content: chunk.content,
       embedding: embeddings[i],
