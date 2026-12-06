@@ -54,7 +54,7 @@ async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; tex
             text:
               "Extract text from each page of this PDF. Return ONLY a JSON array of objects with pageNumber and text fields. Example: [{\"pageNumber\": 1, \"text\": \"page 1 text\"}]. Do not include markdown formatting, code fences, or any text outside the JSON array.",
           },
-          { type: "file", data: buffer, mimeType: "application/pdf" } as any,
+          { type: "file", data: buffer, mediaType: "application/pdf" },
         ],
       },
     ],
@@ -64,12 +64,18 @@ async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; tex
   try {
     parsed = JSON.parse(result.text)
   } catch {
-    // If JSON parsing fails, try to extract JSON from the response
-    const jsonMatch = result.text.match(/\[[\s\S]*\]/)
-    if (jsonMatch) {
-      parsed = JSON.parse(jsonMatch[0])
-    } else {
-      throw new Error("Failed to parse PDF text extraction response")
+    // Strip markdown code fences before parsing
+    const cleaned = result.text.replace(/```json\s*/, "").replace(/```\s*$/, "").trim()
+    try {
+      parsed = JSON.parse(cleaned)
+    } catch {
+      // Try to extract JSON array from the response
+      const jsonMatch = cleaned.match(/\[[\s\S]*\]/)
+      if (jsonMatch) {
+        parsed = JSON.parse(jsonMatch[0])
+      } else {
+        throw new Error("Failed to parse PDF text extraction response")
+      }
     }
   }
 
