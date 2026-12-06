@@ -9,6 +9,8 @@ import {
   Plus,
   Sun,
   Upload,
+  FileText,
+  Link,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -167,154 +169,55 @@ export function Sidebar({
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-2">
-        <Button
-          variant="outline"
-          className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-white/10 text-[#E4E4E7] hover:bg-white/5 hover:text-white"
-          onClick={() => {
-            setNewWorkspaceName("")
-            setCreateWorkspaceOpen(true)
-          }}
-        >
-          <Plus size={16} className="mr-2" /> + New Workspace
-        </Button>
+        <div className="mt-4">
+          <Card className="rounded-xl bg-[#161b29] border border-white/[0.08] p-5">
+            <div className="flex flex-col items-center justify-center gap-3">
+              <Upload size={22} className="text-red-400 bg-red-500/15 border border-red-500/30 rounded-lg p-2" />
+              <div className="text-sm font-medium text-[#E4E4E7]">{importing ? "Ingesting…" : "Upload PDF"}</div>
+            </div>
+            <div className="flex flex-col items-center justify-center gap-2 mt-2">
+              <Link size={22} className="text-blue-400 bg-blue-500/15 border border-blue-500/30 rounded-lg p-2" />
+              <div className="text-sm font-medium text-[#E4E4E7]">Enter Website URL</div>
+            </div>
+          </Card>
 
-        <div className="flex items-center gap-2 mb-3">
-          <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Workspaces</span>
-        </div>
-        <div className="space-y-1">
-        {userWorkspaces.map((ws) => {
-          const active = ws.id === activeWorkspaceId
-          return (
-            <button
-              key={ws.id}
-              onClick={() => onWorkspaceChange(ws.id)}
-              className={cn(
-                "flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg transition-all",
-                active
-                  ? "bg-[#3b82f6]/10 text-[#3b82f6] border border-[#3b82f6]/50"
-                  : "text-[#A1A1AA] hover:bg-white/5 hover:text-white"
-              )}
-            >
-              <LayoutDashboard size={17} />
-              {ws.name}
-            </button>
-          )
-        })}
+          <div className="flex items-center gap-2 mb-3 mt-4">
+            <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Workspaces</span>
+          </div>
+          <div className="space-y-1">
+            {userWorkspaces.map((ws) => {
+              const active = ws.id === activeWorkspaceId
+              return (
+                <button
+                  key={ws.id}
+                  onClick={() => onWorkspaceChange(ws.id)}
+                  className={cn(
+                    "flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg transition-all",
+                    active
+                      ? "bg-[#dbeafe] text-[#0f172a] font-semibold shadow-sm"
+                      : "text-[#A1A1AA] hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  <LayoutDashboard size={17} />
+                  {ws.name}
+                </button>
+              )
+            })}
+            {userWorkspaces.length === 0 && (
+              <div className="flex items-center gap-3 w-full px-3 py-2.5 text-sm rounded-lg text-[#A1A1AA]">
+                <LayoutDashboard size={17} />
+                No workspaces
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="mt-8">
-          <Card className="border border-white/10">
+          <Card className="rounded-xl bg-[#161b29] border border-white/[0.08] p-4">
             <CardHeader>
-              <CardTitle className="text-sm">Import Knowledge</CardTitle>
-              <CardDescription>Upload a PDF or paste a website URL</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div
-                onClick={() => {
-                  setImportError("")
-                  fileInput.current?.click()
-                }}
-                className={cn(
-                  "flex flex-col items-center gap-2 cursor-pointer rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors",
-                  importing
-                    ? "bg-[#3b82f6]/20 border-[#3b82f6]/60"
-                    : "border-white/10 bg-[#0f1117]/40 hover:border-[#3b82f6]/60 hover:bg-[#0f1117]/80",
-                )}
-              >
-                <Upload size={20} className={cn("text-[#3b82f6]", importing && "animate-spin")} />
-                <div className={cn("text-sm font-medium", importing ? "text-[#3b82f6]" : "text-white")}>
-                  {importing ? "Ingesting…" : "Upload PDF or Website URL"}
-                </div>
-                <div className="text-xs text-[#94A3B8]">PDF • DOCX • TXT • URL</div>
-              </div>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".pdf,.docx,.txt"
-                className="hidden"
-                onChange={handleFile}
-              />
-              <div className="mt-3">
-                <Button
-                  onClick={handleUrlImport}
-                  disabled={!url.trim() || importing}
-                  variant="outline"
-                  className={cn(
-                    "w-full py-2 text-xs border-white/20 text-[#94A3B8] hover:text-white hover:border-white/40 transition-colors",
-                    importing ? "opacity-70 cursor-not-allowed" : "",
-                  )}
-                >
-                  <Link2 size={14} className={cn("mr-1.5", importing && "animate-spin")} />
-                  {importing ? "Importing…" : "Enter website URL instead"}
-                </Button>
-                {importError && (
-                  <p className="mt-2 text-xs text-destructive text-center">{importError}</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Dialog open={urlDialogOpen} onOpenChange={setUrlDialogOpen}>
-            <DialogContent className="p-5 sm:max-w-[360px]">
-              <DialogHeader>
-                <DialogTitle>Import from URL</DialogTitle>
-                <DialogDescription>Paste a public website URL to index its content.</DialogDescription>
-              </DialogHeader>
-              <Input
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://example.com/handbook"
-                className="mt-4"
-              />
-              <DialogFooter>
-                <Button onClick={() => setUrlDialogOpen(false)} variant="outline">
-                  Cancel
-                </Button>
-                <Button
-                  disabled={!url.trim()}
-                  onClick={() => {
-                    setUrlDialogOpen(false)
-                    setUrl("")
-                  }}
-                >
-                  <Download size={16} className="mr-2" /> Import
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          <Dialog open={createWorkspaceOpen} onOpenChange={setCreateWorkspaceOpen}>
-            <DialogContent className="p-5 sm:max-w-[360px]">
-              <DialogHeader>
-                <DialogTitle>Create New Workspace</DialogTitle>
-                <DialogDescription>Give your new workspace a name.</DialogDescription>
-              </DialogHeader>
-              <Input
-                value={newWorkspaceName}
-                onChange={(e) => setNewWorkspaceName(e.target.value)}
-                placeholder="e.g. HR Policies"
-                className="mt-4"
-                autoFocus
-              />
-              <DialogFooter>
-                <Button onClick={() => setCreateWorkspaceOpen(false)} variant="outline">
-                  Cancel
-                </Button>
-                <Button
-                  disabled={!newWorkspaceName.trim() || creatingWorkspace}
-                  onClick={handleCreateWorkspace}
-                >
-                  {creatingWorkspace ? "Creating…" : "Create Workspace"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          <Card className="mt-5 border border-white/10">
-            <CardHeader>
-              <CardTitle className="text-sm">Usage Limits</CardTitle>
-              <CardDescription>Quotas reset on the 1st of every month</CardDescription>
+              <CardTitle className="text-sm font-semibold text-[#E4E4E7]">Usage Limits</CardTitle>
+              <CardDescription className="text-xs text-[#94A3B8]">Quotas reset on the 1st of every month</CardDescription>
             </CardHeader>
             <CardContent className="py-2">
               <div className="space-y-3">
@@ -327,7 +230,7 @@ export function Sidebar({
                   </div>
                   <Progress
                     value={usage ? Math.round((usage.workspaces / usage.workspacesLimit) * 100) : 66}
-                    className="h-1.5"
+                    className="h-1.5 bg-blue-600 rounded-full"
                   />
                 </div>
                 <div>
@@ -339,7 +242,7 @@ export function Sidebar({
                   </div>
                   <Progress
                     value={usage ? Math.round((usage.messages / usage.messagesLimit) * 100) : 40}
-                    className="h-1.5"
+                    className="h-1.5 bg-blue-600 rounded-full"
                   />
                 </div>
               </div>

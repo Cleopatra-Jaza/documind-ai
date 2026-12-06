@@ -199,9 +199,12 @@ export function ChatPanel({
     <div className="flex h-full flex-col bg-[#0f1117] min-w-0">
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/10 bg-[#161922] px-4">
         <div className="flex items-center gap-3">
-          <Avatar className="bg-[#0f1117] border-white/10">
-            <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
-          </Avatar>
+          <div className="relative">
+            <Avatar className="bg-[#0f1117] border-white/10 relative z-10">
+              <AvatarFallback className="text-[#3b82f6]">{BOT_AVATAR}</AvatarFallback>
+            </Avatar>
+            <div className="absolute -right-1 -bottom-1 h-2 w-2 rounded-full bg-[#22c55e] border-2 border-[#0f1117] animate-pulse" />
+          </div>
           <div>
             <div className="text-sm font-semibold text-white">{workspace.name}</div>
             <div className="flex items-center gap-1.5 text-xs">
@@ -247,7 +250,7 @@ export function ChatPanel({
 
       {!bannerDismissed && (
         <div className="mx-4 mt-4 shrink-0">
-          <Card className="border border-[#3b82f6]/30 bg-[#0f1117]/50">
+          <Card className="border border-blue-500/20 bg-gradient-to-r from-[#1a2236] to-[#151b2b] rounded-xl p-4">
             <CardContent className="px-4 py-3">
               <div className="flex gap-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#161922] text-[#3b82f6]">
@@ -305,7 +308,7 @@ export function ChatPanel({
                                 citation.snippet ?? "",
                               )
                             }
-                            className="cursor-pointer border-[#3b82f6] text-[#3b82f6] hover:bg-[#3b82f6]/10 hover:text-white text-xs px-2.5 py-1.5 transition-colors"
+                            className="cursor-pointer bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-md shadow-blue-600/25 inline-flex items-center gap-1.5"
                           >
                             Source: {fileName} (Page {pageNumber}){" "}
                             <ExternalLink size={12} className="ml-1 opacity-60" />
@@ -380,9 +383,9 @@ export function ChatPanel({
           <Button
             disabled={!draft.trim() || streaming}
             onClick={handleSend}
-            className="shrink-0 text-xs font-medium bg-[#3b82f6] text-[#0f1117] hover:bg-[#3b82f6]/90 disabled:opacity-40 disabled:cursor-not-allowed px-3"
+            className="shrink-0 rounded-lg bg-[#3b82f6] p-2.5 text-[#0f1117] hover:bg-[#3b82f6]/90 disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Send size={16} className="mr-1.5" /> Send
+            <Send size={16} />
           </Button>
         </div>
       </footer>
