@@ -78,7 +78,7 @@ export async function POST() {
     return Response.json({ error: signInError.message }, { status: 500 })
   }
 
-  // 3. Enforce workspace limit (max 3 per user) before seeding
+  // 3. Load existing workspaces
   const { data: existingWorkspaces, error: wsError } = await admin
     .from("workspaces")
     .select("id, name")
@@ -88,35 +88,24 @@ export async function POST() {
     return Response.json({ error: wsError.message }, { status: 500 })
   }
 
-  const existingCount = existingWorkspaces?.length ?? 0
-  if (existingCount >= MAX_WORKSPACES) {
-    return Response.json({
-      success: true,
-      userId,
-      workspaces: existingWorkspaces,
-      message: "Demo user already at workspace limit",
-    })
-  }
+  // 4. Ensure workspaces exist (seed missing ones up to limit)
+  const workspaces = [...(existingWorkspaces ?? [])]
+  for (const ws of WORKSPACES) {
+    if (workspaces.length >= MAX_WORKSPACES) break
+    const alreadyExists = workspaces.find((w) => w.name === ws.name)
+    if (alreadyExists) continue
 
-  // 4. Ensure workspaces exist
-  const workspaces = existingWorkspaces ?? []
-  if (existingCount === 0) {
-    for (const ws of WORKSPACES) {
-      if (workspaces.length >= MAX_WORKSPACES) break
+    const { data: wsRow, error: insertWsError } = await admin
+      .from("workspaces")
+      .insert({ user_id: userId, name: ws.name })
+      .select("id, name")
+      .single()
 
-      const { data: wsRow, error: insertWsError } = await admin
-        .from("workspaces")
-        .insert({ user_id: userId, name: ws.name })
-        .select("id, name")
-        .single()
-
-      if (insertWsError) {
-        return Response.json({ error: insertWsError.message }, { status: 500 })
-      }
-
-      const workspaceId = wsRow.id
-      workspaces.push({ ...wsRow, id: workspaceId })
+    if (insertWsError) {
+      return Response.json({ error: insertWsError.message }, { status: 500 })
     }
+
+    workspaces.push({ id: wsRow.id, name: wsRow.name })
   }
 
   // 5. Ensure documents and chunks exist for each workspace (seed if missing)
@@ -185,18 +174,19 @@ export async function POST() {
   today.setHours(0, 0, 0, 0)
 
   // Get workspace IDs for this user
-  const { data: demoWorkspaces, error: wsListError } = await admin
+  const { data: demoWorkspaces } = await admin
     .from("workspaces")
-    .select("id")
+    .select("id, name")
     .eq("user_id", userId)
 
   const demoWorkspaceIds = demoWorkspaces?.map((w) => w.id) ?? []
-  const targetWorkspace = workspaces[0]?.id
+  const hrWorkspace = demoWorkspaces?.find((w) => w.name === "HR Policies")
+  const targetWorkspace = hrWorkspace?.id ?? workspaces[0]?.id
 
   const { data: messagesToday } = await admin
     .from("messages")
     .select("id")
-    .in("workspace_id", demoWorkspaceIds)
+    .in("workspace_id", demoWorkspaceIds.length > 0 ? demoWorkspaceIds : ["00000000-0000-0000-0000-000000000000"])
     .eq("role", "user")
     .gte("created_at", today.toISOString())
 
@@ -208,8 +198,6 @@ export async function POST() {
         workspace_id: targetWorkspace,
         role: "assistant",
         content: "Hi! I'm DocuMind Assistant. Ask me anything about your HR Policies.",
-        citations: [{ documentId: "doc-policy", fileName: "Policy.pdf", pageNumber: 4, snippet: "Eligible employees may work remotely up to three days per week, subject to manager approval." }],
-        suggested_questions: ["How do I submit a request?", "Are there any exceptions?", "Equipment allowance?"],
       },
     ])
   }
@@ -220,17 +208,19 @@ export async function POST() {
     .select("*", { count: "exact", head: true })
     .eq("user_id", userId)
 
-  const { count: msgCount } = await admin
-    .from("messages")
-    .select("*", { count: "exact", head: true })
-    .in("workspace_id", demoWorkspaceIds)
-    .eq("role", "user")
-    .gte("created_at", today.toISOString())
+  const { count: msgCount } = demoWorkspaceIds.length > 0
+    ? await admin
+        .from("messages")
+        .select("*", { count: "exact", head: true })
+        .in("workspace_id", demoWorkspaceIds)
+        .eq("role", "user")
+        .gte("created_at", today.toISOString())
+    : { count: 0 }
 
   return Response.json({
     success: true,
     userId,
-    workspaces,
+    workspaces: demoWorkspaces ?? workspaces,
     usage: {
       workspaces: wsCount ?? 0,
       workspacesLimit: MAX_WORKSPACES,

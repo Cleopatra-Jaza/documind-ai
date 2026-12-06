@@ -51,11 +51,11 @@ const INITIAL_MESSAGES: ChatMessage[] = [
       "Under the Remote Work Policy (Policy.pdf, Page 4), eligible employees may work remotely up to three days per week after a 90-day onboarding period. International arrangements are not covered by the standard policy and require case-by-case approval from your department head and People Ops.",
     citations: [
       {
-        file: "Policy.pdf",
-        page: 4,
+        fileName: "Policy.pdf",
+        pageNumber: 4,
         documentId: "doc-policy",
         snippet:
-          "Remote work is available to all full-time employees after completing a 90-day onboarding period. Eligible employees may work remotely up to three days per week, subject to manager approval. Employees approved for remote work must maintain core collaboration hours from 10:00 AM to 4:00 PM in their local time zone. A one-time equipment stipend of up to $500 is available for approved home office setups.",
+          "Eligible employees may work remotely up to three days per week, subject to manager approval.",
       },
     ],
     suggestions: ["How do I submit a request?", "Are there any exceptions?", "Equipment allowance?"],
@@ -75,6 +75,7 @@ export function DashboardClient() {
   const [activeDocument, setActiveDocument] = useState<Document | null>(null)
   const [allDocuments, setAllDocuments] = useState<Document[]>([])
   const [chunks, setChunks] = useState<{ page_number: number; content: string }[]>([])
+  const [theme, setTheme] = useState<"dark" | "light">("dark")
   const [usage, setUsage] = useState<{
     workspaces: number
     workspacesLimit: number
@@ -83,6 +84,15 @@ export function DashboardClient() {
   } | undefined>(undefined)
 
   const supabase = createClient()
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<"dark" | "light">).detail
+      if (detail === "dark" || detail === "light") setTheme(detail)
+    }
+    window.addEventListener("documind:theme", handler)
+    return () => window.removeEventListener("documind:theme", handler)
+  }, [])
 
   const onDocumentSelect = useCallback(
     (docId: string) => {

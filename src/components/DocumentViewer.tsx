@@ -36,6 +36,55 @@ interface DocumentViewerProps {
   onDocumentSelect?: (docId: string) => void
 }
 
+function formatDocTitle(title: string) {
+  return title
+    .replace(/\.[^/.]+$/, "")
+    .replace(/[_-]/g, " ")
+    .replace(/\b\w/g, (m) => m.toUpperCase())
+}
+
+function renderFormattedContent(content: string, highlightedSnippet: string | null) {
+  const sentences = content
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  const blocks: Array<{ type: "heading" | "bullet" | "text" | "highlight"; text: string }> = []
+
+  // Add a lightweight structured feel for policy-like content
+  if (/remote work/i.test(content)) {
+    blocks.push({ type: "heading", text: "Remote Work Policy" })
+  } else if (/product specifications/i.test(content)) {
+    blocks.push({ type: "heading", text: "Product Overview" })
+  }
+
+  for (const sentence of sentences) {
+    const isMatch =
+      Boolean(highlightedSnippet) &&
+      (sentence.includes(highlightedSnippet as string) ||
+        (highlightedSnippet as string).includes(sentence) ||
+        sentence.toLowerCase().includes((highlightedSnippet as string).toLowerCase().slice(0, 40)))
+
+    if (isMatch) {
+      blocks.push({ type: "highlight", text: sentence })
+      continue
+    }
+
+    // Render key policy sentences as bullets for readability
+    if (
+      /eligible employees|core collaboration hours|equipment stipend|international arrangements|subject to manager approval|case-by-case approval/i.test(
+        sentence,
+      )
+    ) {
+      blocks.push({ type: "bullet", text: sentence })
+    } else {
+      blocks.push({ type: "text", text: sentence })
+    }
+  }
+
+  return blocks
+}
+
 export function DocumentViewer({
   file,
   page,
@@ -82,7 +131,7 @@ export function DocumentViewer({
     ? numPages ?? document?.page_count ?? 1
     : maxPage
 
-  const docTitle = file.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ")
+  const docTitle = formatDocTitle(file || "Document")
   const displayFile = file || "Document"
 
   const goToPage = useCallback(
@@ -187,33 +236,58 @@ export function DocumentViewer({
                 <div className="text-sm">No content on this page</div>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {currentPageChunks.map((chunk, idx) => {
                   const isHighlighted = Boolean(
                     highlightedSnippet && highlightedChunkIndex === idx,
                   )
+                  const blocks = renderFormattedContent(chunk.content, isHighlighted ? highlightedSnippet : null)
                   return (
-                    <div
-                      key={idx}
-                      ref={isHighlighted ? pageRef : undefined}
-                      className={cn(
-                        "rounded-lg transition-colors",
-                        isHighlighted
-                          ? "bg-blue-100 border-l-4 border-blue-600 text-slate-950 font-medium px-3.5 py-2.5 rounded-r-lg shadow-sm"
-                          : "px-1 py-1",
-                      )}
-                    >
-                      <div className={cn(
-                        "text-[11px] font-semibold uppercase tracking-wider mb-2",
-                        isHighlighted ? "text-blue-700" : "text-slate-500"
-                      )}>
-                        Page {chunk.page_number}
+                    <div key={idx} ref={isHighlighted ? pageRef : undefined} className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                          Page {chunk.page_number}
+                        </div>
+                        {isHighlighted && (
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full">
+                            Cited source
+                          </span>
+                        )}
                       </div>
-                      <div className={cn(
-                        "text-[13px] leading-7 whitespace-pre-wrap",
-                        isHighlighted ? "text-slate-900" : "text-slate-700"
-                      )}>
-                        {chunk.content}
+
+                      <div className="space-y-3">
+                        {blocks.map((block, bIdx) => {
+                          if (block.type === "heading") {
+                            return (
+                              <h3 key={bIdx} className="text-base font-bold text-slate-900 tracking-tight">
+                                {block.text}
+                              </h3>
+                            )
+                          }
+                          if (block.type === "highlight") {
+                            return (
+                              <div
+                                key={bIdx}
+                                className="bg-blue-100/90 border-l-4 border-blue-600 px-3.5 py-2.5 rounded-r-lg text-slate-950 font-medium shadow-sm"
+                              >
+                                <p className="text-[13px] leading-7">{block.text}</p>
+                              </div>
+                            )
+                          }
+                          if (block.type === "bullet") {
+                            return (
+                              <div key={bIdx} className="flex gap-2.5 text-[13px] leading-7 text-slate-700">
+                                <span className="mt-[2px] text-blue-600 font-bold">•</span>
+                                <p className="flex-1">{block.text}</p>
+                              </div>
+                            )
+                          }
+                          return (
+                            <p key={bIdx} className="text-[13px] leading-7 text-slate-700">
+                              {block.text}
+                            </p>
+                          )
+                        })}
                       </div>
                     </div>
                   )

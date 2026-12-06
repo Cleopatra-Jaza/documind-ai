@@ -106,6 +106,8 @@ export function Sidebar({
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
+    document.documentElement.dataset.theme = theme
+    window.dispatchEvent(new CustomEvent("documind:theme", { detail: theme }))
   }, [theme])
 
   const toggleTheme = useCallback(() => setTheme((t) => (t === "dark" ? "light" : "dark")), [])

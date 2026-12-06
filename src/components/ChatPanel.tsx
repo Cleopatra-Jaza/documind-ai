@@ -185,16 +185,18 @@ export function ChatPanel({
   }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
 
   return (
-    <div className="flex h-full flex-col bg-[#111623] min-w-0 font-sans">
+    <div className="flex h-full flex-col bg-[#111623] min-w-0 font-sans relative">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/70 to-transparent" />
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
+            <div className="absolute -inset-1 rounded-full bg-blue-500/25 blur-md" />
             <div className="relative z-10">
-              <Avatar className="bg-[#0f1117] border border-white/10 relative z-10 w-10 h-10">
-                <AvatarFallback className="text-[#3b82f6] bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
+              <Avatar className="bg-[#0f1117] border border-blue-400/30 relative z-10 w-10 h-10 ring-2 ring-blue-500/30 shadow-[0_0_18px_rgba(59,130,246,0.45)]">
+                <AvatarFallback className="text-[#60a5fa] bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
               </Avatar>
             </div>
-            <div className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse" />
+            <div className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />
           </div>
           <div>
             <div className="text-sm font-semibold text-white tracking-tight">{workspace.name}</div>
@@ -241,17 +243,20 @@ export function ChatPanel({
 
       {!bannerDismissed && (
         <div className="mx-4 mt-4 shrink-0">
-          <Card className="rounded-2xl bg-gradient-to-r from-[#242024] via-[#1c2130] to-[#161c2b] border border-amber-400/20 p-4 flex items-center gap-3.5">
+          <Card className="rounded-2xl bg-gradient-to-r from-[#242024] via-[#1c2130] to-[#161c2b] border border-amber-400/20 p-4 flex items-center gap-3.5 shadow-lg shadow-black/10">
             <CardContent className="px-4 py-3">
-              <div className="flex gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-500/20 border border-blue-400/40">
-                  {BOT_AVATAR}
+              <div className="flex gap-3 items-start">
+                <div className="relative shrink-0">
+                  <div className="absolute -inset-1 rounded-full bg-blue-500/25 blur-md" />
+                  <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-blue-500/20 border border-blue-400/40 ring-2 ring-blue-500/25 shadow-[0_0_18px_rgba(59,130,246,0.45)] text-[#60a5fa]">
+                    {BOT_AVATAR}
+                  </div>
                 </div>
-                <div className="flex flex-col leading-none">
+                <div className="flex flex-col leading-none pt-1">
                   <div className="text-sm font-semibold text-white">Hi! I&apos;m DocuMind Assistant.</div>
-                  <div className="text-sm text-[#A1A1AA]">Ask me anything about your HR Policies.</div>
+                  <div className="text-sm text-[#A1A1AA] mt-1">Ask me anything about your HR Policies.</div>
                 </div>
-                <Button variant="ghost" size="icon-sm" onClick={onDismissBanner} className="size-6 p-0 text-[#A1A1AA] hover:text-white">
+                <Button variant="ghost" size="icon-sm" onClick={onDismissBanner} className="ml-auto size-6 p-0 text-[#A1A1AA] hover:text-white">
                   <X size={16} />
                 </Button>
               </div>
@@ -286,13 +291,18 @@ export function ChatPanel({
                 {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {message.citations
-                      .filter((c) => c.fileName && c.pageNumber != null)
                       .map((citation) => {
+                        const fileName = citation.fileName || citation.file || "Document"
+                        const pageNumber = citation.pageNumber ?? citation.page ?? null
+                        return { ...citation, fileName, pageNumber }
+                      })
+                      .filter((c) => c.fileName && c.pageNumber != null)
+                      .map((citation, idx) => {
                         const fileName = citation.fileName || "Document"
                         const pageNumber = citation.pageNumber ?? 1
                         return (
                           <button
-                            key={`${citation.documentId}-${pageNumber}-${fileName}`}
+                            key={`${citation.documentId ?? "doc"}-${pageNumber}-${fileName}-${idx}`}
                             onClick={() =>
                               onCitation(
                                 fileName,
@@ -300,7 +310,7 @@ export function ChatPanel({
                                 citation.documentId ?? "",
                                 citation.snippet ?? "",
                               )}
-                            className="cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-lg shadow-blue-600/25 inline-flex items-center gap-1.5 transition-all"
+                            className="cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-lg shadow-blue-600/30 inline-flex items-center gap-1.5 transition-all hover:-translate-y-0.5"
                           >
                             <span>Source: {fileName} (Page {pageNumber})</span>
                             <ExternalLink size={12} className="opacity-80" />
@@ -317,8 +327,9 @@ export function ChatPanel({
                         variant="outline"
                         size="sm"
                         onClick={() => setDraft(suggestion)}
-                        className="text-xs border-[#3b82f6]/30 bg-[#0f1522] text-[#A8B3C7] hover:text-white hover:border-[#3b82f6]/70 hover:bg-[#172033] px-3.5 py-1.5 rounded-xl transition-colors"
+                        className="text-xs border-[#3b82f6]/30 bg-[#0f1522] text-[#A8B3C7] hover:text-white hover:border-[#3b82f6]/70 hover:bg-[#172033] px-3.5 py-1.5 rounded-xl transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-blue-950/20"
                       >
+                        <span className="mr-1.5 text-[11px]">✨</span>
                         {suggestion}
                       </Button>
                     ))}
