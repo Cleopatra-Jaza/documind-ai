@@ -2,7 +2,8 @@ import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import mammoth from "mammoth"
 import { load as loadCheerio } from "cheerio"
-import { embedTexts } from "@/lib/gemini"
+import { generateText } from "ai"
+import { embedTexts, googleGenAI } from "@/lib/gemini"
 
 const CHUNK_SIZE = 800
 const CHUNK_OVERLAP = 150
@@ -32,18 +33,50 @@ function chunkText(text: string, pageNumber: number): Chunk[] {
     if (content) {
       chunks.push({ content, page_number: pageNumber })
     }
-    start = end - CHUNK_OVERLAP
-    if (start < 0) start = 0
+    // Always advance start forward; if overlap would not progress, use end
+    const nextStart = end - CHUNK_OVERLAP
+    start = nextStart > start ? nextStart : end
     if (start >= len) break
+    if (chunks.length > 200) break // safety cap to prevent runaway
   }
   return chunks
 }
 
 async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; text: string }[]> {
-  const { extractText } = await import("unpdf")
-  const uint8 = new Uint8Array(buffer)
-  const { totalPages, text } = await extractText(uint8, { mergePages: false })
-  return text.map((t, idx) => ({ pageNumber: idx + 1, text: t || "" }))
+  const result = await generateText({
+    model: googleGenAI("gemini-2.5-flash"),
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text:
+              "Extract text from each page of this PDF. Return ONLY a JSON array of objects with pageNumber and text fields. Example: [{\"pageNumber\": 1, \"text\": \"page 1 text\"}]. Do not include markdown formatting, code fences, or any text outside the JSON array.",
+          },
+          { type: "file", data: buffer, mimeType: "application/pdf" } as any,
+        ],
+      },
+    ],
+  })
+
+  let parsed: { pageNumber: number; text: string }[]
+  try {
+    parsed = JSON.parse(result.text)
+  } catch {
+    // If JSON parsing fails, try to extract JSON from the response
+    const jsonMatch = result.text.match(/\[[\s\S]*\]/)
+    if (jsonMatch) {
+      parsed = JSON.parse(jsonMatch[0])
+    } else {
+      throw new Error("Failed to parse PDF text extraction response")
+    }
+  }
+
+  return parsed.map((p: { pageNumber: number; text: string }) => ({
+    pageNumber: p.pageNumber,
+    text: p.text || "",
+  }))
 }
 
 async function extractDocxText(buffer: Buffer): Promise<string> {
