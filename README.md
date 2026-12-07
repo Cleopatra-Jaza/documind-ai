@@ -4,26 +4,30 @@
 >
 > Click **"1-Click Try Live Demo"** on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.
 
-Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, Google Gemini API, and Vercel AI SDK.
+Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, Google Gemini API, Vercel AI SDK, Inngest, Pino structured logging, and Playwright E2E testing.
 
 ## Overview
 
-DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then ask natural-language questions against their indexed documents. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded document viewer.
+DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then ask natural-language questions against their indexed documents. Large PDFs are ingested asynchronously via Inngest background jobs so serverless timeouts are avoided. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded document viewer.
 
 ## Key Features
 
 | Feature | Description |
 |---|---|
-| **Multi-format Knowledge Ingestion** | Upload PDF, DOCX, TXT, MD, CSV, JSON files or paste website URLs. Gemini extracts text page-by-page and chunks it for vector search. |
+| **Real-Time Streaming RAG Chat** | `gemini-3.5-flash-lite` streams answers token-by-token via Vercel AI SDK `streamText` over an SSE pipeline. Results include page-level citations and AI-generated suggested follow-up questions. |
+| **Hybrid Search with Reciprocal Rank Fusion** | Combines pgvector cosine similarity (768-dim `gemini-embedding-001`) with PostgreSQL `tsvector` full-text keyword search using the `hybrid_match_document_chunks` RPC and RRF ranking (`p_rrf_k`, `p_semantic_weight`, `p_full_text_weight`). Filtered strictly by `workspace_id`. |
+| **Asynchronous Background Ingestion** | PDF/DOCX text extraction, chunking, and Gemini embedding generation run in an Inngest background function (`process-document`, event `document/process`). The ingestion API creates the document record with `status: 'processing'`, triggers the Inngest event, and returns immediately — no serverless timeout on large PDFs. UI polls until status flips to `ready`/`error`. |
+| **Structured Observability & Health Monitoring** | Pino structured logger (`src/lib/logger.ts`) emits JSON in production and pretty-printed output in development, auto-redacting `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `authorization`, `password`, `token`, `apiKey`. RAG and ingestion pipelines are wrapped with latency timers (`embeddingMs`, `rpcMs`, `retrievalMs`, `generationMs`, `totalMs`) and structured error logging. `GET /api/health` verifies Supabase DB connectivity and returns status, uptime, and response latency. |
+| **Multi-format Knowledge Ingestion** | Upload PDF, DOCX, TXT, MD, CSV, JSON files or paste website URLs. Gemini extracts text page-by-page and chunks it (800 chars / 150 overlap) for vector search. |
 | **Multi-tenant Workspaces** | Row-level security (RLS) per user; each user sees only their own documents. Max 3 workspaces per user. |
 | **Usage Quotas** | Enforced backend quotas: max 3 workspaces per user, max 25 messages/day, with real-time progress bars in the sidebar. |
-| **Vector Similarity Search** | `gemini-embedding-001` 768-dimensional vectors stored in Supabase `pgvector`. Cosine similarity search via `match_document_chunks` RPC, filtered strictly by `workspace_id`. |
 | **Grounded RAG Chat** | `gemini-3.5-flash-lite` answers **only** from retrieved context. Clickable page-level citations (`Source: Policy.pdf (Page 4)`) jump to and highlight the matching snippet in the right-panel Document Viewer. |
 | **1-Click AI Document Summary** | `POST /api/summarize` generates an Executive Summary + Key Takeaways for the active document (Gemini) and displays them in a frosted-glass modal over the viewer. |
 | **Voice-to-Text Input & Markdown Export** | Browser SpeechRecognition mic input fills the chat composer, and a 1-click Export downloads the current workspace chat + `Source: file (Page X)` citations as a clean `.md` report. |
 | **In-Document Search & Document Management** | Live keyword filtering/highlighting inside the 3D-tilted white paper viewer, document switcher dropdown, and document deletion (`DELETE /api/documents`) with chunk cleanup. |
 | **3D Glassmorphic SaaS UI** | Framer Motion spring animations, frosted-glass panels, animated ambient aurora background, interactive 3D document tilt, and a light/dark theme toggle. |
 | **Anti-hallucination Guardrails** | Strict system prompt forces the model to answer **only** from retrieved context; otherwise it must respond verbatim: *"I couldn't find the answer to that in your uploaded documents."* |
+| **Automated End-to-End Testing** | Playwright E2E test suite (`tests/demo-flow.spec.ts`) covering the recruiter workflow: 1-click demo login → workspace load → chat question → clickable citation badge → Document Viewer opens with highlighted source. |
 
 ## System Architecture
 
@@ -34,54 +38,78 @@ graph TD
         Login[Login Page<br/>Email/Password + 1-Click Demo]
     end
 
-    subgraph Ingest[Ingestion API — /api/ingest]
-        PDF[PDF Upload<br/>multipart/form-data]
+    subgraph IngestAPI[Ingestion API — /api/ingest]
+        Upload[Upload PDF / DOCX /<br/>TXT / MD / CSV / JSON<br/>multipart/form-data]
         URL[Website URL<br/>JSON body]
-        PP[Gemini PDF Extraction<br/>gemini-3.5-flash-lite + inlineData]
-        DOCX[DOCX via Mammoth]
-        TXT[TXT/MD/CSV/JSON<br/>buffer.toString]
-        Chunk[Chunking<br/>800 chars / 150 overlap]
-        Emb[Gemini gemini-embedding-001<br/>768-dim vectors]
+        DocRow[Create document record<br/>status: 'processing']
+        Trigger[Trigger Inngest event<br/>document/process]
+        Ret[Return immediately<br/>{ documentId, status }]
     end
 
-    subgraph Storage[Supabase — pgvector]
+    subgraph Inngest[Inngest Background Worker<br/>api/inngest/route.ts → process-document]
+        Extract[PDF / DOCX / Text extraction<br/>Gemini inlineData + Mammoth + Cheerio]
+        Chunk[Chunking<br/>800 chars / 150 overlap]
+        Emb[Gemini gemini-embedding-001<br/>768-dim vectors, batched]
+        Insert[Insert document_chunks<br/>pgvector + fts + RRF-ready]
+        Mark[Mark document status<br/>'ready' or 'error']
+    end
+
+    subgraph Storage[Supabase — pgvector + FTS]
         Tables[Tables<br/>workspaces • documents<br/>document_chunks • messages]
+        FTS[tsvector column +<br/>GIN index (document_chunks_fts_idx)]
         RLS[Row-Level Security<br/>workspace isolation]
+        HybridRPC[hybrid_match_document_chunks RPC<br/>pgvector cosine + tsvector RRF<br/>p_rrf_k / p_semantic_weight / p_full_text_weight]
+    end
+
+    subgraph Observability[Observability]
+        Logger[Pino structured logger<br/>JSON in prod • pretty in dev<br/>auto-redact secrets]
+        Latency[RAG latency timers<br/>embedding / rpc / retrieval /<br/>generation / totalMs]
+        Health[GET /api/health<br/>Supabase DB connectivity<br/>status • uptime • latency]
     end
 
     subgraph RAG[RAG Chat API — /api/chat]
         Auth[Auth session validation<br/>+ usage limit check]
         QEmb[Query embedding<br/>gemini-embedding-001]
-        Match[match_document_chunks RPC<br/>p_workspace_id filter / threshold 0.3]
-        LLM[gemini-3.5-flash-lite<br/>generateText]
-        Meta[Citations + suggested questions]
+        Match[hybrid_match_document_chunks RPC<br/>RRF-ranked top-5 chunks]
+        Stream[streamText SSE pipeline<br/>gemini-3.5-flash-lite<br/>answer + citations + meta]
     end
 
     subgraph Summary[Summary API — /api/summarize]
         Sum[Fetch workspace document chunks<br/>+ generateText summary JSON]
     end
 
+    subgraph E2E[E2E Testing]
+        Playwright[Playwright tests<br/>tests/demo-flow.spec.ts<br/>recruiter demo workflow]
+    end
+
     UI --> Login
-    UI -->|upload PDF / URL / TXT / DOCX| Ingest
-    PDF --> PP
-    URL --> PP
-    PP --> Chunk
-    DOCX --> Chunk
-    TXT --> Chunk
+    UI -->|upload PDF / URL / TXT / DOCX| IngestAPI
+    Upload --> DocRow
+    URL --> DocRow
+    DocRow --> Trigger
+    Trigger --> Ret
+    Trigger --> Extract
+    Extract --> Chunk
     Chunk --> Emb
-    Emb -->|store chunks| Tables
+    Emb --> Insert
+    Insert -->|store chunks| Tables
+    Insert --> Mark
     UI -->|ask question| RAG
     RAG --> Auth
     RAG --> QEmb
     QEmb --> Match
     Match -->|top-5 chunks| Tables
-    Tables --> LLM
-    LLM -->|answer + citations + meta| UI
+    Tables --> Stream
+    Stream -->|answer + citations + meta| UI
+    UI -->|click citation| DocumentViewer
+    DocumentViewer -->|document switcher / search / delete| Tables
     UI -->|summarize document| Summary
     Summary --> Tables
     Summary -->|summary + key points| UI
-    UI -->|click citation| DocumentViewer
-    DocumentViewer -->|document switcher / search / delete| Tables
+    UI -->|health check| Health
+    Playwright -.->|validates flow| Frontend
+    Logger -.->|structured JSON logs| RAG
+    Logger -.->|structured JSON logs| Inngest
 ```
 
 ## Local Setup
@@ -92,6 +120,7 @@ graph TD
 - pnpm / npm / yarn
 - A Supabase project with the `pgvector` extension enabled
 - A Google Gemini API key
+- (Optional, for local Inngest dev) `npx inngest-cli@latest dev`
 
 ### 1. Clone & install
 
@@ -112,11 +141,14 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
 # Google Gemini
 GEMINI_API_KEY=your-gemini-api-key
+
+# Observability (optional)
+LOG_LEVEL=info
 ```
 
 ### 3. Supabase schema
 
-Run the following SQL in your Supabase SQL editor to create tables, enable RLS, and register the `match_document_chunks` RPC:
+Run the following SQL in your Supabase SQL editor to create tables, enable RLS, add full-text search columns/indexes, and register both RPCs (`match_document_chunks` for legacy and `hybrid_match_document_chunks` for hybrid RRF search):
 
 ```sql
 -- Enable pgvector extension
@@ -150,7 +182,7 @@ create table if not exists documents (
   created_at timestamptz default now()
 );
 
--- Document chunks with pgvector embeddings
+-- Document chunks with pgvector embeddings + full-text search
 create table if not exists document_chunks (
   id uuid default gen_random_uuid() primary key,
   document_id uuid references documents(id) on delete cascade not null,
@@ -158,8 +190,19 @@ create table if not exists document_chunks (
   page_number int not null,
   content text not null,
   embedding vector(768),
+  fts tsvector generated always as (to_tsvector('english', coalesce(content, ''))) stored,
   created_at timestamptz default now()
 );
+
+-- Full-text search index
+create index if not exists document_chunks_fts_idx
+  on document_chunks using gin (fts);
+
+-- Workspace / document lookup indexes
+create index if not exists document_chunks_workspace_id_idx
+  on document_chunks (workspace_id);
+create index if not exists document_chunks_document_id_idx
+  on document_chunks (document_id);
 
 -- Messages (chat history; linked to workspace)
 create table if not exists messages (
@@ -226,6 +269,94 @@ begin
   limit p_match_count;
 end;
 $$;
+
+-- Hybrid search RPC: pgvector cosine similarity + tsvector full-text with Reciprocal Rank Fusion
+create or replace function public.hybrid_match_document_chunks(
+  p_workspace_id uuid,
+  p_query_text text,
+  p_query_embedding vector(768),
+  p_match_count int default 5,
+  p_full_text_weight float default 1.0,
+  p_semantic_weight float default 1.0,
+  p_rrf_k int default 50
+)
+returns table (
+  document_id uuid,
+  file_name text,
+  page_number int,
+  content text,
+  similarity float,
+  semantic_rank int,
+  keyword_rank int,
+  rrf_score float
+)
+language sql
+stable
+as $$
+with input as (
+  select websearch_to_tsquery('english', coalesce(p_query_text, '')) as query
+),
+semantic as (
+  select
+    dc.id,
+    dc.document_id,
+    d.file_name,
+    dc.page_number,
+    dc.content,
+    1 - (dc.embedding <=> p_query_embedding) as similarity,
+    row_number() over (order by dc.embedding <=> p_query_embedding asc) as rank_ix
+  from public.document_chunks dc
+  join public.documents d on d.id = dc.document_id
+  where dc.workspace_id = p_workspace_id
+    and d.workspace_id = p_workspace_id
+    and dc.embedding is not null
+  order by dc.embedding <=> p_query_embedding asc
+  limit greatest(p_match_count * 4, 20)
+),
+keyword as (
+  select
+    dc.id,
+    dc.document_id,
+    d.file_name,
+    dc.page_number,
+    dc.content,
+    ts_rank_cd(dc.fts, input.query) as keyword_score,
+    row_number() over (order by ts_rank_cd(dc.fts, input.query) desc, dc.created_at desc) as rank_ix
+  from input
+  join public.document_chunks dc on dc.fts @@ input.query
+  join public.documents d on d.id = dc.document_id
+  where dc.workspace_id = p_workspace_id
+    and d.workspace_id = p_workspace_id
+  order by ts_rank_cd(dc.fts, input.query) desc, dc.created_at desc
+  limit greatest(p_match_count * 4, 20)
+),
+merged as (
+  select
+    coalesce(s.document_id, k.document_id) as document_id,
+    coalesce(s.file_name, k.file_name) as file_name,
+    coalesce(s.page_number, k.page_number) as page_number,
+    coalesce(s.content, k.content) as content,
+    coalesce(s.similarity, 0::float) as similarity,
+    s.rank_ix as semantic_rank,
+    k.rank_ix as keyword_rank,
+    (coalesce(p_semantic_weight / (p_rrf_k + s.rank_ix), 0::float)
+      + coalesce(p_full_text_weight / (p_rrf_k + k.rank_ix), 0::float)) as rrf_score
+  from semantic s
+  full outer join keyword k on k.id = s.id
+)
+select
+  document_id,
+  file_name,
+  page_number,
+  content,
+  similarity,
+  semantic_rank,
+  keyword_rank,
+  rrf_score
+from merged
+order by rrf_score desc, similarity desc
+limit p_match_count;
+$$;
 ```
 
 ### 4. Run locally
@@ -236,6 +367,22 @@ npm run dev
 
 Open `http://localhost:3000` — you'll be redirected to `/login`. Use **1-Click Try Live Demo** to instantiate the recruiter demo user and seed workspaces immediately.
 
+### 5. Run Inngest locally (for background ingestion dev)
+
+```bash
+npx inngest-cli@latest dev
+```
+
+This starts the Inngest dev server so `document/process` events from `/api/ingest` are handled by the `process-document` background function (`src/lib/inngest-functions.ts`) instead of timing out on large PDFs.
+
+### 6. Run E2E tests
+
+```bash
+npx playwright test tests/demo-flow.spec.ts
+```
+
+Verifies the recruiter workflow: demo login → workspace load → chat question → clickable citation badge → Document Viewer opens with highlighted source.
+
 ## Environment Variables (Vercel)
 
 | Variable | Required | Description | Example |
@@ -244,8 +391,9 @@ Open `http://localhost:3000` — you'll be redirected to `/login`. Use **1-Click
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon (public) key | `eyJhbG...` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role key (server-only) | `eyJhbG...` |
 | `GEMINI_API_KEY` | Yes | Google Gemini API key for embeddings + chat | `AIza...` |
+| `LOG_LEVEL` | No | Pino log level (`debug`/`info`/`warn`/`error`) | `info` |
 
-Add all four in **Vercel Project Settings → Environment Variables**, then redeploy.
+Add all required variables in **Vercel Project Settings → Environment Variables**, then redeploy.
 
 ## Project Structure
 
@@ -255,10 +403,12 @@ src/
 │   ├── page.tsx                 # Main 3-column dashboard
 │   ├── login/page.tsx           # Login + 1-Click Demo CTA
 │   ├── api/
-│   │   ├── chat/route.ts        # RAG chat (gemini-3.5-flash-lite + generateText)
+│   │   ├── chat/route.ts        # RAG chat — streamText SSE + citations
 │   │   ├── demo/route.ts        # Demo user + workspace seeding
 │   │   ├── documents/route.ts   # List/delete workspace documents + chunks
-│   │   ├── ingest/route.ts      # PDF/DOCX/TXT/URL ingestion pipeline
+│   │   ├── health/route.ts      # GET /api/health — Supabase DB + uptime + latency
+│   │   ├── ingest/route.ts      # Creates processing doc + triggers Inngest event
+│   │   ├── inngest/route.ts     # Inngest serve handler — process-document worker
 │   │   ├── summarize/route.ts   # 1-click AI document summary
 │   │   ├── usage/route.ts       # Workspace/message limit checks
 │   │   └── workspaces/route.ts  # Workspace creation (max 3 per user)
@@ -269,19 +419,28 @@ src/
 │   └── DocumentViewer.tsx       # Right panel: 3D paper viewer, search, summary
 ├── lib/
 │   ├── gemini.ts                # Google Gemini client (createGoogleGenerativeAI)
+│   ├── inngest.ts               # Pino-structured Inngest client (id: documind-ai)
+│   ├── inngest-functions.ts     # process-document background function
+│   ├── logger.ts                # Pino logger — JSON prod / pretty dev + secret redaction
 │   └── supabase/
 │       ├── client.ts            # Browser Supabase client
 │       ├── server.ts            # SSR Supabase client
 │       └── admin.ts             # Service-role Supabase client
-└── middleware.ts                # Auth route protection
+├── middleware.ts                # Auth route protection
+├── tests/
+│   └── demo-flow.spec.ts        # Playwright E2E recruiter demo workflow
+└── supabase/
+    └── migrations/
+        └── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
 ```
 
 ## Verification
 
 ```bash
 npm run build      # production build + typecheck
-npm run lint       # ESLint
-npx tsc --noEmit   # TypeScript check
+npm run lint       # ESLint (zero errors)
+npx tsc --noEmit   # TypeScript check (zero errors)
+npx playwright test tests/demo-flow.spec.ts   # E2E recruiter workflow
 ```
 
 All checks pass cleanly on the current tree.
