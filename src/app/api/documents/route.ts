@@ -130,5 +130,5 @@ export async function DELETE(req: Request) {
     await admin.storage.from("documents").remove([doc.storage_path]).catch(() => {})
   }
 
-  return Response.json({ ok: true })
+  return Response.json({ success: true })
 }
