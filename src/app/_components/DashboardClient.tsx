@@ -293,11 +293,14 @@ export function DashboardClient() {
     })
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
-      throw new Error(err.error || "Failed to create workspace")
+      const message = err.error || "Failed to create workspace"
+      toast.error(message)
+      throw new Error(message)
     }
     const { workspace } = await res.json()
     setUserWorkspaces((prev) => [...prev, workspace])
     setActiveWorkspaceId(workspace.id)
+    toast.success(`Workspace "${workspace.name}" created`)
     ;(async () => {
       try {
         const usageRes = await fetch("/api/usage")

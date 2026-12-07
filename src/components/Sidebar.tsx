@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { ChevronLeft, ChevronRight, LayoutDashboard, Link2, Moon, Plus, Sun, Upload, FileText, Trash2 } from "lucide-react"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
@@ -13,14 +14,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { createClient } from "@/lib/supabase/client"
@@ -91,7 +84,12 @@ export function Sidebar({
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [mounted, setMounted] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const visibleDocuments = useMemo(() => {
     const seen = new Set<string>()
@@ -219,15 +217,31 @@ export function Sidebar({
             className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-white/10 text-[#E4E4E7] hover:bg-[#1a2030] hover:bg-white/5 hover:text-white flex items-center justify-center gap-2"
             onClick={() => {
               setNewWorkspaceName("")
+              setImportError("")
               setCreateWorkspaceOpen(true)
             }}
           >
-            <Plus size={16} className="mr-2" /> + New Workspace
+            <Plus size={16} />
+            New Workspace
           </Button>
 
-          <div className="flex items-center gap-2 mb-3">
-            <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Workspaces</span>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <div className="h-1 w-2 rounded-full bg-[#3b82f6]" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Workspaces</span>
+            </div>
+            <button
+              onClick={() => {
+                setNewWorkspaceName("")
+                setImportError("")
+                setCreateWorkspaceOpen(true)
+              }}
+              className="p-1 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
+              aria-label="Create workspace"
+              title="New workspace"
+            >
+              <Plus size={14} />
+            </button>
           </div>
           <div className="space-y-1">
             {userWorkspaces.map((ws) => {
@@ -316,7 +330,11 @@ export function Sidebar({
                     <FileText size={20} />
                   </button>
                   <button
-                    onClick={() => setUrlDialogOpen(true)}
+                    onClick={() => {
+                      setImportError("")
+                      setUrl("")
+                      setUrlDialogOpen(true)
+                    }}
                     className="w-11 h-11 rounded-xl bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#60a5fa] flex items-center justify-center shadow-sm"
                     aria-label="Website URL"
                   >
@@ -381,6 +399,110 @@ export function Sidebar({
           </div>
         </div>
       </div>
+
+      {mounted && createWorkspaceOpen && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+          <button
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            aria-label="Close create workspace dialog"
+            onClick={() => !creatingWorkspace && setCreateWorkspaceOpen(false)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#121826] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-white">Create workspace</h2>
+              <p className="mt-1 text-sm text-[#94A3B8]">Organize documents and chat by project, team, or client.</p>
+            </div>
+            <div className="space-y-3">
+              <label className="block text-xs font-medium text-[#CBD5E1]">Workspace name</label>
+              <Input
+                value={newWorkspaceName}
+                onChange={(e) => setNewWorkspaceName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    void handleCreateWorkspace()
+                  }
+                }}
+                placeholder="e.g. HR Policies"
+                className="bg-[#0f1522] border-white/10 text-white placeholder:text-slate-500"
+                autoFocus
+                disabled={creatingWorkspace}
+              />
+              {importError && <p className="text-xs text-red-400">{importError}</p>}
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => setCreateWorkspaceOpen(false)}
+                disabled={creatingWorkspace}
+                className="text-[#A1A1AA] hover:text-white"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => void handleCreateWorkspace()}
+                disabled={creatingWorkspace || !newWorkspaceName.trim()}
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white"
+              >
+                {creatingWorkspace ? "Creating..." : "Create workspace"}
+              </Button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {mounted && urlDialogOpen && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+          <button
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            aria-label="Close URL import dialog"
+            onClick={() => !importing && setUrlDialogOpen(false)}
+          />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#121826] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-white">Import from URL</h2>
+              <p className="mt-1 text-sm text-[#94A3B8]">Paste a website URL to ingest its content into this workspace.</p>
+            </div>
+            <div className="space-y-3">
+              <label className="block text-xs font-medium text-[#CBD5E1]">Website URL</label>
+              <Input
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    void handleUrlImport()
+                  }
+                }}
+                placeholder="https://example.com/docs"
+                className="bg-[#0f1522] border-white/10 text-white placeholder:text-slate-500"
+                autoFocus
+                disabled={importing}
+              />
+              {importError && <p className="text-xs text-red-400">{importError}</p>}
+            </div>
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <Button
+                variant="ghost"
+                onClick={() => setUrlDialogOpen(false)}
+                disabled={importing}
+                className="text-[#A1A1AA] hover:text-white"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => void handleUrlImport()}
+                disabled={importing || !url.trim()}
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white"
+              >
+                {importing ? "Importing..." : "Import URL"}
+              </Button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </aside>
   )
 }
