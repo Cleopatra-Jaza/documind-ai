@@ -3,6 +3,9 @@ import { createClient } from "@/lib/supabase/server"
 import { inngest } from "@/lib/inngest"
 import { logger } from "@/lib/logger"
 import { rateLimit } from "@/lib/ratelimit"
+import { semanticCache } from "@/lib/semantic-cache"
+import { getWorkspaceAccess } from "@/lib/audit"
+import { logAuditEvent } from "@/lib/audit"
 
 const ms = (start: number) => Math.round(performance.now() - start)
 
@@ -68,12 +71,25 @@ export async function POST(req: Request) {
       .from("workspaces")
       .select("id")
       .eq("id", workspaceId)
-      .eq("user_id", userId)
       .single()
 
     if (wsError || !workspace) {
-      reqLog.warn({ durationMs: ms(totalStart), err: wsError?.message }, "workspace access denied")
+      reqLog.warn({ durationMs: ms(totalStart), err: wsError?.message }, "workspace not found")
+      return Response.json({ error: "Workspace not found" }, { status: 404 })
+    }
+
+    const access = await getWorkspaceAccess(admin, workspaceId, user.id)
+    if (!access.hasAccess) {
+      reqLog.warn({ userId, workspaceId }, "workspace access denied")
       return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
+    }
+    // Only editor/admin can upload documents
+    if (access.role === "viewer" && !access.isOwner) {
+      reqLog.warn({ userId, workspaceId, role: access.role }, "viewer attempted upload")
+      return Response.json(
+        { error: "Viewers cannot upload documents" },
+        { status: 403 },
+      )
     }
 
     let documentId: string
@@ -156,6 +172,8 @@ export async function POST(req: Request) {
     })
     const enqueueMs = ms(enqueueStart)
 
+    await semanticCache.invalidateWorkspace(workspaceId)
+
     reqLog.info({
       documentId,
       fileName,
@@ -165,6 +183,15 @@ export async function POST(req: Request) {
       enqueueMs,
       totalMs: ms(totalStart),
     }, "ingest queued")
+
+    await logAuditEvent({
+      workspaceId,
+      userId: userIdForLog,
+      action: "document.upload",
+      targetType: "document",
+      targetId: documentId,
+      metadata: { fileName, fileType, fileSizeBytes },
+    })
 
     return Response.json({
       success: true,

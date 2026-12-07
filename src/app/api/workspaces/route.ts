@@ -51,5 +51,12 @@ export async function POST(req: Request) {
     return Response.json({ error: wsError.message }, { status: 500 })
   }
 
+  // Add creator as admin member
+  await admin.from("workspace_members").insert({
+    workspace_id: workspace.id,
+    user_id: user.id,
+    role: "admin",
+  })
+
   return Response.json({ workspace })
 }

@@ -1,5 +1,8 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { semanticCache } from "@/lib/semantic-cache"
+import { getWorkspaceAccess } from "@/lib/audit"
+import { logAuditEvent } from "@/lib/audit"
 
 interface ChunkRecord {
   id: string
@@ -27,15 +30,9 @@ export async function GET(req: Request) {
     return Response.json({ error: "workspaceId is required" }, { status: 400 })
   }
 
-  // Verify workspace ownership
-  const { data: workspace, error: wsError } = await admin
-    .from("workspaces")
-    .select("id")
-    .eq("id", workspaceId)
-    .eq("user_id", user.id)
-    .single()
-
-  if (wsError || !workspace) {
+  // Verify workspace access (owner or member)
+  const access = await getWorkspaceAccess(admin, workspaceId, user.id)
+  if (!access.hasAccess) {
     return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
   }
 
@@ -102,13 +99,23 @@ export async function DELETE(req: Request) {
 
   const { data: workspace, error: wsError } = await admin
     .from("workspaces")
-    .select("id")
+    .select("id, user_id")
     .eq("id", workspaceId)
-    .eq("user_id", user.id)
     .single()
 
   if (wsError || !workspace) {
     return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
+  }
+
+  const access = await getWorkspaceAccess(admin, workspaceId, user.id)
+  if (!access.hasAccess) {
+    return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
+  }
+  if (access.role !== "admin" && access.role !== "editor" && !access.isOwner) {
+    return Response.json(
+      { error: "Only admins and editors can delete documents" },
+      { status: 403 },
+    )
   }
 
   const { data: doc, error: docError } = await admin
@@ -136,6 +143,17 @@ export async function DELETE(req: Request) {
   if (doc.storage_path) {
     await admin.storage.from("documents").remove([doc.storage_path]).catch(() => {})
   }
+
+  await semanticCache.invalidateWorkspace(workspaceId)
+
+  await logAuditEvent({
+    workspaceId,
+    userId: user.id,
+    action: "document.delete",
+    targetType: "document",
+    targetId: documentId,
+    metadata: { documentId },
+  })
 
   return Response.json({ success: true })
 }

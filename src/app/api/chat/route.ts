@@ -5,6 +5,8 @@ import { embedText, googleGenAI } from "@/lib/gemini"
 import { logger } from "@/lib/logger"
 import { rateLimit } from "@/lib/ratelimit"
 import { rerankChunks } from "@/lib/rerank"
+import { semanticCache } from "@/lib/semantic-cache"
+import { getWorkspaceAccess } from "@/lib/audit"
 
 const MAX_MESSAGES_PER_DAY = 25
 
@@ -118,15 +120,19 @@ export async function POST(req: Request) {
       .from("workspaces")
       .select("id")
       .eq("id", workspaceId)
-      .eq("user_id", userId)
       .single()
+
     if (wsError || !workspace) {
-      reqLog.warn({ durationMs: ms(totalStart), err: wsError?.message }, "workspace access denied")
-      return Response.json(
-        { error: `Workspace not found or access denied: ${wsError?.message ?? "no workspace"}` },
-        { status: 404 },
-      )
+      reqLog.warn({ durationMs: ms(totalStart), err: wsError?.message }, "workspace not found")
+      return Response.json({ error: "Workspace not found" }, { status: 404 })
     }
+
+    const access = await getWorkspaceAccess(admin, workspaceId, userId)
+    if (!access.hasAccess) {
+      reqLog.warn({ userId, workspaceId }, "workspace access denied")
+      return Response.json({ error: "Workspace not found or access denied" }, { status: 404 })
+    }
+    // All authenticated members (viewer/editor/admin) can chat
 
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -186,6 +192,44 @@ export async function POST(req: Request) {
     const retrievalStart = performance.now()
     const queryEmbedding = await embedText(trimmedText)
     const embeddingMs = ms(retrievalStart)
+
+    let cacheHit = false
+    let cacheMs = 0
+
+    // Semantic cache check (before expensive retrieval/generation)
+    const cacheStart = performance.now()
+    const cached = await semanticCache.lookup(workspaceId, queryEmbedding)
+    cacheMs = ms(cacheStart)
+
+    if (cached) {
+      cacheHit = true
+      const { answer, citations: cachedCitations, suggestedQuestions: cachedQuestions } = cached
+      const encoder = new TextEncoder()
+      const cacheStream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          try {
+            const chunkSize = 40
+            for (let i = 0; i < answer.length; i += chunkSize) {
+              controller.enqueue(encoder.encode(answer.slice(i, i + chunkSize)))
+            }
+            const metaPayload = META_MARKER + JSON.stringify({ citations: cachedCitations, suggestedQuestions: cachedQuestions })
+            controller.enqueue(encoder.encode(metaPayload))
+            controller.close()
+          } catch (err) {
+            controller.error(err)
+          }
+        },
+      })
+      await admin.from("messages").insert({
+        workspace_id: workspaceId,
+        role: "assistant",
+        content: answer,
+      })
+      reqLog.info({ userId, workspaceId, cacheHit: true, cacheMs, totalMs: ms(totalStart) }, "chat cache hit")
+      return new Response(cacheStream, {
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-cache" },
+      })
+    }
 
     const rpcStart = performance.now()
     const { data: chunks, error: rpcError } = await admin.rpc("hybrid_match_document_chunks", {
@@ -378,6 +422,16 @@ ${contextText || "No relevant context found in your uploaded documents."}`
               content: answerText,
             })
 
+            try {
+              await semanticCache.store(workspaceId, queryEmbedding, {
+                answer: answerText,
+                citations,
+                suggestedQuestions: finalQuestions,
+              })
+            } catch (err) {
+              reqLog.warn({ err: err instanceof Error ? err.message : String(err) }, "semantic cache store failed")
+            }
+
             const metaPayload = META_MARKER + JSON.stringify({ citations, suggestedQuestions: finalQuestions })
             controller.enqueue(encoder.encode(metaPayload))
             controller.close()
@@ -391,6 +445,8 @@ ${contextText || "No relevant context found in your uploaded documents."}`
               embeddingMs,
               rpcMs,
               rerankMs,
+              cacheHit,
+              cacheMs,
               retrievalMs,
               suggestionsMs,
               generationMs: ms(generationStart),

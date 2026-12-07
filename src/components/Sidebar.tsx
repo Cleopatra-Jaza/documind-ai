@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { LayoutDashboard, Link2, Moon, Plus, Sun, FileText, Trash2 } from "lucide-react"
+import { LayoutDashboard, Link2, Moon, Plus, Sun, FileText, Trash2, Users } from "lucide-react"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -35,6 +35,15 @@ interface Document {
   storage_path: string | null
   status: string
   storage_url: string | null
+}
+
+function formatDate(isoString: string | null | undefined): string {
+  if (!isoString) return "—"
+  try {
+    return new Date(isoString).toLocaleDateString()
+  } catch {
+    return "—"
+  }
 }
 
 interface SidebarProps {
@@ -78,6 +87,14 @@ export function Sidebar({
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+
+  // Team & Audit modal state
+  const [teamAuditOpen, setTeamAuditOpen] = useState(false)
+  const [inviteEmail, setInviteEmail] = useState("")
+  const [inviteRole, setInviteRole] = useState<"admin" | "editor" | "viewer">("viewer")
+  const [members, setMembers] = useState<Array<{ id: string; user_id: string; role: string; invited_by: string | null; invited_at: string }>>([])
+  const [auditLogs, setAuditLogs] = useState<Array<{ id: string; action: string; target_type: string | null; target_id: string | null; metadata: Record<string, unknown>; created_at: string; user_id: string | null }>>([])
+  const [teamLoading, setTeamLoading] = useState(false)
 
   const visibleDocuments = useMemo(() => {
     const seen = new Set<string>()
@@ -158,6 +175,73 @@ export function Sidebar({
     }
   }
 
+  const fetchTeamData = useCallback(async () => {
+    if (!activeWorkspaceId) return
+    setTeamLoading(true)
+    try {
+      const [membersRes, logsRes] = await Promise.all([
+        fetch(`/api/workspaces/${activeWorkspaceId}/members`),
+        fetch(`/api/workspaces/${activeWorkspaceId}/members?logs=1`),
+      ])
+      if (membersRes.ok) {
+        const data = await membersRes.json()
+        setMembers(data.members ?? [])
+      }
+      if (logsRes.ok) {
+        const data = await logsRes.json()
+        setAuditLogs(data.logs ?? [])
+      }
+    } catch {
+      // ignore fetch errors for team data
+    } finally {
+      setTeamLoading(false)
+    }
+  }, [activeWorkspaceId])
+
+  const handleInviteMember = async () => {
+    if (!inviteEmail.trim() || !activeWorkspaceId) return
+    setTeamLoading(true)
+    try {
+      const res = await fetch(`/api/workspaces/${activeWorkspaceId}/members`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: inviteEmail.trim(), role: inviteRole }),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        setImportError(err.error || "Failed to invite member")
+        return
+      }
+      setInviteEmail("")
+      setInviteRole("viewer")
+      await fetchTeamData()
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Failed to invite member")
+    } finally {
+      setTeamLoading(false)
+    }
+  }
+
+  const handleRemoveMember = async (userId: string) => {
+    if (!activeWorkspaceId) return
+    setTeamLoading(true)
+    try {
+      const res = await fetch(`/api/workspaces/${activeWorkspaceId}/members?userId=${encodeURIComponent(userId)}`, {
+        method: "DELETE",
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        setImportError(err.error || "Failed to remove member")
+        return
+      }
+      await fetchTeamData()
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Failed to remove member")
+    } finally {
+      setTeamLoading(false)
+    }
+  }
+
   const handleSignOut = async () => {
     const supabase = createClient()
     const { error } = await supabase.auth.signOut()
@@ -229,6 +313,17 @@ export function Sidebar({
               title="New workspace"
             >
               <Plus size={14} />
+            </button>
+            <button
+              onClick={async () => {
+                await fetchTeamData()
+                setTeamAuditOpen(true)
+              }}
+              className="p-1 rounded-md text-[#94A3B8] hover:text-white hover:bg-white/[0.06] transition-colors"
+              aria-label="Team & Audit"
+              title="Team & Audit"
+            >
+              <Users size={14} />
             </button>
           </div>
           <div className="space-y-1">
@@ -492,6 +587,157 @@ export function Sidebar({
               >
                 {importing ? "Importing..." : "Import URL"}
               </Button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {teamAuditOpen && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+          <button
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            aria-label="Close team & audit dialog"
+            onClick={() => !teamLoading && setTeamAuditOpen(false)}
+          />
+          <div className="relative w-full max-w-3xl rounded-2xl border border-white/10 bg-[#121826] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Users size={18} className="text-[#3b82f6]" />
+                  Team &amp; Audit
+                </h2>
+                <p className="mt-1 text-sm text-[#94A3B8]">Manage workspace members and review audit logs.</p>
+              </div>
+              <button
+                onClick={() => !teamLoading && setTeamAuditOpen(false)}
+                className="text-[#A1A1AA] hover:text-white"
+                aria-label="Close team & audit dialog"
+              >
+                <span className="sr-only">Close</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+
+            <div className="space-y-5">
+              {/* Invite member card */}
+              <Card className="rounded-xl bg-[#161b29] border border-white/[0.08] p-4">
+                <CardHeader>
+                  <CardTitle className="text-sm font-semibold text-[#E4E4E7]">Invite teammate</CardTitle>
+                  <CardDescription className="text-xs text-[#94A3B8]">Invite by email and assign a role.</CardDescription>
+                </CardHeader>
+                <CardContent className="py-2">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={inviteEmail}
+                        onChange={(e) => setInviteEmail(e.target.value)}
+                        placeholder="teammate@company.com"
+                        className="flex-1 bg-[#0f1522] border-white/10 text-white placeholder:text-slate-500"
+                        disabled={teamLoading}
+                      />
+                      <select
+                        value={inviteRole}
+                        onChange={(e) => setInviteRole(e.target.value as "admin" | "editor" | "viewer")}
+                        className="bg-[#0f1522] border-white/10 text-white text-sm px-2 py-1.5 rounded-lg"
+                        disabled={teamLoading}
+                      >
+                        <option value="viewer">Viewer</option>
+                        <option value="editor">Editor</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                      <Button
+                        onClick={handleInviteMember}
+                        disabled={teamLoading || !inviteEmail.trim()}
+                        className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-3 text-xs"
+                      >
+                        Invite
+                      </Button>
+                    </div>
+                    {importError && <p className="text-xs text-red-400">{importError}</p>}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Members list */}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Members ({members.length})</h3>
+                  {teamLoading && <span className="text-xs text-[#94A3B8]">Loading...</span>}
+                </div>
+                <div className="space-y-1.5">
+                  {members.length === 0 ? (
+                    <div className="text-center py-4 text-xs text-[#94A3B8]">No members found</div>
+                  ) : (
+                    members.map((m) => (
+                      <div
+                        key={m.id}
+                        className="flex items-center justify-between px-3 py-2 rounded-lg border border-white/10 bg-white/[0.02]"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600/20 text-blue-400 text-xs font-bold shrink-0">
+                            {m.user_id.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm text-[#E4E4E7] truncate">{m.user_id}</div>
+                            <div className="text-[10px] text-[#64748B]">Invited {formatDate(m.invited_at)}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-xs font-semibold rounded-full px-1.5 py-0.5 ${
+                            m.role === "admin" ? "bg-purple-600/20 text-purple-400" :
+                            m.role === "editor" ? "bg-blue-600/20 text-blue-400" :
+                            "bg-slate-600/20 text-slate-400"
+                          }`}>
+                            {m.role}
+                          </span>
+                          {m.role !== "owner" && (
+                            <button
+                              onClick={() => handleRemoveMember(m.user_id)}
+                              disabled={teamLoading || deletingId === m.user_id}
+                              className="text-[#64748B] hover:text-red-400 p-1.5"
+                              aria-label={`Remove ${m.user_id}`}
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {/* Audit logs */}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">Recent audit activity</h3>
+                  <span className="text-xs text-[#94A3B8]">{auditLogs.length} events</span>
+                </div>
+                <div className="space-y-1">
+                  {auditLogs.length === 0 ? (
+                    <div className="text-center py-4 text-xs text-[#94A3B8]">No audit events</div>
+                  ) : (
+                    auditLogs.slice(0, 10).map((log) => (
+                      <div key={log.id} className="flex items-center justify-between px-3 py-2 rounded-lg border border-white/5 bg-white/[0.02]">
+                        <div className="flex items-center gap-3">
+                          <div className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold shrink-0 ${
+                            log.action.includes("invite") ? "bg-green-600/20 text-green-400" :
+                            log.action.includes("delete") || log.action.includes("remove") ? "bg-red-600/20 text-red-400" :
+                            "bg-blue-600/20 text-blue-400"
+                          }`}>
+                            {log.action.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs text-[#E4E4E7]">{log.action}</div>
+                            <div className="text-[10px] text-[#64748B]">{new Date(log.created_at).toLocaleString()}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>,

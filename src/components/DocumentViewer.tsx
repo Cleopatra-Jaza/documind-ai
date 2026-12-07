@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { ChevronLeft, ChevronRight, FileText, Loader2, RefreshCw, Search, Sparkles, X } from "lucide-react"
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion"
 import { cn } from "@/lib/utils"
@@ -45,6 +45,74 @@ function formatDocTitle(title: string) {
 
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+/**
+ * Normalize whitespace and case for fuzzy matching, then locate the snippet
+ * within the text and return original-text [start, end) character positions.
+ */
+function findSnippetPosition(text: string, snippet: string): { start: number; end: number } | null {
+  if (!snippet || !text) return null
+
+  const normText = text.toLowerCase().replace(/\s+/g, " ").trim()
+  const normSnippet = snippet.toLowerCase().replace(/\s+/g, " ").trim()
+  if (!normSnippet) return null
+
+  const idx = normText.indexOf(normSnippet)
+  if (idx === -1) return null
+
+  // Build a mapping from normalized-character index to original-text index.
+  const normToOrig: number[] = []
+  let inSpace = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (/\s/.test(ch)) {
+      if (!inSpace) {
+        normToOrig.push(i)
+        inSpace = true
+      }
+    } else {
+      normToOrig.push(i)
+      inSpace = false
+    }
+  }
+
+  if (idx >= normToOrig.length) return null
+  const start = normToOrig[idx]
+
+  const endNormIdx = Math.min(idx + normSnippet.length - 1, normToOrig.length - 1)
+  const end = normToOrig[endNormIdx] + 1
+
+  return { start, end }
+}
+
+/**
+ * Render text with the exact cited passage wrapped in a <mark data-active-citation="true">
+ * element using an amber/cyan glass highlight style. Falls back to plain text if no match.
+ */
+function highlightSnippetInText(
+  text: string,
+  snippet: string,
+  ref?: RefObject<HTMLSpanElement | null>,
+) {
+  if (!snippet) return <>{text}</>
+
+  const match = findSnippetPosition(text, snippet)
+  if (!match) return <>{text}</>
+
+  return (
+    <>
+      {text.slice(0, match.start)}
+      <mark
+        ref={ref as unknown as React.Ref<HTMLSpanElement>}
+        data-active-citation="true"
+        className="inline bg-amber-50/80 border border-amber-200/90 rounded px-1 py-[0.5px] text-amber-900 font-medium shadow-[0_0_0_1px_rgba(245,158,11,0.5)]"
+      >
+        {text.slice(match.start, match.end)}
+      </mark>
+      {text.slice(match.end)}
+    </>
+  )
 }
 
 function HighlightedText({ text, query }: { text: string; query: string }) {
@@ -126,6 +194,8 @@ export function DocumentViewer({
   const [summaryLoading, setSummaryLoading] = useState(false)
   const [summaryError, setSummaryError] = useState<string | null>(null)
   const [summaryData, setSummaryData] = useState<{ summary: string; keyPoints: string[]; fileName?: string } | null>(null)
+  const [citationDismissed, setCitationDismissed] = useState(false)
+  const passageRef = useRef<HTMLSpanElement>(null)
 
   const tiltX = useMotionValue(0)
   const tiltY = useMotionValue(0)
@@ -143,6 +213,13 @@ export function DocumentViewer({
     tiltX.set(0)
     tiltY.set(0)
   }
+
+  // Smooth-scroll to the highlighted citation passage when it changes.
+  useEffect(() => {
+    if (highlightedSnippet && !citationDismissed && passageRef.current) {
+      passageRef.current.scrollIntoView({ behavior: "smooth", block: "center" })
+    }
+  }, [highlightedSnippet, citationDismissed])
 
   const fallbackDemoChunks: { page_number: number; content: string }[] = [
     {
@@ -391,6 +468,21 @@ export function DocumentViewer({
                   </div>
                 </div>
 
+                {highlightedSnippet && !citationDismissed && (
+                  <div className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50/95 backdrop-blur-md border border-amber-200/90 text-amber-900 text-xs font-medium shadow-lg shadow-amber-200/50 z-20">
+                    <span>Matched Citation Passage</span>
+                    <button
+                      onClick={() => setCitationDismissed(true)}
+                      className="ml-2 text-amber-700 hover:text-amber-900 hover:bg-amber-100 rounded-full p-1 transition-colors"
+                      aria-label="Dismiss citation highlight"
+                      title="Dismiss highlight"
+                    >
+                      <span className="sr-only">Dismiss highlight</span>
+                      <span aria-hidden="true">×</span>
+                    </button>
+                  </div>
+                )}
+
                 <div ref={pageRef} className="flex-1 overflow-y-auto px-6 py-5 bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)]">
                   {visibleChunks.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-slate-400">
@@ -401,7 +493,8 @@ export function DocumentViewer({
                     <div className="space-y-5">
                       {visibleChunks.map((chunk, idx) => {
                         const isHighlighted = Boolean(
-                          highlightedSnippet && chunk.content.includes(highlightedSnippet),
+                          highlightedSnippet &&
+                            findSnippetPosition(chunk.content, highlightedSnippet),
                         )
                         const blocks = renderFormattedContent(chunk.content, isHighlighted ? highlightedSnippet : null)
                         return (
@@ -411,7 +504,7 @@ export function DocumentViewer({
                                 Page {chunk.page_number}
                               </div>
                               {isHighlighted && (
-                                <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-full">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                                   Cited source
                                 </span>
                               )}
@@ -430,12 +523,18 @@ export function DocumentViewer({
                                   return (
                                     <motion.div
                                       key={bIdx}
-                                      initial={{ backgroundColor: "rgba(219,234,254,0.4)" }}
-                                      animate={{ backgroundColor: "rgba(219,234,254,0.9)" }}
+                                      initial={{ backgroundColor: "rgba(245,158,11,0.2)" }}
+                                      animate={{ backgroundColor: "rgba(245,158,11,0.4)" }}
                                       transition={{ duration: 0.6 }}
-                                      className="border-l-4 border-blue-600 px-3.5 py-2.5 rounded-r-lg text-slate-950 font-medium shadow-sm"
+                                      className="border-l-4 border-amber-600 px-3.5 py-2.5 rounded-r-lg text-slate-950 font-medium shadow-sm"
                                     >
-                                      <p className="text-[13px] leading-7"><HighlightedText text={block.text} query={searchQuery} /></p>
+                                      <p className="text-[13px] leading-7">
+                                        {highlightSnippetInText(
+                                          block.text,
+                                          highlightedSnippet ?? "",
+                                          passageRef,
+                                        )}
+                                      </p>
                                     </motion.div>
                                   )
                                 }

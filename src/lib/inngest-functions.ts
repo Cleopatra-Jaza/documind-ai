@@ -5,6 +5,7 @@ import { generateText } from "ai"
 import { embedTexts, googleGenAI } from "@/lib/gemini"
 import { inngest } from "@/lib/inngest"
 import { logger } from "@/lib/logger"
+import { tryParsePdfWithLlamaParse } from "@/lib/llamaparse"
 
 const CHUNK_SIZE = 800
 const CHUNK_OVERLAP = 150
@@ -240,6 +241,14 @@ export const processDocument = inngest.createFunction(
         const ext = (fileType || fileName.split(".").pop() || "").toLowerCase()
 
         if (ext === "pdf") {
+          const llamaResult = await tryParsePdfWithLlamaParse(
+            buffer,
+            process.env.LLAMA_CLOUD_API_KEY,
+            { route: "inngest/process-document", documentId, workspaceId, fileName, fileType },
+          )
+          if (llamaResult.usedLlamaParse) {
+            return llamaResult.pageTexts
+          }
           return await extractPdfText(buffer)
         }
         if (["txt", "md", "csv", "json"].includes(ext)) {
