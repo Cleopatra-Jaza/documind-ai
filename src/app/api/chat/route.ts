@@ -19,6 +19,18 @@ STRICT RULES:
 const META_MARKER = "__DOCUMIND_META__"
 const ms = (start: number) => Math.round(performance.now() - start)
 
+interface ChunkRow {
+  document_id: string
+  file_name: string
+  page_number: number
+  content: string
+}
+
+interface DocumentRow {
+  id: string
+  file_name: string
+}
+
 export async function POST(req: Request) {
   const totalStart = performance.now()
   const log = logger.child({ route: "/api/chat" })
@@ -187,17 +199,17 @@ export async function POST(req: Request) {
         .eq("workspace_id", workspaceId)
 
       const docFileNames = new Map(
-        (docs ?? []).map((d: any) => [d.id, d.file_name || "Uploaded Document"]),
+        (docs ?? []).map((d: DocumentRow) => [d.id, d.file_name || "Uploaded Document"]),
       )
 
       const { data: fallbackChunks, error: fbError } = await admin
         .from("document_chunks")
         .select("document_id, page_number, content")
-        .in("document_id", docs ? docs.map((d: any) => d.id) : [])
+        .in("document_id", docs ? docs.map((d: DocumentRow) => d.id) : [])
         .limit(8)
 
       if (!fbError && fallbackChunks) {
-        contextChunks = fallbackChunks.map((c: any) => ({
+        contextChunks = (fallbackChunks as ChunkRow[]).map((c: ChunkRow) => ({
           document_id: c.document_id,
           file_name: docFileNames.get(c.document_id) || "Uploaded Document",
           page_number: c.page_number,
@@ -209,7 +221,7 @@ export async function POST(req: Request) {
       }
     } else {
       contextChunks = (chunks ?? []).filter(
-        (c: any) => c.file_name && c.page_number,
+        (c: ChunkRow) => c.file_name && c.page_number,
       ) as Array<{
         document_id: string
         file_name: string
@@ -226,7 +238,7 @@ export async function POST(req: Request) {
         .eq("workspace_id", workspaceId)
 
       const docFileNames = new Map(
-        (docs ?? []).map((d: any) => [d.id, d.file_name || "Uploaded Document"]),
+        (docs ?? []).map((d: DocumentRow) => [d.id, d.file_name || "Uploaded Document"]),
       )
 
       if (docs && docs.length > 0) {
@@ -238,7 +250,7 @@ export async function POST(req: Request) {
           .limit(8)
 
         if (!fbError && fallbackChunks) {
-          contextChunks = fallbackChunks.map((c: any) => ({
+          contextChunks = (fallbackChunks as ChunkRow[]).map((c: ChunkRow) => ({
             document_id: c.document_id,
             file_name: docFileNames.get(c.document_id) || "Uploaded Document",
             page_number: c.page_number,
@@ -378,14 +390,14 @@ ${contextText || "No relevant context found in your uploaded documents."}`
     let stream: ReadableStream<Uint8Array>
     try {
       stream = await runStream("gemini-3.5-flash-lite")
-    } catch (err: any) {
-      reqLog.warn({ err: err?.message ?? String(err), retrievalMs, totalMs: ms(totalStart) }, "gemini-3.5-flash-lite stream setup failed; trying fallback")
+    } catch (err: unknown) {
+      reqLog.warn({ err: err instanceof Error ? err.message : String(err), retrievalMs, totalMs: ms(totalStart) }, "gemini-3.5-flash-lite stream setup failed; trying fallback")
       try {
         stream = await runStream("gemini-2.5-flash")
-      } catch (err2: any) {
-        reqLog.error({ err: err2?.message ?? String(err2), retrievalMs, totalMs: ms(totalStart) }, "chat generation failed")
+      } catch (err2: unknown) {
+        reqLog.error({ err: err2 instanceof Error ? { message: err2.message, stack: err2.stack } : String(err2), retrievalMs, totalMs: ms(totalStart) }, "chat generation failed")
         return Response.json(
-          { error: err2?.message ?? "Chat generation failed" },
+          { error: err2 instanceof Error ? err2.message : "Chat generation failed" },
           { status: 500 },
         )
       }
@@ -397,7 +409,7 @@ ${contextText || "No relevant context found in your uploaded documents."}`
         "cache-control": "no-cache",
       },
     })
-  } catch (err: any) {
+  } catch (err: unknown) {
     logger.error({
       route: "/api/chat",
       userId: userIdForLog,
@@ -406,7 +418,7 @@ ${contextText || "No relevant context found in your uploaded documents."}`
       err: err instanceof Error ? { message: err.message, stack: err.stack } : String(err),
     }, "chat request failed")
     return Response.json(
-      { error: err?.message ?? "Internal server error" },
+      { error: err instanceof Error ? err.message : "Internal server error" },
       { status: 500 },
     )
   }

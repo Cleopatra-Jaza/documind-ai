@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { ChevronLeft, ChevronRight, LayoutDashboard, Link2, Moon, Plus, Sun, Upload, FileText, Trash2 } from "lucide-react"
+import { LayoutDashboard, Link2, Moon, Plus, Sun, FileText, Trash2 } from "lucide-react"
 import { motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -35,13 +35,6 @@ interface Document {
   storage_path: string | null
   status: string
   storage_url: string | null
-}
-
-interface Workspace {
-  id: string
-  name: string
-  file: string
-  page: number
 }
 
 interface SidebarProps {
@@ -84,12 +77,7 @@ export function Sidebar({
   const [creatingWorkspace, setCreatingWorkspace] = useState(false)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [mounted, setMounted] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const visibleDocuments = useMemo(() => {
     const seen = new Set<string>()
@@ -406,7 +394,7 @@ export function Sidebar({
         </div>
       </div>
 
-      {mounted && createWorkspaceOpen && createPortal(
+      {createWorkspaceOpen && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <button
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -458,7 +446,7 @@ export function Sidebar({
         document.body
       )}
 
-      {mounted && urlDialogOpen && createPortal(
+      {urlDialogOpen && createPortal(
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
           <button
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"

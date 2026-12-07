@@ -1,6 +1,13 @@
 import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
+interface ChunkRecord {
+  id: string
+  document_id: string
+  page_number: number
+  content: string
+}
+
 export async function GET(req: Request) {
   const supabase = await createClient()
   const admin = createServiceRoleClient()
@@ -45,7 +52,7 @@ export async function GET(req: Request) {
 
   // Fetch chunks for all documents in this workspace
   const docIds = documents?.map((d) => d.id) ?? []
-  let chunks: any[] = []
+  let chunks: ChunkRecord[] = []
   if (docIds.length > 0) {
     const { data: chunksData, error: chunksError } = await admin
       .from("document_chunks")
@@ -59,7 +66,7 @@ export async function GET(req: Request) {
   }
 
   // Group chunks by document_id
-  const chunksByDoc: Record<string, any[]> = {}
+  const chunksByDoc: Record<string, ChunkRecord[]> = {}
   for (const chunk of chunks) {
     if (!chunksByDoc[chunk.document_id]) {
       chunksByDoc[chunk.document_id] = []

@@ -7,10 +7,11 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
 if (typeof window !== "undefined") {
-  ;(globalThis as any).pdfjs = (globalThis as any).pdfjs || {}
-  ;(globalThis as any).pdfjs.GlobalWorkerOptions =
-    (globalThis as any).pdfjs.GlobalWorkerOptions || {}
-  ;(globalThis as any).pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs`
+  const g = globalThis as unknown as { pdfjs?: { GlobalWorkerOptions?: { workerSrc?: string } } }
+  if (!g.pdfjs) g.pdfjs = {}
+  if (!g.pdfjs.GlobalWorkerOptions) g.pdfjs.GlobalWorkerOptions = {}
+  g.pdfjs.GlobalWorkerOptions.workerSrc =
+    `https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.mjs`
 }
 
 interface Document {
@@ -26,8 +27,6 @@ interface DocumentViewerProps {
   file: string
   page: number
   documentId: string | null
-  document: Document | null
-  storageUrl: string | null
   documentChunks: { page_number: number; content: string }[]
   highlightedSnippet: string | null
   onPageChange: (page: number) => void
@@ -68,6 +67,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
 }
 
 function renderFormattedContent(content: string, highlightedSnippet: string | null) {
+  const snippet = highlightedSnippet ?? ""
   const sentences = content
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
@@ -75,7 +75,6 @@ function renderFormattedContent(content: string, highlightedSnippet: string | nu
 
   const blocks: Array<{ type: "heading" | "bullet" | "text" | "highlight"; text: string }> = []
 
-  // Add a lightweight structured feel for policy-like content
   if (/remote work/i.test(content)) {
     blocks.push({ type: "heading", text: "Remote Work Policy" })
   } else if (/product specifications/i.test(content)) {
@@ -84,17 +83,16 @@ function renderFormattedContent(content: string, highlightedSnippet: string | nu
 
   for (const sentence of sentences) {
     const isMatch =
-      Boolean(highlightedSnippet) &&
-      (sentence.includes(highlightedSnippet as string) ||
-        (highlightedSnippet as string).includes(sentence) ||
-        sentence.toLowerCase().includes((highlightedSnippet as string).toLowerCase().slice(0, 40)))
+      Boolean(snippet) &&
+      (sentence.includes(snippet) ||
+        snippet.includes(sentence) ||
+        sentence.toLowerCase().includes(snippet.toLowerCase().slice(0, 40)))
 
     if (isMatch) {
       blocks.push({ type: "highlight", text: sentence })
       continue
     }
 
-    // Render key policy sentences as bullets for readability
     if (
       /eligible employees|core collaboration hours|equipment stipend|international arrangements|subject to manager approval|case-by-case approval/i.test(
         sentence,
@@ -113,8 +111,6 @@ export function DocumentViewer({
   file,
   page,
   documentId,
-  document,
-  storageUrl,
   documentChunks,
   highlightedSnippet,
   onPageChange,
@@ -123,9 +119,6 @@ export function DocumentViewer({
   onDocumentSelect,
   workspaceId,
 }: DocumentViewerProps) {
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
-  const [numPages, setNumPages] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
   const pageRef = useRef<HTMLDivElement>(null)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
   const [searchQuery, setSearchQuery] = useState("")
@@ -177,10 +170,7 @@ export function DocumentViewer({
 
   const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
 
-  const isPdfMode = Boolean(pdfUrl)
-  const totalPages = isPdfMode
-    ? numPages ?? document?.page_count ?? 1
-    : maxPage
+  const totalPages = maxPage
 
   const docTitle = formatDocTitle(file || "Document")
   const displayFile = file || "Document"
@@ -250,10 +240,6 @@ export function DocumentViewer({
     }
   }
 
-  const highlightedChunkIndex = currentPageChunks.findIndex(
-    (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
-  )
-
   return (
     <div className={cn("flex h-[100dvh] flex-col bg-[#111623] min-w-0", className)}>
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4 gap-3">
@@ -262,7 +248,7 @@ export function DocumentViewer({
           <div className="flex flex-col leading-none min-w-0">
             <div className="text-sm font-semibold text-white truncate">{displayFile}</div>
             <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
-              <span aria-hidden="true">•</span>
+              <span aria-hidden="true">â€¢</span>
               <span>Page {page}</span>
             </div>
           </div>
@@ -360,7 +346,7 @@ export function DocumentViewer({
                       <ul className="space-y-1.5">
                         {summaryData.keyPoints.map((point, i) => (
                           <li key={i} className="flex gap-2 text-sm text-[#CBD5E1]">
-                            <span className="text-blue-400 mt-0.5">•</span>
+                            <span className="text-blue-400 mt-0.5">â€¢</span>
                             <span>{point}</span>
                           </li>
                         ))}
@@ -398,7 +384,7 @@ export function DocumentViewer({
                       <div className="text-sm font-semibold text-slate-900 truncate">{docTitle}</div>
                       <div className="text-xs text-slate-500 flex items-center gap-1">
                         <span>Document preview</span>
-                        <span aria-hidden="true">•</span>
+                        <span aria-hidden="true">â€¢</span>
                         <span>Page {page} of {totalPages}</span>
                       </div>
                     </div>
@@ -456,7 +442,7 @@ export function DocumentViewer({
                                 if (block.type === "bullet") {
                                   return (
                                     <div key={bIdx} className="flex gap-2.5 text-[13px] leading-7 text-slate-700">
-                                      <span className="mt-[2px] text-blue-600 font-bold">•</span>
+                                      <span className="mt-[2px] text-blue-600 font-bold">â€¢</span>
                                       <p className="flex-1"><HighlightedText text={block.text} query={searchQuery} /></p>
                                     </div>
                                   )

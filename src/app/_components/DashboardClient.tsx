@@ -17,13 +17,6 @@ const DocumentViewer = dynamic(
 
 type ProcessingStep = "uploading" | "reading" | "processing" | "ready"
 
-interface Workspace {
-  id: string
-  name: string
-  file: string
-  page: number
-}
-
 interface Document {
   id: string
   file_name: string
@@ -73,7 +66,6 @@ export function DashboardClient() {
   const [activePage, setActivePage] = useState(4)
   const [documentId, setDocumentId] = useState<string | null>(null)
   const [highlightedSnippet, setHighlightedSnippet] = useState<string | null>(null)
-  const [activeDocument, setActiveDocument] = useState<Document | null>(null)
   const [allDocuments, setAllDocuments] = useState<Document[]>([])
   const [chunks, setChunks] = useState<{ page_number: number; content: string }[]>([])
   const [theme, setTheme] = useState<"dark" | "light">("dark")
@@ -102,7 +94,6 @@ export function DashboardClient() {
       setActiveFile(doc.file_name)
       setActivePage(1)
       setDocumentId(doc.id)
-      setActiveDocument(doc)
       setHighlightedSnippet(null)
       ;(async () => {
         try {
@@ -181,14 +172,12 @@ export function DashboardClient() {
           setAllDocuments(docs)
           const policyDoc = docs.find((d) => d.file_name === "Policy.pdf")
           const defaultDoc = policyDoc ?? docs[0]
-          setActiveDocument(defaultDoc)
           setDocumentId(defaultDoc.id)
           setActiveFile(defaultDoc.file_name)
           setActivePage(defaultDoc.file_name === "Policy.pdf" ? 4 : 1)
           setChunks((data.chunksByDoc ?? {})[defaultDoc.id] ?? [])
         } else if (mounted) {
           setAllDocuments([])
-          setActiveDocument(null)
           setDocumentId(null)
           setChunks([])
         }
@@ -217,12 +206,6 @@ export function DashboardClient() {
         const docs: Document[] = data.documents ?? []
         if (cancelled) return
         setAllDocuments(docs)
-
-        setActiveDocument((prev) => {
-          if (!prev) return docs[0] ?? null
-          const updated = docs.find((d) => d.id === prev.id)
-          return updated ?? prev
-        })
 
         // Refresh chunks for active document when it becomes ready
         const activeId = documentId
@@ -284,10 +267,8 @@ export function DashboardClient() {
       setAllDocuments((prev) => {
         const next = prev.filter((d) => d.id !== docId)
         if (documentId === docId) {
-          const fallback = next[0] ?? null
-          setActiveDocument(fallback)
-          setDocumentId(fallback?.id ?? null)
-          setActiveFile(fallback?.file_name ?? "Document")
+          setDocumentId(next[0]?.id ?? null)
+          setActiveFile(next[0]?.file_name ?? "Document")
           setActivePage(1)
           setHighlightedSnippet(null)
           setChunks([])
@@ -310,7 +291,6 @@ export function DashboardClient() {
         doc = allDocuments.find((d) => d.file_name === file)
       }
       if (doc) {
-        setActiveDocument(doc)
         ;(async () => {
           try {
             const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
@@ -424,7 +404,6 @@ export function DashboardClient() {
               docs[0]
 
             if (target) {
-              setActiveDocument(target)
               setDocumentId(target.id)
               setActiveFile(target.file_name)
               setChunks((data.chunksByDoc ?? {})[target.id] ?? [])
@@ -532,8 +511,6 @@ export function DashboardClient() {
         file={activeFile}
         page={activePage}
         documentId={documentId}
-        document={activeDocument}
-        storageUrl={activeDocument?.storage_url ?? null}
         documentChunks={chunks}
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}

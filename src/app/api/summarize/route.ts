@@ -3,6 +3,11 @@ import { createClient } from "@/lib/supabase/server"
 import { generateText } from "ai"
 import { googleGenAI } from "@/lib/gemini"
 
+interface ChunkSummaryRow {
+  page_number: number
+  content: string
+}
+
 export async function POST(req: Request) {
   try {
     const supabase = await createClient()
@@ -69,7 +74,7 @@ export async function POST(req: Request) {
     }
 
     const context = (chunks ?? [])
-      .map((c: any) => `[Page ${c.page_number}] ${c.content}`)
+      .map((c: ChunkSummaryRow) => `[Page ${c.page_number}] ${c.content}`)
       .join("\n\n")
       .slice(0, 12000)
 
@@ -123,8 +128,8 @@ ${context}`
       keyPoints: keyPoints.length > 0 ? keyPoints : ["No key points extracted."],
       fileName: doc.file_name,
     })
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Summarize API error:", err)
-    return Response.json({ error: err?.message ?? "Failed to summarize document" }, { status: 500 })
+    return Response.json({ error: err instanceof Error ? err.message : "Failed to summarize document" }, { status: 500 })
   }
 }

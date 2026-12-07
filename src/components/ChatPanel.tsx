@@ -35,6 +35,42 @@ const STEP_PROGRESS: Record<ProcessingStep, number> = {
 
 const META_MARKER = "__DOCUMIND_META__"
 
+interface SpeechRecognitionResultItem {
+  transcript: string
+}
+
+interface SpeechRecognitionResult {
+  [index: number]: SpeechRecognitionResultItem
+  length: number
+  isFinal: boolean
+}
+
+interface SpeechRecognitionEvent {
+  results: SpeechRecognitionResult[]
+  resultIndex: number
+}
+
+interface SpeechRecognition extends EventTarget {
+  lang: string
+  interimResults: boolean
+  continuous: boolean
+  onresult: ((event: SpeechRecognitionEvent) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start(): void
+  stop(): void
+}
+
+interface SpeechRecognitionCtor {
+  new (): SpeechRecognition
+}
+
+const SpeechRecognitionGlobal = (typeof window !== "undefined" &&
+  (window as unknown as { SpeechRecognition?: SpeechRecognitionCtor; webkitSpeechRecognition?: SpeechRecognitionCtor })) as {
+  SpeechRecognition?: SpeechRecognitionCtor
+  webkitSpeechRecognition?: SpeechRecognitionCtor
+}
+
 const BOT_AVATAR = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="8" r="5" />
@@ -86,7 +122,7 @@ export function ChatPanel({
   const [streamText, setStreamText] = useState("")
   const [listening, setListening] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
-  const recognitionRef = useRef<any>(null)
+  const recognitionRef = useRef<SpeechRecognition | null>(null)
   const voiceBaseRef = useRef("")
 
   useEffect(() => {
@@ -102,7 +138,7 @@ export function ChatPanel({
   const handleToggleVoice = useCallback(() => {
     const SpeechRecognition =
       typeof window !== "undefined" &&
-      ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
+      (SpeechRecognitionGlobal.SpeechRecognition || SpeechRecognitionGlobal.webkitSpeechRecognition)
 
     if (!SpeechRecognition) {
       toast.error("Voice input is not supported in this browser.")
@@ -126,7 +162,7 @@ export function ChatPanel({
     recognitionRef.current = recognition
     voiceBaseRef.current = draft
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
       let transcript = ""
       for (let i = 0; i < event.results.length; i++) {
         transcript += event.results[i][0]?.transcript ?? ""
@@ -293,10 +329,10 @@ export function ChatPanel({
 
       onAssistantMessage(assistantMsg)
       onUsageRefresh()
-    } catch (err: any) {
+    } catch (err: unknown) {
       setStreaming(false)
       setStreamText("")
-      toast.error(err?.message ?? "Failed to send message")
+      toast.error(err instanceof Error ? err.message : "Failed to send message")
       console.error(err)
     }
   }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
