@@ -295,6 +295,12 @@ export function Sidebar({
                     >
                       <FileText size={16} className="text-[#94A3B8] shrink-0" />
                       <span className="flex-1 min-w-0 truncate">{doc.file_name}</span>
+                      {doc.status === "processing" && (
+                        <span className="shrink-0 text-[10px] text-amber-300/90">Processing</span>
+                      )}
+                      {doc.status === "error" && (
+                        <span className="shrink-0 text-[10px] text-red-400">Error</span>
+                      )}
                     </button>
                     <button
                       onClick={(e) => {

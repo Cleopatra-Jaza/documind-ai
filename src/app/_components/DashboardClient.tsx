@@ -202,6 +202,47 @@ export function DashboardClient() {
     }
   }, [activeWorkspaceId])
 
+  // Poll while any document is processing so UI reflects when background ingestion completes.
+  useEffect(() => {
+    if (!activeWorkspaceId) return
+    const hasProcessing = allDocuments.some((d) => d.status === "processing")
+    if (!hasProcessing) return
+
+    let cancelled = false
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+        if (!res.ok || cancelled) return
+        const data = await res.json()
+        const docs: Document[] = data.documents ?? []
+        if (cancelled) return
+        setAllDocuments(docs)
+
+        setActiveDocument((prev) => {
+          if (!prev) return docs[0] ?? null
+          const updated = docs.find((d) => d.id === prev.id)
+          return updated ?? prev
+        })
+
+        // Refresh chunks for active document when it becomes ready
+        const activeId = documentId
+        if (activeId) {
+          const activeDoc = docs.find((d) => d.id === activeId)
+          if (activeDoc?.status === "ready") {
+            setChunks((data.chunksByDoc ?? {})[activeId] ?? [])
+          }
+        }
+      } catch {
+        // ignore transient polling errors
+      }
+    }, 2500)
+
+    return () => {
+      cancelled = true
+      clearInterval(interval)
+    }
+  }, [activeWorkspaceId, allDocuments, documentId])
+
   const workspace = userWorkspaces.find((w) => w.id === activeWorkspaceId)
 
   const selectWorkspace = useCallback((id: string) => {
@@ -319,7 +360,7 @@ export function DashboardClient() {
     async (payload: { type: "file"; file: File } | { type: "url"; url: string }) => {
       if (!activeWorkspaceId) return
       setProcessing({ shown: true, step: "uploading" })
-      await sleep(700)
+      await sleep(400)
 
       setProcessing({ shown: true, step: "reading" })
       const formData = new FormData()
@@ -359,34 +400,60 @@ export function DashboardClient() {
         return
       }
 
-      setProcessing({ shown: true, step: "processing" })
-      await sleep(600)
-      setProcessing({ shown: false, step: null })
-
       const result = await res.json()
-      toast.success("Document ready", {
-        description: `Indexed ${result.page_count ?? 0} page(s) and ${result.chunks ?? 0} chunk(s).`,
+      const documentId = result.documentId as string | undefined
+      setProcessing({ shown: true, step: "processing" })
+      toast.message("Document queued", {
+        description: "Processing in background. This page will update when ready.",
       })
 
-      ;(async () => {
-        try {
-          const docsRes = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
-          if (!docsRes.ok) return
-          const data = await docsRes.json()
-          const docs: Document[] = data.documents ?? []
-          if (docs.length > 0) {
+      const pollUntilReady = async () => {
+        const maxAttempts = 45
+        for (let i = 0; i < maxAttempts; i++) {
+          await sleep(2000)
+          try {
+            const docsRes = await fetch(`/api/documents?workspaceId=${activeWorkspaceId}`)
+            if (!docsRes.ok) continue
+            const data = await docsRes.json()
+            const docs: Document[] = data.documents ?? []
             setAllDocuments(docs)
-            const newDoc = docs.find((d) => d.id === result.documentId) ?? docs[0]
-            setActiveDocument(newDoc)
-            setDocumentId(newDoc.id)
-            setActiveFile(newDoc.file_name)
-            setActivePage(newDoc.file_name === "Policy.pdf" ? 4 : 1)
-            setChunks((data.chunksByDoc ?? {})[newDoc.id] ?? [])
+
+            const target =
+              (documentId ? docs.find((d) => d.id === documentId) : undefined) ??
+              docs.find((d) => d.file_name === result.file_name) ??
+              docs[0]
+
+            if (target) {
+              setActiveDocument(target)
+              setDocumentId(target.id)
+              setActiveFile(target.file_name)
+              setChunks((data.chunksByDoc ?? {})[target.id] ?? [])
+            }
+
+            const status = target?.status
+            if (status === "ready") {
+              setProcessing({ shown: true, step: "ready" })
+              toast.success("Document ready", {
+                description: `${target?.file_name ?? "Document"} is indexed and ready to chat.`,
+              })
+              await sleep(800)
+              setProcessing({ shown: false, step: null })
+              return
+            }
+            if (status === "error") {
+              setProcessing({ shown: false, step: null })
+              toast.error("Document processing failed")
+              return
+            }
+          } catch {
+            // keep polling
           }
-        } catch {
-          // ignore
         }
-      })()
+        setProcessing({ shown: false, step: null })
+        toast.error("Processing is taking longer than expected. Refresh to check status.")
+      }
+
+      void pollUntilReady()
     },
     [activeWorkspaceId],
   )

@@ -1,7 +1,8 @@
-import { createServiceRoleClient } from "@/lib/supabase/admin"
+﻿import { createServiceRoleClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
-import { generateText } from "ai"
+import { generateText, streamText } from "ai"
 import { embedText, googleGenAI } from "@/lib/gemini"
+import { logger } from "@/lib/logger"
 
 const MAX_MESSAGES_PER_DAY = 25
 
@@ -16,11 +17,18 @@ STRICT RULES:
 - When the answer is in the context, cite the source document and page.`
 
 const META_MARKER = "__DOCUMIND_META__"
+const ms = (start: number) => Math.round(performance.now() - start)
 
 export async function POST(req: Request) {
+  const totalStart = performance.now()
+  const log = logger.child({ route: "/api/chat" })
+  let workspaceIdForLog: string | undefined
+  let userIdForLog: string | undefined
+
   try {
     const geminiKey = process.env.GEMINI_API_KEY?.trim() || ""
     if (!geminiKey) {
+      log.error({ durationMs: ms(totalStart) }, "chat request failed: missing GEMINI_API_KEY")
       return Response.json(
         {
           error:
@@ -38,9 +46,11 @@ export async function POST(req: Request) {
       error: authError,
     } = await supabase.auth.getUser()
     if (authError || !user) {
+      log.warn({ durationMs: ms(totalStart), authError: authError?.message }, "chat unauthorized")
       return Response.json({ error: "Unauthorized" }, { status: 401 })
     }
     const userId = user.id
+    userIdForLog = userId
 
     let body: {
       messages: { role: string; content: string; text?: string }[]
@@ -51,10 +61,12 @@ export async function POST(req: Request) {
     try {
       body = await req.json()
     } catch {
+      log.warn({ durationMs: ms(totalStart), userId }, "chat invalid JSON body")
       return Response.json({ error: "Invalid JSON body" }, { status: 400 })
     }
 
     const { messages, workspaceId } = body
+    workspaceIdForLog = workspaceId
 
     if (!workspaceId) {
       return Response.json({ error: "workspaceId is required" }, { status: 400 })
@@ -72,6 +84,7 @@ export async function POST(req: Request) {
     }
 
     const trimmedText = userText.trim()
+    const reqLog = log.child({ userId, workspaceId })
 
     const { data: workspace, error: wsError } = await admin
       .from("workspaces")
@@ -80,6 +93,7 @@ export async function POST(req: Request) {
       .eq("user_id", userId)
       .single()
     if (wsError || !workspace) {
+      reqLog.warn({ durationMs: ms(totalStart), err: wsError?.message }, "workspace access denied")
       return Response.json(
         { error: `Workspace not found or access denied: ${wsError?.message ?? "no workspace"}` },
         { status: 404 },
@@ -95,6 +109,7 @@ export async function POST(req: Request) {
       .eq("user_id", userId)
 
     if (wsListError) {
+      reqLog.error({ durationMs: ms(totalStart), err: wsListError.message }, "failed to load workspaces")
       return Response.json(
         { error: `Failed to load workspaces: ${wsListError.message}` },
         { status: 500 },
@@ -111,6 +126,7 @@ export async function POST(req: Request) {
       .gte("created_at", today.toISOString())
 
     if (msgCountError) {
+      reqLog.error({ durationMs: ms(totalStart), err: msgCountError.message }, "message limit check failed")
       return Response.json(
         { error: `Message limit check failed: ${msgCountError.message}` },
         { status: 500 },
@@ -118,6 +134,7 @@ export async function POST(req: Request) {
     }
 
     if ((msgCount ?? 0) >= MAX_MESSAGES_PER_DAY) {
+      reqLog.warn({ durationMs: ms(totalStart), msgCount }, "daily message limit reached")
       return Response.json(
         { error: `Daily message limit reached (${MAX_MESSAGES_PER_DAY} messages per day)` },
         { status: 403 },
@@ -131,20 +148,28 @@ export async function POST(req: Request) {
     })
 
     if (userMsgError) {
+      reqLog.error({ durationMs: ms(totalStart), err: userMsgError.message }, "failed to save user message")
       return Response.json(
         { error: `Failed to save user message: ${userMsgError.message}` },
         { status: 500 },
       )
     }
 
+    const retrievalStart = performance.now()
     const queryEmbedding = await embedText(trimmedText)
+    const embeddingMs = ms(retrievalStart)
 
-    const { data: chunks, error: rpcError } = await admin.rpc("match_document_chunks", {
+    const rpcStart = performance.now()
+    const { data: chunks, error: rpcError } = await admin.rpc("hybrid_match_document_chunks", {
       p_workspace_id: workspaceId,
+      p_query_text: trimmedText,
       p_query_embedding: queryEmbedding,
-      p_match_threshold: 0.3,
       p_match_count: 5,
+      p_full_text_weight: 1,
+      p_semantic_weight: 1,
+      p_rrf_k: 50,
     })
+    const rpcMs = ms(rpcStart)
 
     let contextChunks: Array<{
       document_id: string
@@ -155,7 +180,7 @@ export async function POST(req: Request) {
     }> = []
 
     if (rpcError) {
-      console.error("RPC error:", rpcError)
+      reqLog.warn({ err: rpcError.message, rpcMs }, "hybrid RPC failed; using fallback chunks")
       const { data: docs } = await admin
         .from("documents")
         .select("id, file_name")
@@ -179,6 +204,8 @@ export async function POST(req: Request) {
           content: c.content,
           similarity: 0,
         }))
+      } else if (fbError) {
+        reqLog.warn({ err: fbError.message }, "fallback chunk query failed")
       }
     } else {
       contextChunks = (chunks ?? []).filter(
@@ -222,6 +249,8 @@ export async function POST(req: Request) {
       }
     }
 
+    const retrievalMs = ms(retrievalStart)
+
     const seen = new Set<string>()
     const citations = contextChunks
       .filter((c) => c.file_name && c.page_number)
@@ -254,6 +283,7 @@ export async function POST(req: Request) {
 
     // Generate dynamic suggested questions using Gemini based on retrieved context
     let dynamicQuestions: string[] = []
+    const suggestionsStart = performance.now()
     try {
       const genResult = await generateText({
         model: googleGenAI("gemini-3.5-flash-lite"),
@@ -263,9 +293,10 @@ export async function POST(req: Request) {
         ],
       })
       dynamicQuestions = JSON.parse(genResult.text ?? "[]")
-    } catch {
-      // Fallback to hardcoded questions if generation fails
+    } catch (err) {
+      reqLog.warn({ err: err instanceof Error ? err.message : String(err) }, "suggested question generation failed; using fallback")
     }
+    const suggestionsMs = ms(suggestionsStart)
 
     const finalQuestions = dynamicQuestions.length > 0 ? dynamicQuestions : suggestedQuestions
 
@@ -285,69 +316,95 @@ ${contextText || "No relevant context found in your uploaded documents."}`
       validMessages.push({ role: "user", content: trimmedText })
     }
 
-    let answerText = ""
-    let genError: any = null
+    const encoder = new TextEncoder()
+    let fullAnswer = ""
+    const generationStart = performance.now()
 
-    try {
-      const genResult = await generateText({
-        model: googleGenAI("gemini-3.5-flash-lite"),
+    const runStream = async (modelName: string) => {
+      const result = await streamText({
+        model: googleGenAI(modelName),
         system: systemWithContext,
         messages: validMessages,
       })
-      answerText = genResult.text ?? ""
+
+      return new ReadableStream<Uint8Array>({
+        async start(controller) {
+          try {
+            for await (const delta of result.textStream) {
+              if (!delta) continue
+              fullAnswer += delta
+              controller.enqueue(encoder.encode(delta))
+            }
+
+            const answerText = fullAnswer.trim() || "I couldn't find the answer to that in your uploaded documents."
+
+            await admin.from("messages").insert({
+              workspace_id: workspaceId,
+              role: "assistant",
+              content: answerText,
+            })
+
+            const metaPayload = META_MARKER + JSON.stringify({ citations, suggestedQuestions: finalQuestions })
+            controller.enqueue(encoder.encode(metaPayload))
+            controller.close()
+
+            reqLog.info({
+              userId,
+              workspaceId,
+              model: modelName,
+              citations: citations.length,
+              chunks: contextChunks.length,
+              embeddingMs,
+              rpcMs,
+              retrievalMs,
+              suggestionsMs,
+              generationMs: ms(generationStart),
+              totalMs: ms(totalStart),
+            }, "chat request completed")
+          } catch (err) {
+            reqLog.error({
+              err: err instanceof Error ? { message: err.message, stack: err.stack } : String(err),
+              model: modelName,
+              retrievalMs,
+              generationMs: ms(generationStart),
+              totalMs: ms(totalStart),
+            }, "chat streaming failed")
+            controller.error(err)
+          }
+        },
+      })
+    }
+
+    let stream: ReadableStream<Uint8Array>
+    try {
+      stream = await runStream("gemini-3.5-flash-lite")
     } catch (err: any) {
-      genError = err
-      console.error("gemini-3.5-flash-lite error:", err?.message ?? err)
+      reqLog.warn({ err: err?.message ?? String(err), retrievalMs, totalMs: ms(totalStart) }, "gemini-3.5-flash-lite stream setup failed; trying fallback")
       try {
-        const genResult2 = await generateText({
-          model: googleGenAI("gemini-2.5-flash"),
-          system: systemWithContext,
-          messages: validMessages,
-        })
-        answerText = genResult2.text ?? ""
-        genError = null
+        stream = await runStream("gemini-2.5-flash")
       } catch (err2: any) {
-        genError = err2
-        console.error("gemini-2.5-flash error:", err2?.message ?? err2)
+        reqLog.error({ err: err2?.message ?? String(err2), retrievalMs, totalMs: ms(totalStart) }, "chat generation failed")
+        return Response.json(
+          { error: err2?.message ?? "Chat generation failed" },
+          { status: 500 },
+        )
       }
     }
 
-    if (genError) {
-      console.error("Chat generation failed:", genError)
-      return Response.json(
-        { error: genError?.message ?? "Chat generation failed" },
-        { status: 500 },
-      )
-    }
-
-    if (!answerText || answerText.trim().length === 0) {
-      console.error("Gemini returned empty answer text")
-      return Response.json(
-        { error: "Gemini returned an empty response" },
-        { status: 500 },
-      )
-    }
-
-    await admin.from("messages").insert({
-      workspace_id: workspaceId,
-      role: "assistant",
-      content: answerText,
-    })
-
-    const textEncoder = new TextEncoder()
-    const metaPayload = textEncoder.encode(
-      META_MARKER + JSON.stringify({ citations, suggestedQuestions: finalQuestions }),
-    )
-    const answerPayload = textEncoder.encode(answerText)
-    const combined = new Uint8Array(answerPayload.length + metaPayload.length)
-    combined.set(answerPayload)
-    combined.set(metaPayload, answerPayload.length)
-
-    return new Response(combined, {
-      headers: { "content-type": "text/plain; charset=utf-8" },
+    return new Response(stream, {
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-cache",
+      },
     })
   } catch (err: any) {
-    console.error("Chat API error:", err)
+    logger.error({
+      route: "/api/chat",
+      userId: userIdForLog,
+      workspaceId: workspaceIdForLog,
+      durationMs: ms(totalStart),
+      err: err instanceof Error ? { message: err.message, stack: err.stack } : String(err),
+    }, "chat request failed")
     return Response.json(
       { error: err?.message ?? "Internal server error" },
       { status: 500 },

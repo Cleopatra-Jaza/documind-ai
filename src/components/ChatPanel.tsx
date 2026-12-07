@@ -248,21 +248,36 @@ export function ChatPanel({
 
         const markerIdx = buffer.indexOf(META_MARKER)
         if (markerIdx !== -1) {
-          const beforeMarker = buffer.slice(0, markerIdx)
+          fullText = buffer.slice(0, markerIdx)
           const afterMarker = buffer.slice(markerIdx + META_MARKER.length)
           try {
             const meta = JSON.parse(afterMarker)
             if (meta.citations) citations = meta.citations
             if (meta.suggestedQuestions) suggestions = meta.suggestedQuestions
-          } catch {}
-          fullText += beforeMarker
+          } catch {
+            // marker may be split; keep buffering until stream ends
+          }
           setStreamText(fullText)
-          break
+          // continue reading to drain stream (meta may have arrived fully)
+          continue
         }
 
-        fullText += buffer
+        fullText = buffer
         setStreamText(fullText)
-        buffer = ""
+      }
+
+      // Final marker parse in case marker arrived at the very end/split boundary
+      const finalMarkerIdx = buffer.indexOf(META_MARKER)
+      if (finalMarkerIdx !== -1) {
+        fullText = buffer.slice(0, finalMarkerIdx)
+        const afterMarker = buffer.slice(finalMarkerIdx + META_MARKER.length)
+        try {
+          const meta = JSON.parse(afterMarker)
+          if (meta.citations) citations = meta.citations
+          if (meta.suggestedQuestions) suggestions = meta.suggestedQuestions
+        } catch {}
+      } else {
+        fullText = buffer
       }
 
       setStreaming(false)
