@@ -32,6 +32,10 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 | **3D Glassmorphic SaaS UI** | Framer Motion spring animations, frosted-glass panels, animated ambient aurora background, interactive 3D document tilt, and a light/dark theme toggle. |
 | **Anti-hallucination Guardrails** | Strict system prompt forces the model to answer **only** from retrieved context; otherwise it must respond verbatim: *"I couldn't find the answer to that in your uploaded documents."* |
 | **Automated End-to-End Testing** | Playwright E2E test suite (`tests/demo-flow.spec.ts`) covering the recruiter workflow: 1-click demo login → workspace load → chat question → clickable citation badge → Document Viewer opens with highlighted source. |
+| **Semantic Caching** | Upstash Vector (768-dim cosine similarity >= 0.94, workspace-scoped) caches completed RAG answers keyed by query embedding. On cache hit, streams the cached answer + citations immediately and skips retrieval + LLM generation entirely, eliminating redundant calls and reducing latency. Automatically invalidated on document ingest/delete (`src/lib/semantic-cache.ts`). |
+| **Complex PDF & OCR Parsing (LlamaParse)** | Integrates LlamaParse (`src/lib/llamaparse.ts`) for scanned PDFs and complex Markdown tables via `result_type="markdown"` with job polling. Falls back gracefully to Gemini inlineData extraction when `LLAMA_CLOUD_API_KEY` is unavailable. |
+| **Team Collaboration, RBAC & Audit Logs** | Role-based access control (admin, editor, viewer) via `workspace_members`. Member invitation/management at `/api/workspaces/[id]/members`. Audit logs (`audit_logs`, `src/lib/audit.ts`) track `document.upload`, `document.delete`, and `member.invite` actions. |
+| **Granular Passage Citation Highlighting** | Clicking a citation badge locates and highlights the exact matching passage inside DocumentViewer using fuzzy/normalized substring matching, then smoothly scrolls directly to that passage with an amber glass highlight and dismissible mini-pill. |
 
 ## System Architecture
 
@@ -51,7 +55,7 @@ graph TD
     end
 
     subgraph Inngest[Inngest Background Worker<br/>api/inngest/route.ts → process-document]
-        Extract[PDF / DOCX / Text extraction<br/>Gemini inlineData + Mammoth + Cheerio]
+        Extract[PDF / DOCX / Text extraction<br/>LlamaParse OCR + Gemini inlineData fallback]
         Chunk[Chunking<br/>800 chars / 150 overlap]
         Emb[Gemini gemini-embedding-001<br/>768-dim vectors, batched]
         Insert[Insert document_chunks<br/>pgvector + fts + RRF-ready]
@@ -59,10 +63,15 @@ graph TD
     end
 
     subgraph Storage[Supabase — pgvector + FTS]
-        Tables[Tables<br/>workspaces • documents<br/>document_chunks • messages]
+        Tables[Tables<br/>workspaces • documents<br/>document_chunks • messages<br/>workspace_members • audit_logs]
         FTS[tsvector column +<br/>GIN index (document_chunks_fts_idx)]
         RLS[Row-Level Security<br/>workspace isolation]
         HybridRPC[hybrid_match_document_chunks RPC<br/>pgvector cosine + tsvector RRF<br/>p_rrf_k / p_semantic_weight / p_full_text_weight]
+    end
+
+    subgraph Cache[Semantic Cache — Upstash Vector]
+        CacheHit[768-dim cosine<br/>similarity >= 0.94<br/>workspace-scoped]
+        CacheStore[Cache answer + citations<br/>24h TTL]
     end
 
     subgraph Observability[Observability]
@@ -74,12 +83,19 @@ graph TD
     subgraph RAG[RAG Chat API — /api/chat]
         Auth[Auth session validation<br/>+ usage limit check]
         QEmb[Query embedding<br/>gemini-embedding-001]
+        CacheLookup[Semantic cache lookup<br/>by query embedding]
         Match[hybrid_match_document_chunks RPC<br/>RRF-ranked top-5 chunks]
         Stream[streamText SSE pipeline<br/>gemini-3.5-flash-lite<br/>answer + citations + meta]
+        CacheWrite[Store answer + citations<br/>in Upstash Vector]
     end
 
     subgraph Summary[Summary API — /api/summarize]
         Sum[Fetch workspace document chunks<br/>+ generateText summary JSON]
+    end
+
+    subgraph Team[Team Collaboration — RBAC & Audit]
+        Members[workspace_members<br/>admin / editor / viewer<br/>invite + remove]
+        Audit[audit_logs<br/>document.upload /<br/>document.delete /<br/>member.invite]
     end
 
     subgraph E2E[E2E Testing]
@@ -101,9 +117,13 @@ graph TD
     UI -->|ask question| RAG
     RAG --> Auth
     RAG --> QEmb
-    QEmb --> Match
+    QEmb --> CacheLookup
+    CacheLookup -->|hit| Stream
+    CacheLookup -->|miss| Match
     Match -->|top-5 chunks| Tables
     Tables --> Stream
+    Stream --> CacheWrite
+    CacheWrite --> CacheStore
     Stream -->|answer + citations + meta| UI
     UI -->|click citation| DocumentViewer
     DocumentViewer -->|document switcher / search / delete| Tables
@@ -114,6 +134,8 @@ graph TD
     Playwright -.->|validates flow| Frontend
     Logger -.->|structured JSON logs| RAG
     Logger -.->|structured JSON logs| Inngest
+    CacheStore -.->|invalidate on ingest/delete| IngestAPI
+    UI -->|invite / remove / view logs| Team
 ```
 
 ## Local Setup
@@ -217,12 +239,47 @@ create table if not exists messages (
   created_at timestamptz default now()
 );
 
+-- Workspace members (team collaboration / RBAC)
+create table if not exists workspace_members (
+  id uuid default gen_random_uuid() primary key,
+  workspace_id uuid references workspaces(id) on delete cascade not null,
+  user_id uuid references auth.users(id) on delete cascade not null,
+  role text not null default 'viewer', -- admin | editor | viewer
+  invited_by uuid references auth.users(id),
+  invited_at timestamptz default now(),
+  unique (workspace_id, user_id)
+);
+
+-- Audit logs
+create table if not exists audit_logs (
+  id uuid default gen_random_uuid() primary key,
+  workspace_id uuid references workspaces(id) on delete cascade not null,
+  user_id uuid references auth.users(id) on delete set null,
+  action text not null, -- document.upload | document.delete | member.invite | member.remove | member.update
+  target_type text, -- document | workspace | member
+  target_id uuid,
+  metadata jsonb default '{}',
+  created_at timestamptz default now()
+);
+
+-- Indexes for members and audit logs
+create index if not exists workspace_members_workspace_id_idx
+  on workspace_members (workspace_id);
+create index if not exists workspace_members_user_id_idx
+  on workspace_members (user_id);
+create index if not exists audit_logs_workspace_id_idx
+  on audit_logs (workspace_id);
+create index if not exists audit_logs_created_at_idx
+  on audit_logs (created_at desc);
+
 -- RLS policies
 alter table profiles enable row level security;
 alter table workspaces enable row level security;
 alter table documents enable row level security;
 alter table document_chunks enable row level security;
 alter table messages enable row level security;
+alter table workspace_members enable row level security;
+alter table audit_logs enable row level security;
 
 create policy "users own profiles" on profiles
   for all using (auth.uid() = id);
@@ -399,6 +456,9 @@ Verifies the recruiter workflow: demo login → workspace load → chat question
 | `COHERE_API_KEY` | No | Cohere API key for cross-encoder reranking (`src/lib/rerank.ts`); optional with graceful RRF fallback | `...` |
 | `UPSTASH_REDIS_REST_URL` | No | Upstash Redis REST URL for distributed rate limiting (`src/lib/ratelimit.ts`); optional with local fallback | `https://...upstash.io` |
 | `UPSTASH_REDIS_REST_TOKEN` | No | Upstash Redis REST token for distributed rate limiting; optional with local fallback | `...` |
+| `UPSTASH_VECTOR_REST_URL` | No | Upstash Vector REST URL for semantic caching (`src/lib/semantic-cache.ts`); optional with graceful fallback | `https://...upstash.io` |
+| `UPSTASH_VECTOR_REST_TOKEN` | No | Upstash Vector REST token for semantic caching; optional with graceful fallback | `...` |
+| `LLAMA_CLOUD_API_KEY` | No | LlamaCloud API key for complex PDF / OCR parsing (`src/lib/llamaparse.ts`); optional with Gemini inlineData fallback | `llx-...` |
 
 Add all required variables in **Vercel Project Settings → Environment Variables**, then redeploy.
 
@@ -430,7 +490,10 @@ src/
 │   ├── inngest-functions.ts     # process-document background function
 │   ├── logger.ts                # Pino logger — JSON prod / pretty dev + secret redaction
 │   ├── ratelimit.ts             # Upstash Redis sliding-window rate limiter (sliding window 10 req / 60s)
-│   └── rerank.ts                # Cohere cross-encoder rerank (rerank-v3.5) for top-5 RRF chunks
+│   ├── rerank.ts                # Cohere cross-encoder rerank (rerank-v3.5) for top-5 RRF chunks
+│   ├── semantic-cache.ts        # Upstash Vector semantic cache (768-dim cosine >= 0.94)
+│   ├── llamaparse.ts            # LlamaParse PDF/OCR parsing with Gemini inlineData fallback
+│   └── audit.ts                 # Audit logging (logAuditEvent) + workspace access helper
 │   └── supabase/
 │       ├── client.ts            # Browser Supabase client
 │       ├── server.ts            # SSR Supabase client
@@ -441,8 +504,10 @@ src/
 ├── tests/
 │   └── demo-flow.spec.ts        # Playwright E2E recruiter demo workflow
 └── supabase/
+    ├── migrations/
+    │   └── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
     └── migrations/
-        └── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
+        └── 20261207_rbac_audit.sql      # workspace_members + audit_logs tables + RLS policies
 ```
 
 ## Verification
