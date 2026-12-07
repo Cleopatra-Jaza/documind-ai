@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server"
 import { generateText, streamText } from "ai"
 import { embedText, googleGenAI } from "@/lib/gemini"
 import { logger } from "@/lib/logger"
+import { rateLimit } from "@/lib/ratelimit"
+import { rerankChunks } from "@/lib/rerank"
 
 const MAX_MESSAGES_PER_DAY = 25
 
@@ -63,6 +65,20 @@ export async function POST(req: Request) {
     }
     const userId = user.id
     userIdForLog = userId
+
+    const rateLimitResult = await rateLimit(userId)
+    if (!rateLimitResult.success) {
+      const resetMs = rateLimitResult.reset ?? Date.now() + 60_000
+      const retryAfter = Math.max(0, Math.ceil((resetMs - Date.now()) / 1000))
+      log.warn(
+        { durationMs: ms(totalStart), userId, retryAfter },
+        "chat rate limited",
+      )
+      return Response.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } },
+      )
+    }
 
     let body: {
       messages: { role: string; content: string; text?: string }[]
@@ -176,12 +192,14 @@ export async function POST(req: Request) {
       p_workspace_id: workspaceId,
       p_query_text: trimmedText,
       p_query_embedding: queryEmbedding,
-      p_match_count: 5,
+      p_match_count: 15,
       p_full_text_weight: 1,
       p_semantic_weight: 1,
       p_rrf_k: 50,
     })
     const rpcMs = ms(rpcStart)
+
+    let rerankMs = 0
 
     let contextChunks: Array<{
       document_id: string
@@ -220,7 +238,7 @@ export async function POST(req: Request) {
         reqLog.warn({ err: fbError.message }, "fallback chunk query failed")
       }
     } else {
-      contextChunks = (chunks ?? []).filter(
+      const rpcChunks = (chunks ?? []).filter(
         (c: ChunkRow) => c.file_name && c.page_number,
       ) as Array<{
         document_id: string
@@ -229,6 +247,10 @@ export async function POST(req: Request) {
         content: string
         similarity: number
       }>
+
+      const rerankStart = performance.now()
+      contextChunks = await rerankChunks(trimmedText, rpcChunks)
+      rerankMs = ms(rerankStart)
     }
 
     if (contextChunks.length === 0) {
@@ -368,6 +390,7 @@ ${contextText || "No relevant context found in your uploaded documents."}`
               chunks: contextChunks.length,
               embeddingMs,
               rpcMs,
+              rerankMs,
               retrievalMs,
               suggestionsMs,
               generationMs: ms(generationStart),

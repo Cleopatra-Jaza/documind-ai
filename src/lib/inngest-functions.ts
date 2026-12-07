@@ -8,6 +8,7 @@ import { logger } from "@/lib/logger"
 
 const CHUNK_SIZE = 800
 const CHUNK_OVERLAP = 150
+const SEPARATORS = ["\n## ", "\n### ", "\n\n", "\n", ". ", " "]
 const ms = (start: number) => Math.round(performance.now() - start)
 
 interface Chunk {
@@ -15,31 +16,144 @@ interface Chunk {
   page_number: number
 }
 
-function chunkText(text: string, pageNumber: number): Chunk[] {
+/**
+ * Split text into atomic blocks. Consecutive markdown table rows (lines starting
+ * with `|`) are kept together as a single block so tabular data is never split
+ * mid-row during recursive splitting.
+ */
+function splitIntoAtomicBlocks(text: string): string[] {
+  const lines = text.split("\n")
+  const blocks: string[] = []
+  let current: string[] = []
+  let i = 0
+
+  const flush = () => {
+    if (current.length > 0) {
+      blocks.push(current.join("\n"))
+      current = []
+    }
+  }
+
+  while (i < lines.length) {
+    const line = lines[i]
+    if (line.trim().startsWith("|")) {
+      flush()
+      const tableLines: string[] = []
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        tableLines.push(lines[i])
+        i++
+      }
+      blocks.push(tableLines.join("\n"))
+    } else {
+      current.push(line)
+      i++
+    }
+  }
+  flush()
+  return blocks
+}
+
+/**
+ * Recursively split text using the given separators in order, targeting
+ * CHUNK_SIZE characters per chunk. Falls back to the next (finer) separator
+ * when a piece is still too large, and ultimately to character-level splitting.
+ */
+function splitBlockRecursively(
+  text: string,
+  separators: string[],
+  sepIndex: number,
+  pageNumber: number,
+): Chunk[] {
+  if (text.length <= CHUNK_SIZE) {
+    return [{ content: text, page_number: pageNumber }]
+  }
+
+  if (sepIndex >= separators.length) {
+    return splitByCharacter(text, pageNumber)
+  }
+
+  const sep = separators[sepIndex]
+  const parts = text.split(sep)
+
+  // Separator not present in this block; try the next finer separator.
+  if (parts.length <= 1) {
+    return splitBlockRecursively(text, separators, sepIndex + 1, pageNumber)
+  }
+
+  const chunks: Chunk[] = []
+  let buffer = ""
+
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+    const piece = i < parts.length - 1 ? part + sep : part
+    const combined = buffer ? buffer + piece : piece
+
+    if (combined.length <= CHUNK_SIZE || buffer.length === 0) {
+      buffer = combined
+    } else {
+      if (buffer.length > CHUNK_SIZE) {
+        chunks.push(...splitBlockRecursively(buffer, separators, sepIndex + 1, pageNumber))
+      } else {
+        chunks.push({ content: buffer, page_number: pageNumber })
+      }
+      buffer = piece
+    }
+  }
+
+  if (buffer.length > 0) {
+    if (buffer.length > CHUNK_SIZE) {
+      chunks.push(...splitBlockRecursively(buffer, separators, sepIndex + 1, pageNumber))
+    } else {
+      chunks.push({ content: buffer, page_number: pageNumber })
+    }
+  }
+
+  return chunks
+}
+
+function splitByCharacter(text: string, pageNumber: number): Chunk[] {
   const chunks: Chunk[] = []
   let start = 0
   const len = text.length
-
   while (start < len) {
-    let end = Math.min(start + CHUNK_SIZE, len)
-    if (end < len) {
-      const lastPeriod = text.lastIndexOf(".", end)
-      const lastSpace = text.lastIndexOf(" ", end)
-      const breakAt = Math.max(lastPeriod, lastSpace)
-      if (breakAt > start && breakAt < end) {
-        end = breakAt + 1
-      }
-    }
-    const content = text.slice(start, end).trim()
-    if (content) {
-      chunks.push({ content, page_number: pageNumber })
-    }
-    const nextStart = end - CHUNK_OVERLAP
-    start = nextStart > start ? nextStart : end
+    const end = Math.min(start + CHUNK_SIZE, len)
+    chunks.push({ content: text.slice(start, end), page_number: pageNumber })
+    start = end
     if (start >= len) break
-    if (chunks.length > 200) break
   }
   return chunks
+}
+
+/**
+ * Append ~CHUNK_OVERLAP characters of the previous chunk's end to the start of
+ * each subsequent chunk, reset at page boundaries so chunks never bleed across
+ * pages.
+ */
+function applyOverlap(chunks: Chunk[]): Chunk[] {
+  if (chunks.length <= 1) return chunks
+  const result: Chunk[] = []
+  let prevPage = -1
+  let prevContent = ""
+  for (const chunk of chunks) {
+    let content = chunk.content
+    if (chunk.page_number === prevPage && prevContent.length > 0) {
+      content = prevContent.slice(-CHUNK_OVERLAP) + content
+    }
+    result.push({ content, page_number: chunk.page_number })
+    prevPage = chunk.page_number
+    prevContent = chunk.content
+  }
+  return result
+}
+
+function chunkText(text: string, pageNumber: number): Chunk[] {
+  const blocks = splitIntoAtomicBlocks(text)
+  const chunks: Chunk[] = []
+  for (const block of blocks) {
+    if (block.length === 0) continue
+    chunks.push(...splitBlockRecursively(block, SEPARATORS, 0, pageNumber))
+  }
+  return applyOverlap(chunks)
 }
 
 async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; text: string }[]> {

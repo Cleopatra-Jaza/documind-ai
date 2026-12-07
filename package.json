@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "eval:rag": "npx tsx scripts/eval-rag.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.133",
@@ -14,10 +15,13 @@
     "@base-ui/react": "^1.9.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "ai": "^7.1.1",
     "cheerio": "^1.2.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "cohere-ai": "^8.3.1",
     "framer-motion": "^15.0.1",
     "inngest": "^4.27.0",
     "lucide-react": "^1.88.0",
@@ -47,6 +51,7 @@
     "eslint-config-next": "16.5.0",
     "pino-pretty": "^13.2.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

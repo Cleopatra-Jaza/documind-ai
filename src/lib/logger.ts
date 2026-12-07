@@ -4,6 +4,8 @@ const isProd = process.env.NODE_ENV === "production"
 
 const redactPaths = [
   "GEMINI_API_KEY",
+  "COHERE_API_KEY",
+  "UPSTASH_REDIS_REST_TOKEN",
   "SUPABASE_SERVICE_ROLE_KEY",
   "SUPABASE_ANON_KEY",
   "NEXT_PUBLIC_SUPABASE_ANON_KEY",
@@ -13,6 +15,8 @@ const redactPaths = [
   "request.headers.authorization",
   "*.authorization",
   "*.GEMINI_API_KEY",
+  "*.COHERE_API_KEY",
+  "*.UPSTASH_REDIS_REST_TOKEN",
   "*.SUPABASE_SERVICE_ROLE_KEY",
   "*.SUPABASE_ANON_KEY",
   "*.password",

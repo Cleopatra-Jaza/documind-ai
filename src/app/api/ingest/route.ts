@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { inngest } from "@/lib/inngest"
 import { logger } from "@/lib/logger"
+import { rateLimit } from "@/lib/ratelimit"
 
 const ms = (start: number) => Math.round(performance.now() - start)
 
@@ -25,6 +26,20 @@ export async function POST(req: Request) {
     }
     const userId = user.id
     userIdForLog = userId
+
+    const rateLimitResult = await rateLimit(userId)
+    if (!rateLimitResult.success) {
+      const resetMs = rateLimitResult.reset ?? Date.now() + 60_000
+      const retryAfter = Math.max(0, Math.ceil((resetMs - Date.now()) / 1000))
+      log.warn(
+        { durationMs: ms(totalStart), userId, retryAfter },
+        "ingest rate limited",
+      )
+      return Response.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } },
+      )
+    }
 
     const contentType = req.headers.get("content-type") ?? ""
     let workspaceId: string | null = null
