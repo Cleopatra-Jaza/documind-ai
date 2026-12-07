@@ -1,4 +1,4 @@
-# DocuMind AI (CiteBase)
+﻿# DocuMind AI (CiteBase)
 
 > **🚀 Live Demo:** [https://documind-ai-flax-ten.vercel.app](https://documind-ai-flax-ten.vercel.app)
 >
@@ -19,27 +19,29 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 | **Usage Quotas** | Enforced backend quotas: max 3 workspaces per user, max 25 messages/day, with real-time progress bars in the sidebar. |
 | **Vector Similarity Search** | `gemini-embedding-001` 768-dimensional vectors stored in Supabase `pgvector`. Cosine similarity search via `match_document_chunks` RPC, filtered strictly by `workspace_id`. |
 | **Grounded RAG Chat** | `gemini-3.5-flash-lite` answers **only** from retrieved context. Clickable page-level citations (`Source: Policy.pdf (Page 4)`) jump to and highlight the matching snippet in the right-panel Document Viewer. |
-| **Document Switcher** | Right-panel `<select>` dropdown lets you jump between any document in the current workspace. |
+| **1-Click AI Document Summary** | `POST /api/summarize` generates an Executive Summary + Key Takeaways for the active document (Gemini) and displays them in a frosted-glass modal over the viewer. |
+| **Voice-to-Text Input & Markdown Export** | Browser SpeechRecognition mic input fills the chat composer, and a 1-click Export downloads the current workspace chat + `Source: file (Page X)` citations as a clean `.md` report. |
+| **In-Document Search & Document Management** | Live keyword filtering/highlighting inside the 3D-tilted white paper viewer, document switcher dropdown, and document deletion (`DELETE /api/documents`) with chunk cleanup. |
+| **3D Glassmorphic SaaS UI** | Framer Motion spring animations, frosted-glass panels, animated ambient aurora background, interactive 3D document tilt, and a light/dark theme toggle. |
 | **Anti-hallucination Guardrails** | Strict system prompt forces the model to answer **only** from retrieved context; otherwise it must respond verbatim: *"I couldn't find the answer to that in your uploaded documents."* |
-| **Dark-mode SaaS UI** | Slate/zinc theme (`#0F1117` background, `#161922` panels, `#3B82F6` primary blue) with responsive 3-column layout: Sidebar / Chat Panel / Document Viewer. |
 
 ## System Architecture
 
 ```mermaid
 graph TD
     subgraph Frontend[Next.js 16 Frontend]
-        UI[3-Column Dark UI<br/>Sidebar • ChatPanel • DocumentViewer]
+        UI[3-Column Glass UI<br/>Sidebar • ChatPanel • DocumentViewer]
         Login[Login Page<br/>Email/Password + 1-Click Demo]
     end
 
     subgraph Ingest[Ingestion API — /api/ingest]
         PDF[PDF Upload<br/>multipart/form-data]
         URL[Website URL<br/>JSON body]
-        PP[Gemini PDF Extraction<br/>gemini-2.5-flash + inlineData]
+        PP[Gemini PDF Extraction<br/>gemini-3.5-flash-lite + inlineData]
         DOCX[DOCX via Mammoth]
         TXT[TXT/MD/CSV/JSON<br/>buffer.toString]
         Chunk[Chunking<br/>800 chars / 150 overlap]
-        Emb[Gemini text-embedding-001<br/>768-dim vectors]
+        Emb[Gemini gemini-embedding-001<br/>768-dim vectors]
     end
 
     subgraph Storage[Supabase — pgvector]
@@ -55,12 +57,14 @@ graph TD
         Meta[Citations + suggested questions]
     end
 
+    subgraph Summary[Summary API — /api/summarize]
+        Sum[Fetch workspace document chunks<br/>+ generateText summary JSON]
+    end
+
     UI --> Login
     UI -->|upload PDF / URL / TXT / DOCX| Ingest
     PDF --> PP
     URL --> PP
-    DOCX --> DOCX
-    TXT --> TXT
     PP --> Chunk
     DOCX --> Chunk
     TXT --> Chunk
@@ -73,8 +77,11 @@ graph TD
     Match -->|top-5 chunks| Tables
     Tables --> LLM
     LLM -->|answer + citations + meta| UI
+    UI -->|summarize document| Summary
+    Summary --> Tables
+    Summary -->|summary + key points| UI
     UI -->|click citation| DocumentViewer
-    DocumentViewer -->|document switcher| Tables
+    DocumentViewer -->|document switcher / search / delete| Tables
 ```
 
 ## Local Setup
@@ -135,8 +142,11 @@ create table if not exists documents (
   id uuid default gen_random_uuid() primary key,
   workspace_id uuid references workspaces(id) on delete cascade not null,
   file_name text not null,
+  file_type text not null,
   page_count int default 0,
   status text default 'processing', -- processing | ready | error
+  storage_path text,
+  storage_url text,
   created_at timestamptz default now()
 );
 
@@ -144,21 +154,19 @@ create table if not exists documents (
 create table if not exists document_chunks (
   id uuid default gen_random_uuid() primary key,
   document_id uuid references documents(id) on delete cascade not null,
+  workspace_id uuid references workspaces(id) on delete cascade not null,
   page_number int not null,
   content text not null,
   embedding vector(768),
   created_at timestamptz default now()
 );
 
--- Messages (chat history)
+-- Messages (chat history; linked to workspace)
 create table if not exists messages (
   id uuid default gen_random_uuid() primary key,
-  user_id uuid references auth.users(id) on delete cascade not null,
   workspace_id uuid references workspaces(id) on delete cascade not null,
   role text not null, -- user | assistant
   content text not null,
-  citations jsonb,
-  suggested_questions jsonb,
   created_at timestamptz default now()
 );
 
@@ -182,11 +190,7 @@ create policy "users see workspace documents" on documents
 
 create policy "users see workspace chunks" on document_chunks
   for all using (
-    exists (
-      select 1 from documents d
-      join workspaces w on w.id = d.workspace_id
-      where d.id = document_chunks.document_id and w.user_id = auth.uid()
-    )
+    exists (select 1 from workspaces w where w.id = document_chunks.workspace_id and w.user_id = auth.uid())
   );
 
 create policy "users see workspace messages" on messages
@@ -197,7 +201,7 @@ create policy "users see workspace messages" on messages
 -- Vector search RPC (filtered strictly by workspace)
 create or replace function match_document_chunks(
   p_workspace_id uuid,
-  p_query_embedding vector,
+  p_query_embedding vector(768),
   p_match_threshold float,
   p_match_count int
 )
@@ -253,14 +257,16 @@ src/
 │   ├── api/
 │   │   ├── chat/route.ts        # RAG chat (gemini-3.5-flash-lite + generateText)
 │   │   ├── demo/route.ts        # Demo user + workspace seeding
+│   │   ├── documents/route.ts   # List/delete workspace documents + chunks
 │   │   ├── ingest/route.ts      # PDF/DOCX/TXT/URL ingestion pipeline
+│   │   ├── summarize/route.ts   # 1-click AI document summary
 │   │   ├── usage/route.ts       # Workspace/message limit checks
 │   │   └── workspaces/route.ts  # Workspace creation (max 3 per user)
 │   └── layout.tsx
 ├── components/
-│   ├── Sidebar.tsx              # Left panel: upload, workspaces, usage
-│   ├── ChatPanel.tsx            # Center panel: streaming RAG chat
-│   └── DocumentViewer.tsx       # Right panel: document switcher + snippet highlight
+│   ├── Sidebar.tsx              # Left panel: workspaces, uploads, usage, docs
+│   ├── ChatPanel.tsx            # Center panel: streaming RAG chat, voice, export
+│   └── DocumentViewer.tsx       # Right panel: 3D paper viewer, search, summary
 ├── lib/
 │   ├── gemini.ts                # Google Gemini client (createGoogleGenerativeAI)
 │   └── supabase/
