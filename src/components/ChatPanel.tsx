@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, CheckCircle2, Copy, ExternalLink, Paperclip, Send, X } from "lucide-react"
+import { CheckCircle2, Copy, Download, ExternalLink, Mic, MicOff, Paperclip, Send, X } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -84,7 +84,108 @@ export function ChatPanel({
   const [draft, setDraft] = useState("")
   const [streaming, setStreaming] = useState(false)
   const [streamText, setStreamText] = useState("")
+  const [listening, setListening] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+  const recognitionRef = useRef<any>(null)
+  const voiceBaseRef = useRef("")
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop?.()
+      } catch {
+        // ignore
+      }
+    }
+  }, [])
+
+  const handleToggleVoice = useCallback(() => {
+    const SpeechRecognition =
+      typeof window !== "undefined" &&
+      ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
+
+    if (!SpeechRecognition) {
+      toast.error("Voice input is not supported in this browser.")
+      return
+    }
+
+    if (listening) {
+      try {
+        recognitionRef.current?.stop?.()
+      } catch {
+        // ignore
+      }
+      setListening(false)
+      return
+    }
+
+    const recognition = new SpeechRecognition()
+    recognition.lang = "en-US"
+    recognition.interimResults = true
+    recognition.continuous = false
+    recognitionRef.current = recognition
+    voiceBaseRef.current = draft
+
+    recognition.onresult = (event: any) => {
+      let transcript = ""
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0]?.transcript ?? ""
+      }
+      const next = transcript.trim()
+      if (!next) return
+      const base = voiceBaseRef.current.trim()
+      setDraft(base ? `${base} ${next}` : next)
+    }
+    recognition.onerror = () => {
+      setListening(false)
+    }
+    recognition.onend = () => {
+      setListening(false)
+    }
+
+    try {
+      recognition.start()
+      setListening(true)
+    } catch {
+      setListening(false)
+      toast.error("Could not start voice input.")
+    }
+  }, [listening, draft])
+
+  const handleExport = useCallback(() => {
+    const lines: string[] = []
+    lines.push(`# DocuMind Chat Export`)
+    lines.push("")
+    lines.push(`Workspace: ${workspace.name}`)
+    lines.push(`Exported: ${new Date().toLocaleString()}`)
+    lines.push("")
+    for (const msg of messages) {
+      lines.push(`## ${msg.role === "user" ? "User" : "Assistant"}`)
+      lines.push("")
+      lines.push(msg.text)
+      lines.push("")
+      if (msg.citations && msg.citations.length > 0) {
+        lines.push("**Sources:**")
+        for (const c of msg.citations) {
+          const fileName = c.fileName || c.file || "Document"
+          const pageNumber = c.pageNumber ?? c.page
+          if (pageNumber != null) {
+            lines.push(`- Source: ${fileName} (Page ${pageNumber})`)
+          }
+        }
+        lines.push("")
+      }
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `${workspace.name.replace(/[^a-z0-9-_]+/gi, "-").toLowerCase()}-chat-export.md`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  }, [messages, workspace.name])
 
   useEffect(() => {
     if (streamText) {
@@ -212,6 +313,15 @@ export function ChatPanel({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleExport}
+            className="text-xs border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20 hover:bg-white/[0.04] px-2.5"
+          >
+            <Download size={14} className="mr-1.5" />
+            Export
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -410,6 +520,21 @@ export function ChatPanel({
           >
             <Paperclip size={18} />
           </button>
+          <button
+            onClick={handleToggleVoice}
+            disabled={streaming}
+            className={cn(
+              "relative p-1 transition-colors",
+              listening ? "text-red-400" : "text-[#94A3B8] hover:text-white",
+              streaming && "opacity-50"
+            )}
+            aria-label={listening ? "Stop voice input" : "Start voice input"}
+            title={listening ? "Stop recording" : "Voice input"}
+          >
+            {listening && <span className="absolute -inset-1 rounded-full bg-red-500/20 animate-ping" />}
+            {listening ? <MicOff size={18} className="relative z-10" /> : <Mic size={18} />}
+          </button>
+          {listening && <span className="text-[10px] font-medium text-red-300 animate-pulse">Listening...</span>}
           <input
             ref={fileInput}
             type="file"

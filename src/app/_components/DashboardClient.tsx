@@ -467,6 +467,7 @@ export function DashboardClient() {
         documentChunks={chunks}
         highlightedSnippet={highlightedSnippet}
         onPageChange={setActivePage}
+        workspaceId={activeWorkspaceId}
         className={cn(
           "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[430px] xl:w-[470px] shrink-0 transition-all duration-500",
           theme === "dark"

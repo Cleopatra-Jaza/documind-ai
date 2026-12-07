@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, FileText, RefreshCw } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText, Loader2, RefreshCw, Search, Sparkles, X } from "lucide-react"
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -34,6 +34,7 @@ interface DocumentViewerProps {
   className?: string
   allDocuments?: Document[]
   onDocumentSelect?: (docId: string) => void
+  workspaceId?: string | null
 }
 
 function formatDocTitle(title: string) {
@@ -41,6 +42,29 @@ function formatDocTitle(title: string) {
     .replace(/\.[^/.]+$/, "")
     .replace(/[_-]/g, " ")
     .replace(/\b\w/g, (m) => m.toUpperCase())
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  const q = query.trim()
+  if (!q) return <>{text}</>
+  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, "ig"))
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.toLowerCase() === q.toLowerCase() ? (
+          <mark key={i} className="bg-amber-200 text-slate-900 rounded px-0.5">
+            {part}
+          </mark>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  )
 }
 
 function renderFormattedContent(content: string, highlightedSnippet: string | null) {
@@ -97,12 +121,18 @@ export function DocumentViewer({
   className,
   allDocuments = [],
   onDocumentSelect,
+  workspaceId,
 }: DocumentViewerProps) {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [numPages, setNumPages] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const pageRef = useRef<HTMLDivElement>(null)
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(documentId || null)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const [summaryLoading, setSummaryLoading] = useState(false)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
+  const [summaryData, setSummaryData] = useState<{ summary: string; keyPoints: string[]; fileName?: string } | null>(null)
 
   const tiltX = useMotionValue(0)
   const tiltY = useMotionValue(0)
@@ -140,6 +170,10 @@ export function DocumentViewer({
   }
 
   const currentPageChunks = chunksByPage[page] ?? []
+  const normalizedQuery = searchQuery.trim().toLowerCase()
+  const visibleChunks = normalizedQuery
+    ? currentPageChunks.filter((c) => c.content.toLowerCase().includes(normalizedQuery))
+    : currentPageChunks
 
   const maxPage = Math.max(...Object.keys(chunksByPage).map(Number), 1)
 
@@ -193,13 +227,36 @@ export function DocumentViewer({
     }
   }
 
+  const handleSummarize = async () => {
+    if (!workspaceId || (!file && !documentId)) return
+    setSummaryOpen(true)
+    setSummaryLoading(true)
+    setSummaryError(null)
+    try {
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId, fileName: file, documentId }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to summarize document")
+      }
+      setSummaryData(data)
+    } catch (err) {
+      setSummaryError(err instanceof Error ? err.message : "Failed to summarize document")
+    } finally {
+      setSummaryLoading(false)
+    }
+  }
+
   const highlightedChunkIndex = currentPageChunks.findIndex(
     (c) => highlightedSnippet && c.content.includes(highlightedSnippet),
   )
 
   return (
     <div className={cn("flex h-[100dvh] flex-col bg-[#111623] min-w-0", className)}>
-      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
+      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4 gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <FileText size={18} className="text-[#3b82f6] shrink-0" />
           <div className="flex flex-col leading-none min-w-0">
@@ -211,6 +268,16 @@ export function DocumentViewer({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSummarize}
+            disabled={!workspaceId || (!file && !documentId) || summaryLoading}
+            className="text-xs border-blue-500/30 bg-blue-500/10 text-blue-200 hover:bg-blue-500/20 hover:text-white px-2.5"
+          >
+            {summaryLoading ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Sparkles size={14} className="mr-1.5" />}
+            Summarize
+          </Button>
           {allDocuments && allDocuments.length > 1 && (
             <select
               value={selectedDocumentId || documentId || ""}
@@ -230,6 +297,81 @@ export function DocumentViewer({
 
       <div className="flex-1 flex items-start justify-center bg-[#0c1018]/60 p-5 overflow-hidden">
         <div className="w-full max-w-[420px] xl:max-w-[440px] [perspective:1200px]">
+          <div className="mb-3 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
+              <input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search in page..."
+                className="w-full rounded-lg border border-white/10 bg-[#0f1522]/90 py-2 pl-8 pr-16 text-xs text-[#E2E8F0] placeholder-[#64748B] outline-none focus:border-blue-500/50"
+              />
+              {searchQuery && (
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+                  <span className="text-[10px] text-[#94A3B8]">{visibleChunks.length}</span>
+                  <button
+                    onClick={() => setSearchQuery("")}
+                    className="text-[#64748B] hover:text-white"
+                    aria-label="Clear search"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {summaryOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                className="mb-3 rounded-xl border border-white/10 bg-[#121a2a]/90 backdrop-blur-xl p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                      <Sparkles size={13} /> AI Summary
+                    </div>
+                    <div className="text-[11px] text-[#94A3B8] mt-1">{summaryData?.fileName || displayFile}</div>
+                  </div>
+                  <button onClick={() => setSummaryOpen(false)} className="text-[#94A3B8] hover:text-white">
+                    <X size={15} />
+                  </button>
+                </div>
+                {summaryLoading && (
+                  <div className="mt-3 flex items-center gap-2 text-sm text-[#A1A1AA]">
+                    <Loader2 size={15} className="animate-spin text-blue-400" />
+                    Generating executive summary...
+                  </div>
+                )}
+                {summaryError && !summaryLoading && (
+                  <div className="mt-3 text-sm text-red-300">{summaryError}</div>
+                )}
+                {summaryData && !summaryLoading && (
+                  <div className="mt-3 space-y-3">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#CBD5E1] mb-1">Executive Summary</div>
+                      <p className="text-sm leading-6 text-[#E2E8F0]">{summaryData.summary}</p>
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#CBD5E1] mb-1">Key Takeaways</div>
+                      <ul className="space-y-1.5">
+                        {summaryData.keyPoints.map((point, i) => (
+                          <li key={i} className="flex gap-2 text-sm text-[#CBD5E1]">
+                            <span className="text-blue-400 mt-0.5">•</span>
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           <motion.div
             onMouseMove={handlePaperMouseMove}
             onMouseLeave={handlePaperMouseLeave}
@@ -264,16 +406,16 @@ export function DocumentViewer({
                 </div>
 
                 <div ref={pageRef} className="flex-1 overflow-y-auto px-6 py-5 bg-[linear-gradient(180deg,#ffffff_0%,#fbfdff_100%)]">
-                  {currentPageChunks.length === 0 ? (
+                  {visibleChunks.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-slate-400">
                       <FileText size={32} className="mb-2 opacity-40" />
-                      <div className="text-sm">No content on this page</div>
+                      <div className="text-sm">{normalizedQuery ? "No matches on this page" : "No content on this page"}</div>
                     </div>
                   ) : (
                     <div className="space-y-5">
-                      {currentPageChunks.map((chunk, idx) => {
+                      {visibleChunks.map((chunk, idx) => {
                         const isHighlighted = Boolean(
-                          highlightedSnippet && highlightedChunkIndex === idx,
+                          highlightedSnippet && chunk.content.includes(highlightedSnippet),
                         )
                         const blocks = renderFormattedContent(chunk.content, isHighlighted ? highlightedSnippet : null)
                         return (
@@ -294,7 +436,7 @@ export function DocumentViewer({
                                 if (block.type === "heading") {
                                   return (
                                     <h3 key={bIdx} className="text-base font-bold text-slate-900 tracking-tight">
-                                      {block.text}
+                                      <HighlightedText text={block.text} query={searchQuery} />
                                     </h3>
                                   )
                                 }
@@ -307,7 +449,7 @@ export function DocumentViewer({
                                       transition={{ duration: 0.6 }}
                                       className="border-l-4 border-blue-600 px-3.5 py-2.5 rounded-r-lg text-slate-950 font-medium shadow-sm"
                                     >
-                                      <p className="text-[13px] leading-7">{block.text}</p>
+                                      <p className="text-[13px] leading-7"><HighlightedText text={block.text} query={searchQuery} /></p>
                                     </motion.div>
                                   )
                                 }
@@ -315,13 +457,13 @@ export function DocumentViewer({
                                   return (
                                     <div key={bIdx} className="flex gap-2.5 text-[13px] leading-7 text-slate-700">
                                       <span className="mt-[2px] text-blue-600 font-bold">•</span>
-                                      <p className="flex-1">{block.text}</p>
+                                      <p className="flex-1"><HighlightedText text={block.text} query={searchQuery} /></p>
                                     </div>
                                   )
                                 }
                                 return (
                                   <p key={bIdx} className="text-[13px] leading-7 text-slate-700">
-                                    {block.text}
+                                    <HighlightedText text={block.text} query={searchQuery} />
                                   </p>
                                 )
                               })}
