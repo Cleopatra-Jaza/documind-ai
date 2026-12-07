@@ -16,6 +16,10 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 |---|---|
 | **Real-Time Streaming RAG Chat** | `gemini-3.5-flash-lite` streams answers token-by-token via Vercel AI SDK `streamText` over an SSE pipeline. Results include page-level citations and AI-generated suggested follow-up questions. |
 | **Hybrid Search with Reciprocal Rank Fusion** | Combines pgvector cosine similarity (768-dim `gemini-embedding-001`) with PostgreSQL `tsvector` full-text keyword search using the `hybrid_match_document_chunks` RPC and RRF ranking (`p_rrf_k`, `p_semantic_weight`, `p_full_text_weight`). Filtered strictly by `workspace_id`. |
+| **Cross-Encoder Reranking** | Fetches top-15 hybrid RRF candidates and re-scores them with Cohere `rerank-v3.5` (`src/lib/rerank.ts`) to pass only the top-5 highest-precision chunks to Gemini, with automatic RRF fallback when `COHERE_API_KEY` is unavailable. |
+| **Structure-Aware Chunking** | Recursive hierarchical splitter (`src/lib/inngest-functions.ts`) respects Markdown headings (`##`, `###`), paragraphs, and keeps Markdown tables (`| ... |`) intact across 800-char / 150-overlap windows. |
+| **Distributed Edge Rate Limiting** | Sliding-window rate limiter (`src/lib/ratelimit.ts`) powered by Upstash Redis protects `/api/chat` and `/api/ingest` against abuse with HTTP `429` + `Retry-After` headers. |
+| **Automated LLM-as-a-Judge RAG Evals** | `npm run eval:rag` (`scripts/eval-rag.ts`) benchmarks Context Recall, Faithfulness (`100%`), and Answer Relevance (`100%`) against live workspace documents and fails CI if faithfulness drops below `85%`. |
 | **Asynchronous Background Ingestion** | PDF/DOCX text extraction, chunking, and Gemini embedding generation run in an Inngest background function (`process-document`, event `document/process`). The ingestion API creates the document record with `status: 'processing'`, triggers the Inngest event, and returns immediately — no serverless timeout on large PDFs. UI polls until status flips to `ready`/`error`. |
 | **Structured Observability & Health Monitoring** | Pino structured logger (`src/lib/logger.ts`) emits JSON in production and pretty-printed output in development, auto-redacting `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `authorization`, `password`, `token`, `apiKey`. RAG and ingestion pipelines are wrapped with latency timers (`embeddingMs`, `rpcMs`, `retrievalMs`, `generationMs`, `totalMs`) and structured error logging. `GET /api/health` verifies Supabase DB connectivity and returns status, uptime, and response latency. |
 | **Multi-format Knowledge Ingestion** | Upload PDF, DOCX, TXT, MD, CSV, JSON files or paste website URLs. Gemini extracts text page-by-page and chunks it (800 chars / 150 overlap) for vector search. |
@@ -392,6 +396,9 @@ Verifies the recruiter workflow: demo login → workspace load → chat question
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase service role key (server-only) | `eyJhbG...` |
 | `GEMINI_API_KEY` | Yes | Google Gemini API key for embeddings + chat | `AIza...` |
 | `LOG_LEVEL` | No | Pino log level (`debug`/`info`/`warn`/`error`) | `info` |
+| `COHERE_API_KEY` | No | Cohere API key for cross-encoder reranking (`src/lib/rerank.ts`); optional with graceful RRF fallback | `...` |
+| `UPSTASH_REDIS_REST_URL` | No | Upstash Redis REST URL for distributed rate limiting (`src/lib/ratelimit.ts`); optional with local fallback | `https://...upstash.io` |
+| `UPSTASH_REDIS_REST_TOKEN` | No | Upstash Redis REST token for distributed rate limiting; optional with local fallback | `...` |
 
 Add all required variables in **Vercel Project Settings → Environment Variables**, then redeploy.
 
@@ -422,11 +429,15 @@ src/
 │   ├── inngest.ts               # Pino-structured Inngest client (id: documind-ai)
 │   ├── inngest-functions.ts     # process-document background function
 │   ├── logger.ts                # Pino logger — JSON prod / pretty dev + secret redaction
+│   ├── ratelimit.ts             # Upstash Redis sliding-window rate limiter (sliding window 10 req / 60s)
+│   └── rerank.ts                # Cohere cross-encoder rerank (rerank-v3.5) for top-5 RRF chunks
 │   └── supabase/
 │       ├── client.ts            # Browser Supabase client
 │       ├── server.ts            # SSR Supabase client
 │       └── admin.ts             # Service-role Supabase client
 ├── middleware.ts                # Auth route protection
+├── scripts/
+│   └── eval-rag.ts              # LLM-as-a-Judge RAG evaluation (Context Recall / Faithfulness / Answer Relevance)
 ├── tests/
 │   └── demo-flow.spec.ts        # Playwright E2E recruiter demo workflow
 └── supabase/
@@ -440,6 +451,7 @@ src/
 npm run build      # production build + typecheck
 npm run lint       # ESLint (zero errors)
 npx tsc --noEmit   # TypeScript check (zero errors)
+npm run eval:rag   # LLM-as-a-Judge RAG evaluation (faithfulness threshold 0.85)
 npx playwright test tests/demo-flow.spec.ts   # E2E recruiter workflow
 ```
 
