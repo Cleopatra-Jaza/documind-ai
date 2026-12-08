@@ -44,9 +44,9 @@ jobs:
     needs: lint-and-build
     if: >
       always() && needs.lint-and-build.result == 'success' &&
-      (github.event_name == 'push' ||
-       (github.event_name == 'pull_request' && 
-        github.event.pull_request.head.repo.full_name == github.repository))
+      github.event_name == 'push' &&
+      secrets.NEXT_PUBLIC_SUPABASE_URL != '' &&
+      secrets.GEMINI_API_KEY != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
