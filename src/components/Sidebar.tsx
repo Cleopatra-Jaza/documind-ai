@@ -319,8 +319,8 @@ export function Sidebar({
             transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
             className="relative"
           >
-            <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-blue-500/40 via-indigo-500/30 to-cyan-400/30 blur-md" />
-            <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#1a2340] to-[#0f1524] text-[#60a5fa] ring-1 ring-white/15 shadow-[0_8px_20px_rgba(59,130,246,0.35),inset_0_1px_0_rgba(255,255,255,0.12)]">
+            <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-purple-600/40 via-violet-500/30 to-amber-400/30 blur-md" />
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#1a2340] to-[#0f1524] text-[#a855f7] ring-1 ring-white/15 shadow-[0_8px_20px_rgba(168,85,247,0.35),inset_0_1px_0_rgba(255,255,255,0.12)]">
               {LOGO}
             </div>
           </motion.div>
@@ -482,7 +482,7 @@ export function Sidebar({
                       setUrl("")
                       setUrlDialogOpen(true)
                     }}
-                    className="w-11 h-11 rounded-xl bg-[#3b82f6]/15 hover:bg-[#3b82f6]/25 border border-[#3b82f6]/40 text-[#60a5fa] flex items-center justify-center shadow-sm"
+                    className="w-11 h-11 rounded-xl bg-purple-600/15 hover:bg-purple-600/25 border border-purple-600/40 text-[#a855f7] flex items-center justify-center shadow-sm"
                     aria-label="Website URL"
                   >
                     <Link2 size={20} />
@@ -515,31 +515,31 @@ export function Sidebar({
                     </div>
                     <Progress
                       value={usage ? Math.round((usage.workspaces / usage.workspacesLimit) * 100) : 66}
-                      className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
+                      className="h-1.5 bg-gradient-to-r from-purple-600 to-violet-700 rounded-full"
                     />
                   </div>
                   <div>
                     <div className="flex justify-between text-xs mb-1.5">
                       <span className="text-[#A1A1AA]">Messages today</span>
-                      <span className="text-[#3b82f6] font-medium">
+                      <span className="text-[#a855f7] font-medium">
                         {usage?.messages ?? 10} / {usage?.messagesLimit ?? 25}
                       </span>
                     </div>
                     <Progress
                       value={usage ? Math.round((usage.messages / usage.messagesLimit) * 100) : 40}
-                      className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
+                      className="h-1.5 bg-gradient-to-r from-purple-600 to-violet-700 rounded-full"
                     />
                   </div>
                   <div>
                     <div className="flex justify-between text-xs mb-1.5">
                       <span className="text-[#A1A1AA]">Tokens / Cost</span>
-                      <span className="text-[#3b82f6] font-medium">
+                      <span className="text-[#f59e0b] font-medium">
                         {usage?.totalTokens ?? 0} / ${usage?.totalCostUsd ?? 0}
                       </span>
                     </div>
                     <Progress
                       value={Math.min(100, Math.round(((usage?.totalTokens ?? 0) / 100000) * 100))}
-                      className="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400 rounded-full"
+                      className="h-1.5 bg-gradient-to-r from-amber-400 to-yellow-400 rounded-full"
                     />
                   </div>
                 </div>
@@ -601,7 +601,7 @@ export function Sidebar({
               <Button
                 onClick={() => void handleCreateWorkspace()}
                 disabled={creatingWorkspace || !newWorkspaceName.trim()}
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white"
+                className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white"
               >
                 {creatingWorkspace ? "Creating..." : "Create workspace"}
               </Button>

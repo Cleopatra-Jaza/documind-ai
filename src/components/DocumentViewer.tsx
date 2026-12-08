@@ -320,23 +320,23 @@ export function DocumentViewer({
   return (
     <div className={cn("flex h-[100dvh] flex-col bg-[#111623] min-w-0", className)}>
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4 gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <FileText size={18} className="text-[#3b82f6] shrink-0" />
-          <div className="flex flex-col leading-none min-w-0">
-            <div className="text-sm font-semibold text-white truncate">{displayFile}</div>
-            <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
-              <span aria-hidden="true">â€¢</span>
-              <span>Page {page}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <FileText size={18} className="text-[#a855f7] shrink-0" />
+            <div className="flex flex-col leading-none min-w-0">
+              <div className="text-sm font-semibold text-white truncate">{displayFile}</div>
+              <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
+                <span aria-hidden="true">â€¢</span>
+                <span>Page {page}</span>
+              </div>
             </div>
           </div>
-        </div>
         <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={handleSummarize}
             disabled={!workspaceId || (!file && !documentId) || summaryLoading}
-            className="text-xs border-blue-500/30 bg-blue-500/10 text-blue-200 hover:bg-blue-500/20 hover:text-white px-2.5"
+            className="text-xs border-purple-600/30 bg-purple-600/10 text-purple-200 hover:bg-purple-600/20 hover:text-white px-2.5"
           >
             {summaryLoading ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Sparkles size={14} className="mr-1.5" />}
             Summarize
@@ -454,7 +454,7 @@ export function DocumentViewer({
               >
                 <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
                   <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 border border-blue-100 shadow-sm">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-50 text-purple-600 border border-purple-100 shadow-sm">
                       <FileText size={16} />
                     </div>
                     <div className="min-w-0">

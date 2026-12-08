@@ -458,10 +458,10 @@ export function DashboardClient() {
       )}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className={cn("aurora-orb absolute -top-24 -left-16 h-80 w-80 rounded-full blur-[120px]", theme === "dark" ? "bg-blue-600/20" : "bg-blue-400/20")} />
-        <div className={cn("aurora-orb-delay absolute top-1/3 right-[20%] h-96 w-96 rounded-full blur-[120px]", theme === "dark" ? "bg-indigo-600/15" : "bg-indigo-300/25")} />
-        <div className={cn("aurora-orb absolute bottom-[-80px] right-[-40px] h-80 w-80 rounded-full blur-[120px]", theme === "dark" ? "bg-cyan-500/15" : "bg-cyan-300/20")} />
-        <div className={cn("absolute inset-0", theme === "dark" ? "bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.12),transparent_55%)]" : "bg-[radial-gradient(ellipse_at_top,rgba(59,130,246,0.10),transparent_55%)]")} />
+        <div className={cn("aurora-orb absolute -top-24 -left-16 h-80 w-80 rounded-full blur-[120px]", theme === "dark" ? "bg-purple-600/20" : "bg-purple-400/20")} />
+        <div className={cn("aurora-orb-delay absolute top-1/3 right-[20%] h-96 w-96 rounded-full blur-[120px]", theme === "dark" ? "bg-violet-600/15" : "bg-violet-300/25")} />
+        <div className={cn("aurora-orb absolute bottom-[-80px] right-[-40px] h-80 w-80 rounded-full blur-[120px]", theme === "dark" ? "bg-amber-400/15" : "bg-amber-300/20")} />
+        <div className={cn("absolute inset-0", theme === "dark" ? "bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.12),transparent_55%)]" : "bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.10),transparent_55%)]")} />
       </div>
       <Toaster />
       <Sidebar
