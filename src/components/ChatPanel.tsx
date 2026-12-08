@@ -338,7 +338,7 @@ export function ChatPanel({
   }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
 
   return (
-    <div className="flex h-full flex-col bg-[#111623] min-w-0 font-sans relative">
+    <div className="flex h-full flex-col bg-[#1A0E33]/75 min-w-0 font-sans relative">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-600/70 to-transparent" />
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
         <div className="flex items-center gap-3">
@@ -450,7 +450,7 @@ export function ChatPanel({
                 </div>
               ) : (
                 <div className="max-w-[84%]">
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#161c2a]/90 backdrop-blur-sm text-slate-100 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#1A0E33]/90 backdrop-blur-sm text-slate-100 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
                     <div className="text-sm leading-relaxed text-[#E2E8F0]">
                       {renderLines(message.text)}
                     </div>

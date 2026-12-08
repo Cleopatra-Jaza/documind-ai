@@ -311,7 +311,7 @@ export function Sidebar({
   }
 
   return (
-    <aside className={cn("flex h-[100dvh] flex-col border-r border-white/10 bg-[#161922] text-[#E4E4E7] w-[270px] shrink-0", className)}>
+    <aside className={cn("flex h-[100dvh] flex-col border-r border-white/[0.08] bg-[#1A0E33]/75 text-[#E4E4E7] w-[270px] shrink-0", className)}>
       <div className="flex h-14 items-center justify-between px-5 shrink-0 border-b border-white/[0.06]">
         <div className="flex items-center gap-3">
           <motion.div

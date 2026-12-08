@@ -318,7 +318,7 @@ export function DocumentViewer({
   }
 
   return (
-    <div className={cn("flex h-[100dvh] flex-col bg-[#111623] min-w-0", className)}>
+    <div className={cn("flex h-[100dvh] flex-col bg-[#1A0E33]/75 min-w-0", className)}>
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4 gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <FileText size={18} className="text-[#a855f7] shrink-0" />
