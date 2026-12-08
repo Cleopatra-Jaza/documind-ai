@@ -174,7 +174,20 @@ LOG_LEVEL=info
 
 ### 3. Supabase schema
 
-Run the following SQL in your Supabase SQL editor to create tables, enable RLS, add full-text search columns/indexes, and register both RPCs (`match_document_chunks` for legacy and `hybrid_match_document_chunks` for hybrid RRF search):
+Run the following SQL files in your Supabase SQL editor (in order) to create tables, enable RLS, add full-text search columns/indexes, register RPCs, and apply team RBAC policies:
+
+```bash
+# 1. pgvector + FTS + hybrid_match_document_chunks RPC
+cat supabase/migrations/20261207_hybrid_search.sql | psql ...
+
+# 2. workspace_members + audit_logs tables
+cat supabase/migrations/20261207_rbac_audit.sql | psql ...
+
+# 3. Team RBAC RLS policies (owner/member access, role-based write rules)
+cat supabase/migrations/20261208_team_rls_policies.sql | psql ...
+```
+
+Or paste the contents of each file directly into the Supabase SQL Editor.
 
 ```sql
 -- Enable pgvector extension
@@ -281,25 +294,370 @@ alter table messages enable row level security;
 alter table workspace_members enable row level security;
 alter table audit_logs enable row level security;
 
+-- Profiles: owner only
 create policy "users own profiles" on profiles
   for all using (auth.uid() = id);
 
-create policy "users own workspaces" on workspaces
-  for all using (auth.uid() = user_id);
-
-create policy "users see workspace documents" on documents
-  for all using (
-    exists (select 1 from workspaces w where w.id = documents.workspace_id and w.user_id = auth.uid())
+-- Workspaces: owners view/manage; members view
+create policy "workspaces_select_owner_or_member" on workspaces
+  for select
+  to authenticated
+  using (
+    auth.uid() = user_id
+    or exists (
+      select 1 from workspace_members wm
+      where wm.workspace_id = workspaces.id
+        and wm.user_id = auth.uid()
+    )
   );
 
-create policy "users see workspace chunks" on document_chunks
-  for all using (
-    exists (select 1 from workspaces w where w.id = document_chunks.workspace_id and w.user_id = auth.uid())
+create policy "workspaces_insert_owner" on workspaces
+  for insert
+  to authenticated
+  with check (auth.uid() = user_id);
+
+create policy "workspaces_update_owner_or_admin" on workspaces
+  for update
+  to authenticated
+  using (
+    auth.uid() = user_id
+    or exists (
+      select 1 from workspace_members wm
+      where wm.workspace_id = workspaces.id
+        and wm.user_id = auth.uid()
+        and wm.role = 'admin'
+    )
   );
 
-create policy "users see workspace messages" on messages
-  for all using (
-    exists (select 1 from workspaces w where w.id = messages.workspace_id and w.user_id = auth.uid())
+create policy "workspaces_delete_owner" on workspaces
+  for delete
+  to authenticated
+  using (auth.uid() = user_id);
+
+-- Documents: owners/members view; owners/admins/editors write (viewer read-only)
+create policy "documents_select_owner_or_member" on documents
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = documents.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+          )
+        )
+    )
+  );
+
+create policy "documents_insert_owner_or_editor_admin" on documents
+  for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from workspaces w
+      where w.id = documents.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+create policy "documents_update_owner_or_editor_admin" on documents
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = documents.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+create policy "documents_delete_owner_or_editor_admin" on documents
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = documents.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+-- Document chunks: owners/members view; owners/admins/editors write (viewer read-only)
+create policy "document_chunks_select_owner_or_member" on document_chunks
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      join documents d on d.id = document_chunks.document_id
+      where d.workspace_id = w.id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+          )
+        )
+    )
+  );
+
+create policy "document_chunks_insert_owner_or_editor_admin" on document_chunks
+  for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from workspaces w
+      join documents d on d.id = document_chunks.document_id
+      where d.workspace_id = w.id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+create policy "document_chunks_update_owner_or_editor_admin" on document_chunks
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      join documents d on d.id = document_chunks.document_id
+      where d.workspace_id = w.id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+create policy "document_chunks_delete_owner_or_editor_admin" on document_chunks
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      join documents d on d.id = document_chunks.document_id
+      where d.workspace_id = w.id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+-- Messages: owners/members view and chat (insert); owners/admins/editors update/delete
+create policy "messages_select_owner_or_member" on messages
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = messages.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+          )
+        )
+    )
+  );
+
+create policy "messages_insert_owner_or_member" on messages
+  for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from workspaces w
+      where w.id = messages.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+          )
+        )
+    )
+  );
+
+create policy "messages_update_owner_or_editor_admin" on messages
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = messages.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+create policy "messages_delete_owner_or_editor_admin" on messages
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = messages.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role in ('admin', 'editor')
+          )
+        )
+    )
+  );
+
+-- Workspace members: members view list; only owners/admins manage members
+create policy "workspace_members_select_member" on workspace_members
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = workspace_members.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm2
+            where wm2.workspace_id = w.id
+              and wm2.user_id = auth.uid()
+          )
+        )
+    )
+  );
+
+create policy "workspace_members_insert_owner_or_admin" on workspace_members
+  for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from workspaces w
+      where w.id = workspace_members.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role = 'admin'
+          )
+        )
+    )
+  );
+
+create policy "workspace_members_update_owner_or_admin" on workspace_members
+  for update
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = workspace_members.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role = 'admin'
+          )
+        )
+    )
+  );
+
+create policy "workspace_members_delete_owner_or_admin" on workspace_members
+  for delete
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = workspace_members.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+              and wm.role = 'admin'
+          )
+        )
+    )
+  );
+
+-- Audit logs: workspace owners and members can read logs
+create policy "audit_logs_select_owner_or_member" on audit_logs
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from workspaces w
+      where w.id = audit_logs.workspace_id
+        and (
+          w.user_id = auth.uid()
+          or exists (
+            select 1 from workspace_members wm
+            where wm.workspace_id = w.id
+              and wm.user_id = auth.uid()
+          )
+        )
+    )
   );
 
 -- Vector search RPC (filtered strictly by workspace)
@@ -420,6 +778,14 @@ limit p_match_count;
 $$;
 ```
 
+### Realtime setup
+
+Enable Supabase Realtime on the `documents` table so the UI receives live status updates when Inngest finishes processing:
+
+```sql
+alter publication supabase_realtime add table documents;
+```
+
 ### 4. Run locally
 
 ```bash
@@ -504,11 +870,10 @@ src/
 ├── tests/
 │   └── demo-flow.spec.ts        # Playwright E2E recruiter demo workflow
 └── supabase/
-    ├── migrations/
-    │   └── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
     └── migrations/
-        └── 20261207_rbac_audit.sql      # workspace_members + audit_logs tables + RLS policies
-```
+        ├── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
+        ├── 20261207_rbac_audit.sql      # workspace_members + audit_logs tables
+        └── 20261208_team_rls_policies.sql   # Team RBAC RLS policies (owner/member access, role-based write rules)
 
 ## Verification
 
@@ -521,3 +886,42 @@ npx playwright test tests/demo-flow.spec.ts   # E2E recruiter workflow
 ```
 
 All checks pass cleanly on the current tree.
+
+## CI/CD & Docker
+
+### GitHub Actions CI
+
+The project uses GitHub Actions for continuous integration (`.github/workflows/ci.yml`):
+
+| Job | Triggers | Steps |
+|-----|----------|-------|
+| `lint-and-build` | push / PR to `main` | `npm ci` → `npm run lint` → `npx tsc --noEmit` → `npm run build` |
+| `e2e-and-evals` | push / PR to `main` (after lint-and-build) | Playwright Chromium → E2E tests → RAG evals |
+
+The `e2e-and-evals` job requires the following GitHub repository secrets to be configured under **Settings → Secrets and variables → Actions**:
+
+| Secret | Required for | Description |
+|--------|--------------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Playwright + Evals | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Playwright + Evals | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Playwright + Evals | Supabase service role key (server-only) |
+| `GEMINI_API_KEY` | Evals | Google Gemini API key for LLM-as-a-Judge scoring |
+
+### Docker
+
+A multi-stage `Dockerfile` is provided for production deployment using Next.js standalone output:
+
+```bash
+# Build the image
+docker build -t documind-ai .
+
+# Run the container
+docker run -p 3000:3000 \
+  -e NEXT_PUBLIC_SUPABASE_URL=... \
+  -e NEXT_PUBLIC_SUPABASE_ANON_KEY=... \
+  -e SUPABASE_SERVICE_ROLE_KEY=... \
+  -e GEMINI_API_KEY=... \
+  documind-ai
+```
+
+Required environment variables at runtime are the same as the GitHub secrets listed above, plus `LOG_LEVEL` (optional, defaults to `info`).

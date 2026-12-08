@@ -87,6 +87,7 @@ export function Sidebar({
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [docPatches, setDocPatches] = useState<Record<string, Partial<Document>>>({})
 
   // Team & Audit modal state
   const [teamAuditOpen, setTeamAuditOpen] = useState(false)
@@ -96,17 +97,24 @@ export function Sidebar({
   const [auditLogs, setAuditLogs] = useState<Array<{ id: string; action: string; target_type: string | null; target_id: string | null; metadata: Record<string, unknown>; created_at: string; user_id: string | null }>>([])
   const [teamLoading, setTeamLoading] = useState(false)
 
+  const documentsWithPatches = useMemo(() => {
+    return allDocuments.map((d) => ({
+      ...d,
+      ...docPatches[d.id],
+    }))
+  }, [allDocuments, docPatches])
+
   const visibleDocuments = useMemo(() => {
     const seen = new Set<string>()
     const deduped: Document[] = []
-    for (const doc of allDocuments) {
+    for (const doc of documentsWithPatches) {
       const key = doc.file_name.trim().toLowerCase()
       if (seen.has(key)) continue
       seen.add(key)
       deduped.push(doc)
     }
     return deduped
-  }, [allDocuments])
+  }, [documentsWithPatches])
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark")
@@ -195,6 +203,52 @@ export function Sidebar({
       // ignore fetch errors for team data
     } finally {
       setTeamLoading(false)
+    }
+  }, [activeWorkspaceId])
+
+  // Supabase Realtime subscription for document status changes.
+  useEffect(() => {
+    if (!activeWorkspaceId) return
+
+    const supabase = createClient()
+    const channel = supabase
+      .channel(`documents:${activeWorkspaceId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "documents",
+          filter: `workspace_id=eq.${activeWorkspaceId}`,
+        },
+        (payload) => {
+          const doc = payload.new as Document
+          setDocPatches((prev) => ({
+            ...prev,
+            [doc.id]: { status: doc.status, page_count: doc.page_count },
+          }))
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "documents",
+          filter: `workspace_id=eq.${activeWorkspaceId}`,
+        },
+        (payload) => {
+          const doc = payload.new as Document
+          setDocPatches((prev) => ({
+            ...prev,
+            [doc.id]: { status: doc.status, page_count: doc.page_count },
+          }))
+        },
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
   }, [activeWorkspaceId])
 
