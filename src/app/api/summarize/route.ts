@@ -8,6 +8,14 @@ interface ChunkSummaryRow {
   content: string
 }
 
+// Gemini 2.5 Flash pricing (per 1M tokens): input $0.075, output $0.30
+const GEMINI_INPUT_COST_PER_TOKEN = 0.075 / 1_000_000
+const GEMINI_OUTPUT_COST_PER_TOKEN = 0.30 / 1_000_000
+
+function estimateTokenCost(promptTokens: number, completionTokens: number): number {
+  return promptTokens * GEMINI_INPUT_COST_PER_TOKEN + completionTokens * GEMINI_OUTPUT_COST_PER_TOKEN
+}
+
 export async function POST(req: Request) {
   try {
     const supabase = await createClient()
@@ -96,9 +104,28 @@ DOCUMENT:
 ${context}`
 
     const result = await generateText({
-      model: googleGenAI("gemini-3.5-flash-lite"),
+      model: googleGenAI("gemini-2.5-flash"),
       prompt,
     })
+
+    const promptTokens = result.usage.inputTokens ?? 0
+    const completionTokens = result.usage.outputTokens ?? 0
+    const totalTokens = result.usage.totalTokens ?? promptTokens + completionTokens
+    const estimatedCost = estimateTokenCost(promptTokens, completionTokens)
+
+    try {
+      await admin.from("workspace_usage_logs").insert({
+        workspace_id: workspaceId,
+        user_id: user.id,
+        model: "gemini-2.5-flash",
+        prompt_tokens: promptTokens,
+        completion_tokens: completionTokens,
+        total_tokens: totalTokens,
+        estimated_cost_usd: estimatedCost,
+      })
+    } catch {
+      // usage logging must not break the response
+    }
 
     const raw = (result.text ?? "").trim()
     let parsed: { summary?: string; keyPoints?: string[] } | null = null

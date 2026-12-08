@@ -35,6 +35,15 @@ export async function GET() {
 
   const workspaceIds = userWorkspaces?.map((w) => w.id) ?? []
 
+  // Aggregate token usage across user workspaces
+  const { data: usageLogs } = await admin
+    .from("workspace_usage_logs")
+    .select("prompt_tokens, completion_tokens, total_tokens, estimated_cost_usd")
+    .in("workspace_id", workspaceIds)
+
+  const totalTokens = usageLogs?.reduce((sum, log) => sum + (log.total_tokens ?? 0), 0) ?? 0
+  const totalCostUsd = usageLogs?.reduce((sum, log) => sum + (log.estimated_cost_usd ?? 0), 0) ?? 0
+
   const { count: wsCount } = await admin
     .from("workspaces")
     .select("*", { count: "exact", head: true })
@@ -57,6 +66,8 @@ export async function GET() {
     messagesLimit: MAX_MESSAGES_PER_DAY,
     workspacesRemaining: Math.max(0, MAX_WORKSPACES - workspaces),
     messagesRemaining: Math.max(0, MAX_MESSAGES_PER_DAY - messages),
+    totalTokens,
+    totalCostUsd,
   })
 }
 

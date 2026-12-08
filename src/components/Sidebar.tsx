@@ -55,6 +55,8 @@ interface SidebarProps {
     workspacesLimit: number
     messages: number
     messagesLimit: number
+    totalTokens: number
+    totalCostUsd: number
   }
   onImport?: (payload: { type: "file"; file: File } | { type: "url"; url: string }) => Promise<void>
   onCreateWorkspace?: (name: string) => Promise<void>
@@ -526,6 +528,18 @@ export function Sidebar({
                     <Progress
                       value={usage ? Math.round((usage.messages / usage.messagesLimit) * 100) : 40}
                       className="h-1.5 bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-[#A1A1AA]">Tokens / Cost</span>
+                      <span className="text-[#3b82f6] font-medium">
+                        {usage?.totalTokens ?? 0} / ${usage?.totalCostUsd ?? 0}
+                      </span>
+                    </div>
+                    <Progress
+                      value={Math.min(100, Math.round(((usage?.totalTokens ?? 0) / 100000) * 100))}
+                      className="h-1.5 bg-gradient-to-r from-amber-500 to-orange-400 rounded-full"
                     />
                   </div>
                 </div>

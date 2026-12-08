@@ -14,7 +14,7 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 
 | Feature | Description |
 |---|---|
-| **Real-Time Streaming RAG Chat** | `gemini-3.5-flash-lite` streams answers token-by-token via Vercel AI SDK `streamText` over an SSE pipeline. Results include page-level citations and AI-generated suggested follow-up questions. |
+| **Real-Time Streaming RAG Chat** | `gemini-2.5-flash` streams answers token-by-token via Vercel AI SDK `streamText` over an SSE pipeline. Results include page-level citations and AI-generated suggested follow-up questions. |
 | **Hybrid Search with Reciprocal Rank Fusion** | Combines pgvector cosine similarity (768-dim `gemini-embedding-001`) with PostgreSQL `tsvector` full-text keyword search using the `hybrid_match_document_chunks` RPC and RRF ranking (`p_rrf_k`, `p_semantic_weight`, `p_full_text_weight`). Filtered strictly by `workspace_id`. |
 | **Cross-Encoder Reranking** | Fetches top-15 hybrid RRF candidates and re-scores them with Cohere `rerank-v3.5` (`src/lib/rerank.ts`) to pass only the top-5 highest-precision chunks to Gemini, with automatic RRF fallback when `COHERE_API_KEY` is unavailable. |
 | **Structure-Aware Chunking** | Recursive hierarchical splitter (`src/lib/inngest-functions.ts`) respects Markdown headings (`##`, `###`), paragraphs, and keeps Markdown tables (`| ... |`) intact across 800-char / 150-overlap windows. |
@@ -25,7 +25,7 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 | **Multi-format Knowledge Ingestion** | Upload PDF, DOCX, TXT, MD, CSV, JSON files or paste website URLs. Gemini extracts text page-by-page and chunks it (800 chars / 150 overlap) for vector search. |
 | **Multi-tenant Workspaces** | Row-level security (RLS) per user; each user sees only their own documents. Max 3 workspaces per user. |
 | **Usage Quotas** | Enforced backend quotas: max 3 workspaces per user, max 25 messages/day, with real-time progress bars in the sidebar. |
-| **Grounded RAG Chat** | `gemini-3.5-flash-lite` answers **only** from retrieved context. Clickable page-level citations (`Source: Policy.pdf (Page 4)`) jump to and highlight the matching snippet in the right-panel Document Viewer. |
+| **Grounded RAG Chat** | `gemini-2.5-flash` answers **only** from retrieved context. Clickable page-level citations (`Source: Policy.pdf (Page 4)`) jump to and highlight the matching snippet in the right-panel Document Viewer. |
 | **1-Click AI Document Summary** | `POST /api/summarize` generates an Executive Summary + Key Takeaways for the active document (Gemini) and displays them in a frosted-glass modal over the viewer. |
 | **Voice-to-Text Input & Markdown Export** | Browser SpeechRecognition mic input fills the chat composer, and a 1-click Export downloads the current workspace chat + `Source: file (Page X)` citations as a clean `.md` report. |
 | **In-Document Search & Document Management** | Live keyword filtering/highlighting inside the 3D-tilted white paper viewer, document switcher dropdown, and document deletion (`DELETE /api/documents`) with chunk cleanup. |
@@ -36,6 +36,7 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 | **Complex PDF & OCR Parsing (LlamaParse)** | Integrates LlamaParse (`src/lib/llamaparse.ts`) for scanned PDFs and complex Markdown tables via `result_type="markdown"` with job polling. Falls back gracefully to Gemini inlineData extraction when `LLAMA_CLOUD_API_KEY` is unavailable. |
 | **Team Collaboration, RBAC & Audit Logs** | Role-based access control (admin, editor, viewer) via `workspace_members`. Member invitation/management at `/api/workspaces/[id]/members`. Audit logs (`audit_logs`, `src/lib/audit.ts`) track `document.upload`, `document.delete`, and `member.invite` actions. |
 | **Granular Passage Citation Highlighting** | Clicking a citation badge locates and highlights the exact matching passage inside DocumentViewer using fuzzy/normalized substring matching, then smoothly scrolls directly to that passage with an amber glass highlight and dismissible mini-pill. |
+| **Token & Cost Observability** | Tracks prompt/completion/total tokens and estimated USD cost per workspace via `workspace_usage_logs` (`src/lib/audit.ts`). Token usage is captured from Vercel AI SDK `streamText`/`generateText` `onFinish` callbacks and exposed via `GET /api/usage`, with a badge in the Sidebar. |
 
 ## System Architecture
 
@@ -85,7 +86,7 @@ graph TD
         QEmb[Query embedding<br/>gemini-embedding-001]
         CacheLookup[Semantic cache lookup<br/>by query embedding]
         Match[hybrid_match_document_chunks RPC<br/>RRF-ranked top-5 chunks]
-        Stream[streamText SSE pipeline<br/>gemini-3.5-flash-lite<br/>answer + citations + meta]
+        Stream[streamText SSE pipeline<br/>gemini-2.5-flash<br/>answer + citations + meta]
         CacheWrite[Store answer + citations<br/>in Upstash Vector]
     end
 

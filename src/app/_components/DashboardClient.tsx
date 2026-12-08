@@ -74,6 +74,8 @@ export function DashboardClient() {
     workspacesLimit: number
     messages: number
     messagesLimit: number
+    totalTokens: number
+    totalCostUsd: number
   } | undefined>(undefined)
 
   const supabase = createClient()

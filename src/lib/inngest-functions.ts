@@ -159,7 +159,7 @@ function chunkText(text: string, pageNumber: number): Chunk[] {
 
 async function extractPdfText(buffer: Buffer): Promise<{ pageNumber: number; text: string }[]> {
   const result = await generateText({
-    model: googleGenAI("gemini-3.5-flash-lite"),
+    model: googleGenAI("gemini-2.5-flash"),
     messages: [
       {
         role: "user",

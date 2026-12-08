@@ -117,14 +117,14 @@ async function runEval() {
       .join("\n\n---\n\n");
 
     const { text: answer } = await generateText({
-      model: google("gemini-3.5-flash-lite"),
+      model: google("gemini-2.5-flash"),
       system:
         'Answer ONLY using the provided context with citations like (Source: file.pdf, Page X). If not in context, respond verbatim: "I couldn\'t find the answer to that in your uploaded documents."',
       prompt: `Context:\n${contextText}\n\nQuestion: ${tc.question}`,
     });
 
     const { text: judgeRaw } = await generateText({
-      model: google("gemini-3.5-flash-lite"),
+      model: google("gemini-2.5-flash"),
       prompt: `Score this RAG output from 0.0 to 1.0 as strict JSON only (no markdown): {"contextRecall": number, "faithfulness": number, "answerRelevance": number}
 Question: ${tc.question}
 Expected Answerable: ${tc.expectAnswerable}

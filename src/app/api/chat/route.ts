@@ -23,6 +23,17 @@ STRICT RULES:
 const META_MARKER = "__DOCUMIND_META__"
 const ms = (start: number) => Math.round(performance.now() - start)
 
+// Gemini 2.5 Flash pricing (per 1M tokens): input $0.075, output $0.30
+const GEMINI_INPUT_COST_PER_TOKEN = 0.075 / 1_000_000
+const GEMINI_OUTPUT_COST_PER_TOKEN = 0.30 / 1_000_000
+
+function estimateTokenCost(promptTokens: number, completionTokens: number, model: string): number {
+  const isFlash = model.includes("flash")
+  const inputRate = isFlash ? GEMINI_INPUT_COST_PER_TOKEN : GEMINI_INPUT_COST_PER_TOKEN
+  const outputRate = isFlash ? GEMINI_OUTPUT_COST_PER_TOKEN : GEMINI_OUTPUT_COST_PER_TOKEN
+  return promptTokens * inputRate + completionTokens * outputRate
+}
+
 interface ChunkRow {
   document_id: string
   file_name: string
@@ -364,7 +375,7 @@ export async function POST(req: Request) {
     const suggestionsStart = performance.now()
     try {
       const genResult = await generateText({
-        model: googleGenAI("gemini-3.5-flash-lite"),
+        model: googleGenAI("gemini-2.5-flash"),
         system: `You are a helpful assistant that generates exactly 3 short, relevant follow-up questions based on the provided document context. Return ONLY a JSON array of 3 short question strings, no markdown, no extra text.`,
         messages: [
           { role: "user", content: `Based on this document context, generate 3 short follow-up questions:\n\n${contextText.slice(0, 2000)}` },
@@ -403,6 +414,26 @@ ${contextText || "No relevant context found in your uploaded documents."}`
         model: googleGenAI(modelName),
         system: systemWithContext,
         messages: validMessages,
+        onFinish: async ({ usage }) => {
+          const promptTokens = usage.inputTokens ?? 0
+          const completionTokens = usage.outputTokens ?? 0
+          const totalTokens = usage.totalTokens ?? promptTokens + completionTokens
+          const estimatedCost = estimateTokenCost(promptTokens, completionTokens, modelName)
+
+          try {
+            await admin.from("workspace_usage_logs").insert({
+              workspace_id: workspaceId,
+              user_id: userId,
+              model: modelName,
+              prompt_tokens: promptTokens,
+              completion_tokens: completionTokens,
+              total_tokens: totalTokens,
+              estimated_cost_usd: estimatedCost,
+            })
+          } catch {
+            // usage logging must not break streaming
+          }
+        },
       })
 
       return new ReadableStream<Uint8Array>({
@@ -468,9 +499,9 @@ ${contextText || "No relevant context found in your uploaded documents."}`
 
     let stream: ReadableStream<Uint8Array>
     try {
-      stream = await runStream("gemini-3.5-flash-lite")
+      stream = await runStream("gemini-2.5-flash")
     } catch (err: unknown) {
-      reqLog.warn({ err: err instanceof Error ? err.message : String(err), retrievalMs, totalMs: ms(totalStart) }, "gemini-3.5-flash-lite stream setup failed; trying fallback")
+      reqLog.warn({ err: err instanceof Error ? err.message : String(err), retrievalMs, totalMs: ms(totalStart) }, "gemini-2.5-flash stream setup failed; trying fallback")
       try {
         stream = await runStream("gemini-2.5-flash")
       } catch (err2: unknown) {
