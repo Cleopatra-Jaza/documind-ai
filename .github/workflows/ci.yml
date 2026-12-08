@@ -30,6 +30,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Run TypeScript typegen
+        run: npx next typegen
+
       - name: Run TypeScript typecheck
         run: npx tsc --noEmit
 

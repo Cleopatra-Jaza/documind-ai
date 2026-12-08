@@ -864,7 +864,7 @@ src/
 │       ├── client.ts            # Browser Supabase client
 │       ├── server.ts            # SSR Supabase client
 │       └── admin.ts             # Service-role Supabase client
-├── middleware.ts                # Auth route protection
+├── proxy.ts                # Auth route protection (Next.js proxy middleware)
 ├── scripts/
 │   └── eval-rag.ts              # LLM-as-a-Judge RAG evaluation (Context Recall / Faithfulness / Answer Relevance)
 ├── tests/

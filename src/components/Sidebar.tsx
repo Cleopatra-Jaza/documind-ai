@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { createPortal } from "react-dom"
 import { LayoutDashboard, Link2, Moon, Plus, Sun, FileText, Trash2, Users } from "lucide-react"
 import { motion } from "framer-motion"
@@ -87,6 +88,7 @@ export function Sidebar({
   const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const router = useRouter()
   const [docPatches, setDocPatches] = useState<Record<string, Partial<Document>>>({})
 
   // Team & Audit modal state
@@ -303,7 +305,7 @@ export function Sidebar({
       setImportError(error.message)
       return
     }
-    window.location.href = "/login"
+    router.push("/login")
   }
 
   return (
