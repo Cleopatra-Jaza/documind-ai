@@ -20,7 +20,7 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 | **Structure-Aware Chunking** | Recursive hierarchical splitter (`src/lib/inngest-functions.ts`) respects Markdown headings (`##`, `###`), paragraphs, and keeps Markdown tables (`| ... |`) intact across 800-char / 150-overlap windows. |
 | **Distributed Edge Rate Limiting** | Sliding-window rate limiter (`src/lib/ratelimit.ts`) powered by Upstash Redis protects `/api/chat` and `/api/ingest` against abuse with HTTP `429` + `Retry-After` headers. |
 | **Automated LLM-as-a-Judge RAG Evals** | `npm run eval:rag` (`scripts/eval-rag.ts`) benchmarks Context Recall, Faithfulness (`100%`), and Answer Relevance (`100%`) against live workspace documents and fails CI if faithfulness drops below `85%`. |
-| **Asynchronous Background Ingestion** | PDF/DOCX text extraction, chunking, and Gemini embedding generation run in an Inngest background function (`process-document`, event `document/process`). The ingestion API creates the document record with `status: 'processing'`, triggers the Inngest event, and returns immediately — no serverless timeout on large PDFs. UI polls until status flips to `ready`/`error`. |
+| **Asynchronous Background Ingestion** | PDF/DOCX text extraction, chunking, and Gemini embedding generation run in an Inngest background function (`process-document`, event `document/process`). The ingestion API creates the document record with `status: 'processing'`, triggers the Inngest event, and returns immediately — no serverless timeout on large PDFs. UI subscribes to `documents` via Supabase Realtime (`postgres_changes`) for instant status updates without polling. |
 | **Structured Observability & Health Monitoring** | Pino structured logger (`src/lib/logger.ts`) emits JSON in production and pretty-printed output in development, auto-redacting `GEMINI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `authorization`, `password`, `token`, `apiKey`. RAG and ingestion pipelines are wrapped with latency timers (`embeddingMs`, `rpcMs`, `retrievalMs`, `generationMs`, `totalMs`) and structured error logging. `GET /api/health` verifies Supabase DB connectivity and returns status, uptime, and response latency. |
 | **Multi-format Knowledge Ingestion** | Upload PDF, DOCX, TXT, MD, CSV, JSON files or paste website URLs. Gemini extracts text page-by-page and chunks it (800 chars / 150 overlap) for vector search. |
 | **Multi-tenant Workspaces** | Row-level security (RLS) per user; each user sees only their own documents. Max 3 workspaces per user. |
@@ -895,7 +895,7 @@ The project uses GitHub Actions for continuous integration (`.github/workflows/c
 
 | Job | Triggers | Steps |
 |-----|----------|-------|
-| `lint-and-build` | push / PR to `main` | `npm ci` → `npm run lint` → `npx tsc --noEmit` → `npm run build` |
+| `lint-and-build` | push / PR to `main` | `npm ci` → `npm run lint` → `npx next typegen` → `npx tsc --noEmit` → `npm run build` |
 | `e2e-and-evals` | push / PR to `main` (after lint-and-build) | Playwright Chromium → E2E tests → RAG evals |
 
 The `e2e-and-evals` job requires the following GitHub repository secrets to be configured under **Settings → Secrets and variables → Actions**:
