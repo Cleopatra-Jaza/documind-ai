@@ -78,8 +78,6 @@ export function DashboardClient() {
     totalCostUsd: number
   } | undefined>(undefined)
 
-  const supabase = createClient()
-
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<"dark" | "light">).detail
@@ -116,6 +114,7 @@ export function DashboardClient() {
     let mounted = true
     ;(async () => {
       try {
+        const supabase = createClient()
         const { data: workspaces, error } = await supabase
           .from("workspaces")
           .select("id, name")
@@ -142,6 +141,8 @@ export function DashboardClient() {
         }
       } catch {
         // ignore - will be handled by auth redirect
+      } finally {
+        // cleanup on mount/unmount
       }
     })()
     return () => {
