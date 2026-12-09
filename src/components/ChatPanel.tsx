@@ -419,7 +419,7 @@ export function ChatPanel({
             variant="ghost"
             size="sm"
             onClick={onToggleProcessing}
-            className="text-xs border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20 hover:bg-white/[0.04] px-2.5"
+            className="border border-purple-400/50 bg-purple-950/60 hover:bg-purple-900 text-purple-100 text-xs font-medium px-3 py-1.5 rounded-lg transition"
           >
             {processing.shown ? "Hide status" : "Show status"}
           </Button>

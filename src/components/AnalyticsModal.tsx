@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 
 type Usage = { totalTokens?: number; totalCostUsd?: number; workspaces?: number; messages?: number; messagesLimit?: number }
@@ -10,13 +11,13 @@ export function AnalyticsModal({ open, onClose, workspaceId }: { open: boolean; 
     if (!open) return
     fetch(`/api/usage?workspaceId=${encodeURIComponent(workspaceId)}`).then(r => r.json()).then(setUsage).catch(() => {})
   }, [open, workspaceId])
-  if (!open) return null
+  if (!open || typeof document === "undefined") return null
   const tokens = usage?.totalTokens ?? 0
   const cost = usage?.totalCostUsd ?? 0
-  return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-      <button className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-label="Close analytics" />
-      <div className="relative w-full max-w-2xl rounded-2xl border border-purple-500/20 bg-[#1A0E33]/95 p-6 shadow-2xl text-white">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+      <button className="absolute inset-0" onClick={onClose} aria-label="Close analytics" />
+      <div className="relative w-full max-w-2xl rounded-2xl bg-[#160B2E] border border-purple-500/40 p-6 shadow-2xl text-white">
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-lg font-semibold">Analytics &amp; Evals</h2>
@@ -48,6 +49,7 @@ export function AnalyticsModal({ open, onClose, workspaceId }: { open: boolean; 
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
