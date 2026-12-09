@@ -342,11 +342,11 @@ export function ChatPanel({
               animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.9, 0.5] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
             />
-            <div className="relative z-10 w-14 h-14 rounded-2xl ring-2 ring-amber-400 shadow-lg shadow-purple-500/30 overflow-hidden bg-gradient-to-br from-[#2a1650] to-[#120826]">
+            <div className="relative w-14 h-14 rounded-2xl overflow-hidden ring-2 ring-amber-400 shadow-lg shadow-purple-500/30 shrink-0 bg-purple-950">
               <img
                 src="/lady-robo-avatar.png"
-                alt="DocuMind AI Assistant"
-                className="w-full h-full object-cover object-top rounded-2xl"
+                alt=""
+                className="w-full h-full object-cover object-top"
               />
             </div>
             <div className="absolute -right-1 -bottom-1 h-3 w-3 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />

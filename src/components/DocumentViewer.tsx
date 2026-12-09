@@ -336,7 +336,7 @@ export function DocumentViewer({
             size="sm"
             onClick={handleSummarize}
             disabled={!workspaceId || (!file && !documentId) || summaryLoading}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3.5 py-1.5 rounded-lg shadow-sm disabled:bg-amber-400/40 disabled:text-amber-100 transition"
+            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-lg shadow-sm disabled:bg-amber-400/40 disabled:text-amber-100 transition flex items-center gap-1.5"
           >
             {summaryLoading ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Sparkles size={14} className="mr-1.5" />}
             Summarize

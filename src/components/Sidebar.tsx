@@ -351,7 +351,7 @@ export function Sidebar({
         <div className="mt-4">
           <Button
             variant="outline"
-            className="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold shadow-md shadow-amber-400/20 disabled:bg-amber-400/40 disabled:text-amber-100 disabled:border disabled:border-amber-400/60 transition"
+            className="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-amber-400/20 disabled:bg-amber-400/40 disabled:text-amber-100 disabled:border disabled:border-amber-400/60 transition cursor-pointer"
             onClick={() => {
               setNewWorkspaceName("")
               setImportError("")
