@@ -84,6 +84,7 @@ interface ChatPanelProps {
   onDismissBanner: () => void
   compareDocIds?: string[]
   activeSessionId?: string | null
+  theme?: "dark" | "light"
 }
 
 export function ChatPanel({
@@ -100,6 +101,7 @@ export function ChatPanel({
   onDismissBanner,
   compareDocIds = [],
   activeSessionId = null,
+  theme = "dark",
 }: ChatPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollToBottom = useCallback(() => {
@@ -387,7 +389,7 @@ export function ChatPanel({
             <div className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{workspace.name}</div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="h-2 w-2 rounded-full bg-[#22c55e] animate-pulse" />
-              <span className="text-[#94A3B8]">DocuMind Assistant • Online</span>
+              <span className="text-slate-500 dark:text-[#94A3B8]">DocuMind Assistant • Online</span>
             </div>
           </div>
         </div>
@@ -401,7 +403,7 @@ export function ChatPanel({
             variant="ghost"
             size="sm"
             onClick={handleExport}
-            className="text-xs border border-white/10 text-[#94A3B8] hover:text-white hover:border-white/20 hover:bg-white/[0.04] px-2.5"
+            className="text-xs border border-purple-200 text-slate-700 hover:text-slate-950 hover:border-purple-300 hover:bg-purple-50 dark:border-white/10 dark:text-[#94A3B8] dark:hover:text-white dark:hover:border-white/20 dark:hover:bg-white/[0.04] px-2.5"
           >
             <Download size={14} className="mr-1.5" />
             Export
@@ -451,7 +453,7 @@ export function ChatPanel({
 
       {!bannerDismissed && (
         <div className="mx-4 mt-4 shrink-0">
-          <Card className="rounded-2xl bg-gradient-to-r from-[#242024] via-[#1c2130] to-[#161c2b] border border-amber-400/20 p-4 flex items-center gap-3.5 shadow-lg shadow-black/10">
+            <Card className={`rounded-2xl border p-4 flex items-center gap-3.5 shadow-lg shadow-black/10 ${theme === "dark" ? "bg-gradient-to-r from-[#242024] via-[#1c2130] to-[#161c2b] border-amber-400/20" : "bg-purple-100/90 border-purple-200"}`}>
             <CardContent className="px-4 py-3">
               <div className="flex gap-3 items-start">
                 <div className="relative shrink-0">
@@ -461,10 +463,10 @@ export function ChatPanel({
                   </div>
                 </div>
                 <div className="flex flex-col leading-none pt-1">
-                  <div className="text-sm font-semibold text-white">Hi! I&apos;m DocuMind Assistant.</div>
-                  <div className="text-sm text-[#A1A1AA] mt-1">Ask me anything about your HR Policies.</div>
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">Hi! I&apos;m DocuMind Assistant.</div>
+                  <div className="text-sm text-slate-600 dark:text-[#A1A1AA] mt-1">Ask me anything about your HR Policies.</div>
                 </div>
-                <Button variant="ghost" size="icon-sm" onClick={onDismissBanner} className="ml-auto size-6 p-0 text-[#A1A1AA] hover:text-white">
+                <Button variant="ghost" size="icon-sm" onClick={onDismissBanner} className="ml-auto size-6 p-0 text-slate-500 hover:text-slate-900 dark:text-[#A1A1AA] dark:hover:text-white">
                   <X size={16} />
                 </Button>
               </div>
@@ -492,8 +494,8 @@ export function ChatPanel({
                 </div>
               ) : (
                 <div className="max-w-[84%]">
-                  <div className="rounded-2xl border border-purple-200 dark:border-purple-500/30 bg-purple-50 dark:bg-[#1E1136]/90 backdrop-blur-sm text-slate-900 dark:text-purple-50 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-                    <div className="text-sm leading-relaxed text-[#E2E8F0]">
+                  <div className={`rounded-2xl border backdrop-blur-sm p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)] ${theme === "dark" ? "bg-slate-800/90 border-purple-500/30 text-slate-100" : "bg-purple-50 border-purple-200 text-slate-900"}`}>
+                    <div className={`text-sm leading-relaxed ${theme === "dark" ? "text-slate-100" : "text-slate-900"}`}>
                       {renderLines(message.text)}
                     </div>
                     <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.06]">
@@ -627,7 +629,7 @@ export function ChatPanel({
             disabled={streaming}
             className={cn(
               "relative z-20 cursor-pointer p-1 transition-colors",
-              listening ? "bg-red-500 text-white animate-pulse ring-4 ring-red-500/30 rounded-full" : "text-slate-600 dark:text-[#94A3B8] hover:text-white",
+              listening ? "bg-red-500 text-white animate-pulse ring-4 ring-red-500/30 rounded-full" : "text-slate-600 dark:text-[#94A3B8] hover:text-purple-600 dark:hover:text-white",
               streaming && "opacity-50"
             )}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
@@ -703,7 +705,7 @@ const CopyButton = ({ text }: { text: string }) => {
   return (
     <button
       onClick={handleCopy}
-      className="text-xs border-white/20 text-[#94A3B8] hover:text-white hover:border-white/30 transition-colors px-2 py-1 rounded-md"
+      className="text-xs text-slate-500 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white transition-colors px-2 py-1 rounded-md"
       title="Copy to clipboard"
     >
       {copied ? (

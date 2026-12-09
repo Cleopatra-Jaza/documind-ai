@@ -568,6 +568,7 @@ export function DashboardClient() {
           onDismissBanner={() => setBannerDismissed(true)}
           compareDocIds={compareDocIds}
           activeSessionId={activeSessionId}
+          theme={theme}
         />
       </div>
       <DocumentViewer
