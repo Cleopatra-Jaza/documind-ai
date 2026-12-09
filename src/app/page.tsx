@@ -3,90 +3,92 @@
 import { useRouter } from "next/navigation"
 import { Sparkles, FileText, Shield, Clock, Globe, BarChart3, ArrowRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { motion } from "framer-motion"
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion"
+import { useRef, useState } from "react"
 
 export default function HomePage() {
   const router = useRouter()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const mx = useMotionValue(0)
+  const my = useMotionValue(0)
+  const sx = useSpring(mx, { stiffness: 60, damping: 20 })
+  const sy = useSpring(my, { stiffness: 60, damping: 20 })
+  const [imgError, setImgError] = useState(false)
+
+  const handleMove = (e: React.MouseEvent) => {
+    const rect = containerRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const px = (e.clientX - rect.left) / rect.width - 0.5
+    const py = (e.clientY - rect.top) / rect.height - 0.5
+    mx.set(px * 40)
+    my.set(py * 40)
+  }
+
+  const orbX = useTransform(sx, (v) => v * 0.6)
+  const orbY = useTransform(sy, (v) => v * 0.6)
+  const tiltX = useTransform(sy, (v) => -v * 0.4)
+  const tiltY = useTransform(sx, (v) => v * 0.4)
 
   const features = [
-    {
-      icon: <Sparkles size={20} color="#fbbf24" />,
-      title: "Hybrid Search + Reranking",
-      desc: "pgvector cosine + tsvector RRF with Cohere rerank-v3.5 for precise, relevant answers.",
-    },
-    {
-      icon: <FileText size={20} color="#fbbf24" />,
-      title: "Page-Level Citations",
-      desc: "Clickable citation badges jump directly to the highlighted passage in the document viewer.",
-    },
-    {
-      icon: <Clock size={20} color="#fbbf24" />,
-      title: "Async Background Ingestion",
-      desc: "Large PDFs process via Inngest background jobs—no serverless timeouts.",
-    },
-    {
-      icon: <Shield size={20} color="#fbbf24" />,
-      title: "Multi-Tenant RBAC",
-      desc: "Role-based access (admin/editor/viewer) with full audit logging for every action.",
-    },
-    {
-      icon: <Globe size={20} color="#fbbf24" />,
-      title: "OCR & Complex Tables",
-      desc: "LlamaParse extracts scanned PDFs and tables with automatic Gemini fallback.",
-    },
-    {
-      icon: <BarChart3 size={20} color="#fbbf24" />,
-      title: "Token & Cost Tracking",
-      desc: "Per-workspace token usage and estimated cost observability via /api/usage.",
-    },
+    { icon: <Sparkles size={20} color="#fbbf24" />, title: "Hybrid Search + Reranking", desc: "pgvector cosine + tsvector RRF with Cohere rerank-v3.5 for precise, relevant answers." },
+    { icon: <FileText size={20} color="#fbbf24" />, title: "Page-Level Citations", desc: "Clickable citation badges jump directly to the highlighted passage in the document viewer." },
+    { icon: <Clock size={20} color="#fbbf24" />, title: "Async Background Ingestion", desc: "Large PDFs process via Inngest background jobs—no serverless timeouts." },
+    { icon: <Shield size={20} color="#fbbf24" />, title: "Multi-Tenant RBAC", desc: "Role-based access (admin/editor/viewer) with full audit logging for every action." },
+    { icon: <Globe size={20} color="#fbbf24" />, title: "OCR & Complex Tables", desc: "LlamaParse extracts scanned PDFs and tables with automatic Gemini fallback." },
+    { icon: <BarChart3 size={20} color="#fbbf24" />, title: "Token & Cost Tracking", desc: "Per-workspace token usage and estimated cost observability via /api/usage." },
   ]
 
   return (
-    <div className="flex h-[100dvh] flex-col bg-[#0B0716] text-slate-100">
-      <header className="h-14 flex items-center justify-between px-6 shrink-0 border-b border-purple-200/20">
+    <div ref={containerRef} onMouseMove={handleMove} className="flex h-[100dvh] flex-col bg-[#0E0620] text-slate-100" style={{ perspective: "1200px" }}>
+      <header className="h-14 flex items-center justify-between px-6 shrink-0 border-b border-purple-200/20 relative z-10">
         <div className="flex items-center gap-3">
-          <motion.div
-            animate={{ y: [-2, 2, -2], rotate: [0, 2, 0, -2, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-            className="relative"
-          >
+          <motion.div animate={{ y: [-2, 2, -2], rotate: [0, 2, 0, -2, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className="relative">
             <div className="absolute -inset-1 rounded-xl bg-gradient-to-br from-purple-600/40 via-violet-500/30 to-amber-400/30 blur-md" />
             <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple-600/20 to-purple-800/40 text-purple-500 ring-1 ring-purple-200/40 shadow-[0_8px_20px_rgba(168,85,247,0.35),inset_0_1px_0_rgba(255,255,255,0.12)]">
               {LOGO}
             </div>
           </motion.div>
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-200">
-            <a href="#features" className="hover:text-purple-400 transition-colors">
-              Features
-            </a>
-            <a href="#architecture" className="hover:text-purple-400 transition-colors">
-              Architecture
-            </a>
-            <a href="#demo" className="hover:text-purple-400 transition-colors">
-              Live Demo
-            </a>
+            <a href="#features" className="hover:text-purple-400 transition-colors">Features</a>
+            <a href="#architecture" className="hover:text-purple-400 transition-colors">Architecture</a>
+            <a href="#demo" className="hover:text-purple-400 transition-colors">Live Demo</a>
           </div>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => router.push("/login")} className="border-purple-200/40 text-purple-900 hover:bg-purple-50 hover:border-purple-300">
-              Sign In
-            </Button>
-            <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-6 py-2 shadow-lg shadow-purple-600/25">
-              Launch Chat Workspace
-            </Button>
-          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" onClick={() => router.push("/login")} className="border-purple-200/40 text-purple-900 hover:bg-purple-50 hover:border-purple-300">Sign In</Button>
+          <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-6 py-2 shadow-lg shadow-purple-600/25">Launch Chat Workspace</Button>
         </div>
       </header>
 
       <main className="flex-1 relative overflow-hidden px-6 py-12">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="aurora-orb absolute -top-24 -left-16 h-80 w-80 rounded-full blur-[120px] bg-purple-600/32" />
-          <div className="aurora-orb absolute top-1/3 right-[20%] h-96 w-96 rounded-full blur-[120px] bg-amber-400/22" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.16),transparent_55%)]" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ perspective: "1200px" }}>
+          <motion.div
+            className="absolute inset-0"
+            style={{
+              background: "linear-gradient(180deg, #0E0620 0%, #160A33 100%)",
+              transformStyle: "preserve-3d",
+            }}
+          />
+          {/* 3D grid floor */}
+          <motion.div
+            className="absolute inset-x-0 bottom-0 h-[60%]"
+            style={{
+              background: "linear-gradient(rgba(168,85,247,0.25) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.25) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+              transform: "rotateX(65deg) translateZ(-200px)",
+              transformOrigin: "center bottom",
+              opacity: 0.6,
+            }}
+          />
+          {/* orbs */}
+          <motion.div style={{ x: orbX, y: orbY }} className="absolute -top-24 -left-16 h-80 w-80 rounded-full blur-[120px] bg-purple-600/40" />
+          <motion.div style={{ x: useTransform(sx, (v) => -v * 0.5), y: useTransform(sy, (v) => -v * 0.5) }} className="absolute top-1/3 right-[10%] h-96 w-96 rounded-full blur-[120px] bg-amber-400/25" />
+          <motion.div style={{ x: useTransform(sx, (v) => v * 0.3), y: useTransform(sy, (v) => v * 0.3) }} className="absolute bottom-[-80px] right-[-40px] h-80 w-80 rounded-full blur-[120px] bg-[#9333EA]/30" />
         </div>
 
-        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 items-center">
+        <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 items-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-200/40 bg-purple-600/10 text-purple-500 text-xs font-medium">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-200/40 bg-purple-600/10 text-purple-500 text-xs font-medium w-fit">
               <Sparkles size={14} /> DocuMind AI
             </div>
             <h1 className="text-4xl md:text-6xl font-bold tracking-tight leading-tight text-white">
@@ -96,8 +98,7 @@ export default function HomePage() {
               </span>
             </h1>
             <p className="text-lg text-slate-300 max-w-xl">
-              Upload your HR policies, product docs, and CSVs. Ask questions and get grounded answers
-              with clickable citations that open the exact passage in the Document Viewer.
+              Upload your HR policies, product docs, and CSVs. Ask questions and get grounded answers with clickable citations.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mt-8">
               <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-8 py-4 shadow-lg shadow-purple-600/25">
@@ -108,37 +109,40 @@ export default function HomePage() {
               </Button>
             </div>
           </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="relative">
-            <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-purple-600/30 via-violet-500/20 to-amber-400/20 blur-[80px]" />
-            <div className="relative rounded-2xl border border-white/[0.1] bg-white/10 backdrop-blur-sm p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-600/20 text-purple-600">
-                  <FileText size={16} />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-900">Policy.pdf</div>
-                  <div className="text-xs text-slate-500">HR Handbook • Page 4</div>
-                </div>
-              </div>
-              <div className="bg-[#0f1522] border border-white/10 p-4 rounded-lg shadow-inner">
-                <div className="text-sm leading-relaxed text-slate-300">
-                  Eligible employees may work remotely up to three days per week after a 90-day
-                  onboarding period. Subject to manager approval and core collaboration hours from
-                  10:00 AM to 4:00 PM.
-                </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-                    Cited Source
-                  </span>
-                  <span className="text-[10px] text-slate-500">Page 4 • Cited in response</span>
-                </div>
-              </div>
-            </div>
+
+          <motion.div style={{ rotateX: tiltX, rotateY: tiltY, transformStyle: "preserve-3d" }} className="relative flex items-center justify-center">
+            <motion.div
+              animate={{ y: [-14, 14, -14], rotateY: [-8, 8, -8], rotateZ: [-2, 2, -2] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              className="relative"
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <div className="absolute -inset-6 rounded-full blur-[60px] bg-amber-400/25 shadow-[0_0_80px_rgba(250,204,21,0.35)]" />
+              {!imgError ? (
+                <img src="/ai-agent-3d.png" alt="AI agent" onError={() => setImgError(true)} className="relative h-64 w-64 object-contain drop-shadow-[0_0_40px_rgba(250,204,21,0.4)]" />
+              ) : (
+                <svg width="256" height="256" viewBox="0 0 256 256" className="relative drop-shadow-[0_0_40px_rgba(250,204,21,0.4)]">
+                  <defs>
+                    <radialGradient id="g" cx="50%" cy="40%">
+                      <stop offset="0%" stopColor="#FACC15" />
+                      <stop offset="100%" stopColor="#9333EA" />
+                    </radialGradient>
+                  </defs>
+                  <circle cx="128" cy="128" r="96" fill="url(#g)" />
+                  <rect x="80" y="90" width="96" height="70" rx="16" fill="#1A0E33" />
+                  <circle cx="108" cy="120" r="10" fill="#FACC15" />
+                  <circle cx="148" cy="120" r="10" fill="#FACC15" />
+                </svg>
+              )}
+              {/* floating badges */}
+              <motion.div animate={{ y: [-6, 6, -6] }} transition={{ duration: 4, repeat: Infinity }} className="absolute -top-4 -right-6 px-2 py-1 rounded-full bg-purple-600/80 text-xs text-white shadow-lg">Page 4</motion.div>
+              <motion.div animate={{ y: [6, -6, 6] }} transition={{ duration: 5, repeat: Infinity }} className="absolute -bottom-4 -left-6 px-2 py-1 rounded-full bg-amber-400/80 text-xs text-black shadow-lg">Cited</motion.div>
+            </motion.div>
           </motion.div>
         </div>
       </main>
 
-      <section id="features" className="py-20 px-6">
+      <section id="features" className="py-20 px-6 relative z-10">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-center justify-between mb-12">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-200/40 bg-purple-600/10 text-purple-500 text-xs font-medium">
@@ -148,13 +152,7 @@ export default function HomePage() {
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {features.map((feature, idx) => (
-              <motion.div
-                key={feature.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                className="group relative rounded-2xl border border-white/[0.08] bg-white/5 dark:bg-[#1A0E33]/75 backdrop-blur-sm p-6 hover:border-purple-600/30 hover:shadow-lg hover:shadow-purple-600/10 transition-all"
-              >
+              <motion.div key={feature.title} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} className="group relative rounded-2xl border border-white/[0.08] bg-white/5 backdrop-blur-sm p-6 hover:border-purple-600/30 hover:shadow-lg hover:shadow-purple-600/10 transition-all">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-600/10 text-purple-600 mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
                   {feature.icon}
                 </div>
@@ -166,7 +164,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="demo" className="py-20 px-6">
+      <section id="demo" className="py-20 px-6 relative z-10">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative rounded-2xl border border-white/[0.08] bg-gradient-to-br from-purple-600/10 to-violet-500/10 backdrop-blur-sm p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]">
             <div className="flex flex-col items-center text-center">
@@ -174,13 +172,8 @@ export default function HomePage() {
                 <Sparkles size={16} />
                 <span className="font-semibold text-slate-900 dark:text-white">1-Click Demo</span>
               </div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">
-                Try DocuMind in Seconds
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400 mb-6">
-                No signup required. Launch a live workspace seeded with HR policy documents and start
-                chatting immediately.
-              </p>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">Try DocuMind in Seconds</h2>
+              <p className="text-slate-600 dark:text-slate-400 mb-6">No signup required. Launch a live workspace seeded with HR policy documents.</p>
               <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-8 py-3 shadow-lg shadow-purple-600/25">
                 Launch Live Demo <ArrowRight size={18} />
               </Button>
@@ -189,27 +182,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="py-12 px-6 border-t border-purple-200/20">
+      <footer className="py-12 px-6 border-t border-purple-200/20 relative z-10">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-600/20 text-purple-600">
-              {LOGO}
-            </div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-600/20 text-purple-600">{LOGO}</div>
             <div className="flex flex-col">
               <div className="text-sm font-semibold text-purple-900 dark:text-white">DocuMind AI</div>
               <div className="text-xs text-slate-600 dark:text-[#94A3B8]">RAG Document Intelligence</div>
             </div>
           </div>
           <div className="flex gap-8 text-xs text-slate-600 dark:text-slate-400">
-            <a href="/chat" className="hover:text-purple-400 transition-colors">
-              Open Chat Workspace
-            </a>
-            <a href="/login" className="hover:text-purple-400 transition-colors">
-              Sign In
-            </a>
-            <a href="#" className="hover:text-purple-400 transition-colors">
-              GitHub
-            </a>
+            <a href="/chat" className="hover:text-purple-400 transition-colors">Open Chat Workspace</a>
+            <a href="/login" className="hover:text-purple-400 transition-colors">Sign In</a>
+            <a href="#" className="hover:text-purple-400 transition-colors">GitHub</a>
           </div>
         </div>
       </footer>
