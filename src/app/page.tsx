@@ -68,8 +68,8 @@ export default function HomePage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => router.push("/login")} className="border-purple-200/40 text-purple-900 hover:bg-purple-50 hover:border-purple-300">Sign In</Button>
-          <Button onClick={() => router.push("/chat")} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-6 py-2 shadow-lg shadow-purple-600/25">Launch Chat Workspace</Button>
+          <Button variant="outline" size="sm" onClick={() => router.push("/login")} className="border-amber-400/70 text-amber-300 hover:bg-amber-400 hover:text-slate-950 font-medium">Sign In</Button>
+          <Button onClick={() => router.push("/chat")} className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-6 py-2 shadow-lg shadow-purple-600/25">Launch Chat Workspace</Button>
         </div>
       </header>
 
@@ -100,7 +100,7 @@ export default function HomePage() {
         </div>
 
         <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 items-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
+          <motion.div initial={{ opacity: 1, y: 0 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-200/40 bg-purple-600/10 text-purple-500 text-xs font-medium w-fit">
               <Sparkles size={14} /> DocuMind AI
             </div>
@@ -114,7 +114,7 @@ export default function HomePage() {
               Upload your HR policies, product docs, and CSVs. Ask questions and get grounded answers with clickable citations.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mt-8">
-              <Button onClick={() => router.push("/chat")} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-8 py-4 shadow-lg shadow-purple-600/25">
+              <Button onClick={() => router.push("/chat")} className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-8 py-4 shadow-lg shadow-purple-600/25">
                 Launch Chat Workspace <ArrowRight size={18} />
               </Button>
               <Button variant="outline" onClick={() => router.push("/login")} className="border-purple-200/40 text-purple-900 hover:bg-purple-50 hover:border-purple-300 px-8 py-4">
@@ -165,7 +165,7 @@ export default function HomePage() {
           </div>
           <div className="grid md:grid-cols-3 gap-6">
             {features.map((feature, idx) => (
-              <motion.div key={feature.title} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} className="group relative rounded-2xl border border-white/[0.08] bg-white/5 backdrop-blur-sm p-6 hover:border-purple-600/30 hover:shadow-lg hover:shadow-purple-600/10 transition-all">
+              <motion.div key={feature.title} initial={{ opacity: 1, y: 0 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }} className="group relative rounded-2xl border border-white/[0.08] bg-white/5 backdrop-blur-sm p-6 hover:border-purple-600/30 hover:shadow-lg hover:shadow-purple-600/10 transition-all">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-600/10 text-purple-600 mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
                   {feature.icon}
                 </div>
@@ -189,7 +189,7 @@ export default function HomePage() {
               { t: "Cohere Rerank-v3.5 + Semantic Cache", c: "bg-purple-600" },
               { t: "Gemini 2.5 Flash Streaming with Page Citations", c: "bg-amber-400" },
             ].map((s, i) => (
-              <div key={i} className={`rounded-2xl p-5 text-white ${s.c} shadow-lg`}>
+              <div key={i} className={`rounded-2xl p-5 text-slate-950 ${s.c} shadow-lg`}>
                 <div className="text-xs font-semibold mb-1">Stage {i + 1}</div>
                 <div className="text-sm font-medium">{s.t}</div>
               </div>
@@ -200,7 +200,7 @@ export default function HomePage() {
 
       <section id="live-demo" className="py-20 px-6 relative z-10">
         <div className="max-w-7xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative rounded-2xl border border-white/[0.08] bg-gradient-to-br from-purple-600/10 to-violet-500/10 backdrop-blur-sm p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]">
+          <motion.div initial={{ opacity: 1, y: 0 }} animate={{ opacity: 1, y: 0 }} className="relative rounded-2xl border border-white/[0.08] bg-gradient-to-br from-purple-600/10 to-violet-500/10 backdrop-blur-sm p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]">
             <div className="flex flex-col items-center text-center">
               <div className="flex items-center gap-2 text-purple-500 mb-4">
                 <Sparkles size={16} />
@@ -208,7 +208,7 @@ export default function HomePage() {
               </div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">Try DocuMind in Seconds</h2>
               <p className="text-slate-600 dark:text-slate-400 mb-6">No signup required. Launch a live workspace seeded with HR policy documents.</p>
-              <Button onClick={handleDemo} disabled={demoLoading} className="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-8 py-3 shadow-lg shadow-purple-600/25">
+              <Button onClick={handleDemo} disabled={demoLoading} className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-8 py-3 shadow-lg shadow-amber-400/20">
                 {demoLoading ? "Launching..." : "Launch Live Demo"} <ArrowRight size={18} />
               </Button>
             </div>
