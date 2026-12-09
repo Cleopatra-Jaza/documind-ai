@@ -525,16 +525,23 @@ export function ChatPanel({
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 flex justify-start"
           >
-            <div className="rounded-2xl border border-purple-200/20 bg-white/80 dark:bg-[#161c2a]/90 px-4 py-3 shadow-sm inline-flex items-center gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <motion.span
-                  key={i}
-                  className="h-2 w-2 rounded-full bg-purple-600/80"
-                  animate={{ y: [0, -5, 0], opacity: [0.35, 1, 0.35] }}
-                  transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.15 }}
-                />
+            <div className="rounded-2xl border border-purple-200/20 bg-white/80 dark:bg-[#161c2a]/90 px-4 py-3 shadow-sm inline-flex flex-col gap-2">
+              {[
+                "Searching 768-dim hybrid vectors...",
+                "Reranking top chunks with Cohere...",
+                "Synthesizing cited response...",
+              ].map((step, i) => (
+                <motion.div
+                  key={step}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.4 }}
+                  className="flex items-center gap-2 text-xs text-slate-600 dark:text-[#94A3B8]"
+                >
+                  <span className="h-2 w-2 rounded-full bg-amber-400" />
+                  {step}
+                </motion.div>
               ))}
-              <span className="ml-2 text-xs text-slate-600 dark:text-[#94A3B8]">Thinking...</span>
             </div>
           </motion.div>
         )}

@@ -151,3 +151,5 @@
 .float-slow {
   animation: float-slow 4s ease-in-out infinite;
 }
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.animate-shimmer { animation: shimmer 2.5s infinite; }

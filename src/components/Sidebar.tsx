@@ -810,7 +810,7 @@ export function Sidebar({
                             {m.role}
                           </span>
                           {m.role !== "owner" && (
-                            <button
+                    <button
                               onClick={() => handleRemoveMember(m.user_id)}
                               disabled={teamLoading || deletingId === m.user_id}
                               className="text-[#64748B] hover:text-red-400 p-1.5"
