@@ -56,7 +56,7 @@ export default function HomePage() {
         </div>
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" onClick={() => router.push("/login")} className="border-purple-200/40 text-purple-900 hover:bg-purple-50 hover:border-purple-300">Sign In</Button>
-          <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-6 py-2 shadow-lg shadow-purple-600/25">Launch Chat Workspace</Button>
+          <Button onClick={() => router.push("/chat")} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-6 py-2 shadow-lg shadow-purple-600/25">Launch Chat Workspace</Button>
         </div>
       </header>
 
@@ -101,7 +101,7 @@ export default function HomePage() {
               Upload your HR policies, product docs, and CSVs. Ask questions and get grounded answers with clickable citations.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mt-8">
-              <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-8 py-4 shadow-lg shadow-purple-600/25">
+              <Button onClick={() => router.push("/chat")} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-8 py-4 shadow-lg shadow-purple-600/25">
                 Launch Chat Workspace <ArrowRight size={18} />
               </Button>
               <Button variant="outline" onClick={() => router.push("/login")} className="border-purple-200/40 text-purple-900 hover:bg-purple-50 hover:border-purple-300 px-8 py-4">
