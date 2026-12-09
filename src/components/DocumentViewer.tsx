@@ -450,7 +450,7 @@ export function DocumentViewer({
                 animate={{ opacity: 1, x: 0, rotateY: 0 }}
                 exit={{ opacity: 0, x: -18, rotateY: 6 }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                className="bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 text-slate-950 rounded-xl shadow-xl shadow-amber-500/15 mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border-2 border-amber-400/80"
+                className="bg-gradient-to-br from-amber-100 via-yellow-50 to-amber-200/90 text-slate-950 rounded-xl shadow-xl shadow-amber-500/15 mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border-2 border-amber-400/70"
               >
                 <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
                   <div className="flex items-center gap-2">
