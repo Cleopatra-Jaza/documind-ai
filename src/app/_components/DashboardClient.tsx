@@ -77,6 +77,8 @@ export function DashboardClient() {
     totalTokens: number
     totalCostUsd: number
   } | undefined>(undefined)
+  const [chatSessions, setChatSessions] = useState<Array<{ id: string; title: string; created_at: string; updated_at: string }>>([])
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -194,7 +196,56 @@ export function DashboardClient() {
     }
   }, [activeWorkspaceId])
 
-  // Poll while any document is processing so UI reflects when background ingestion completes.
+  // Fetch chat sessions for the active workspace
+  useEffect(() => {
+    if (!activeWorkspaceId) return
+    ;(async () => {
+      try {
+        const res = await fetch(`/api/sessions?workspaceId=${encodeURIComponent(activeWorkspaceId)}`)
+        if (!res.ok) return
+        const data = await res.json()
+        setChatSessions(data.sessions ?? [])
+      } catch (err) {
+        // ignore transient errors
+        console.error(err)
+      }
+    })()
+  }, [activeWorkspaceId])
+
+  const handleNewChat = useCallback(() => {
+    setMessages(INITIAL_MESSAGES)
+    setDocumentId(null)
+    setActiveFile("Document")
+    setActivePage(1)
+    setHighlightedSnippet(null)
+    setChunks([])
+    setActiveSessionId(null)
+  }, [])
+
+  const handleSessionSelect = useCallback(
+    async (sessionId: string) => {
+      setActiveSessionId(sessionId)
+      try {
+        const res = await fetch(`/api/messages?sessionId=${encodeURIComponent(sessionId)}`)
+        if (!res.ok) return
+        const data = await res.json()
+        const msgs: ChatMessage[] = (data.messages ?? []).map((m: { id: string; role: string; content: string }) => ({
+          id: m.id,
+          role: m.role as "user" | "assistant",
+          text: m.content,
+        }))
+        setMessages(msgs.length > 0 ? msgs : INITIAL_MESSAGES)
+        setDocumentId(null)
+        setActiveFile("Document")
+        setActivePage(1)
+        setHighlightedSnippet(null)
+        setChunks([])
+      } catch (err) {
+        console.error(err)
+      }
+    },
+    [],
+  )
   useEffect(() => {
     if (!activeWorkspaceId) return
     const hasProcessing = allDocuments.some((d) => d.status === "processing")
@@ -474,8 +525,12 @@ export function DashboardClient() {
         allDocuments={allDocuments}
         onDocumentSelect={onDocumentSelect}
         onDeleteDocument={onDeleteDocument}
+        chatSessions={chatSessions}
+        activeSessionId={activeSessionId}
+        onNewChat={handleNewChat}
+        onSessionSelect={handleSessionSelect}
         className={cn(
-          "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[270px] shrink-0 transition-all duration-500",
+          "relative z-10 backdrop-blur-2xl border rounded-2xl transition-all duration-500",
           theme === "dark"
             ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
             : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"

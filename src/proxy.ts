@@ -28,10 +28,11 @@ export async function proxy(request: NextRequest) {
   await supabase.auth.getUser()
 
   const isLogin = request.nextUrl.pathname === "/login"
+  const isChat = request.nextUrl.pathname === "/chat"
   const isApi = request.nextUrl.pathname.startsWith("/api/")
   const isAuthPage = isLogin
 
-  if (!isApi && !isAuthPage) {
+  if (!isApi && !isAuthPage && !isChat) {
     const {
       data: { user },
     } = await supabase.auth.getUser()
@@ -47,7 +48,17 @@ export async function proxy(request: NextRequest) {
     } = await supabase.auth.getUser()
 
     if (user) {
-      return NextResponse.redirect(new URL("/", request.url))
+      return NextResponse.redirect(new URL("/chat", request.url))
+    }
+  }
+
+  if (isChat) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user) {
+      return NextResponse.redirect(new URL("/login", request.url))
     }
   }
 

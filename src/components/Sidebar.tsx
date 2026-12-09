@@ -65,8 +65,11 @@ interface SidebarProps {
   userWorkspaces?: Array<{ id: string; name: string }>
   allDocuments?: Document[]
   className?: string
+  chatSessions?: Array<{ id: string; title: string; created_at: string; updated_at: string }>
+  activeSessionId?: string | null
+  onNewChat?: () => void
+  onSessionSelect?: (sessionId: string) => void
 }
-
 export function Sidebar({
   activeWorkspaceId,
   onWorkspaceChange,
@@ -77,6 +80,10 @@ export function Sidebar({
   onDeleteDocument,
   userWorkspaces = [],
   allDocuments = [],
+  chatSessions = [],
+  activeSessionId = null,
+  onNewChat,
+  onSessionSelect,
   className,
 }: SidebarProps) {
   const [theme, setTheme] = useState<"dark" | "light">("dark")
@@ -410,6 +417,47 @@ export function Sidebar({
               </div>
             )}
           </div>
+
+          {chatSessions.length >= 0 && (
+            <div className="mt-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="h-1 w-2 rounded-full bg-purple-600" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-purple-900 dark:text-purple-200/70">Chat History</span>
+                </div>
+                <button
+                  onClick={() => onNewChat?.()}
+                  className="p-1 rounded-md text-purple-900 dark:text-[#94A3B8] hover:text-purple-600 hover:bg-purple-50/50 dark:hover:bg-white/5 transition-colors"
+                  aria-label="New chat"
+                  title="New chat"
+                >
+                  <Plus size={14} className="text-purple-900 dark:text-purple-300" />
+                </button>
+              </div>
+              <div className="max-h-[150px] overflow-y-auto pr-1 space-y-1">
+                {chatSessions.length === 0 && (
+                  <div className="text-xs text-slate-500 dark:text-slate-400 px-2 py-1">No chats yet</div>
+                )}
+                {chatSessions.map((s) => {
+                  const active = s.id === activeSessionId
+                  return (
+                    <button
+                      key={s.id}
+                      onClick={() => onSessionSelect?.(s.id)}
+                      className={cn(
+                        "flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg transition-all",
+                        active
+                          ? "bg-purple-600/20 text-purple-900 font-semibold shadow-sm border-l-2 border-purple-600"
+                          : "text-slate-600 hover:bg-purple-50 hover:border-purple-200 border-transparent dark:text-slate-300 dark:hover:bg-white/5",
+                      )}
+                    >
+                      <span className="flex-1 min-w-0 truncate text-left">{s.title || "New chat"}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           {visibleDocuments.length > 0 && (
             <div className="mt-5">

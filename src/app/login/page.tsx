@@ -39,7 +39,7 @@ export default function LoginPage() {
         setLoading(false)
         return
       }
-      router.push("/")
+      router.push("/chat")
       router.refresh()
     },
     [email, password, router, getSupabase]
@@ -54,7 +54,7 @@ export default function LoginPage() {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error || "Demo session failed")
       }
-      router.push("/")
+      router.push("/chat")
       router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Demo failed")

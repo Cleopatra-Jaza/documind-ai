@@ -98,6 +98,7 @@ export async function POST(req: Request) {
       workspaceId: string
       message?: string
       content?: string
+      sessionId?: string
     }
     try {
       body = await req.json()
@@ -145,6 +146,40 @@ export async function POST(req: Request) {
     }
     // All authenticated members (viewer/editor/admin) can chat
 
+    // Create or resolve session
+    const { sessionId } = body
+    let resolvedSessionId = sessionId
+
+    if (!resolvedSessionId) {
+      const { data: newSession, error: sessionError } = await admin
+        .from("chat_sessions")
+        .insert({
+          workspace_id: workspaceId,
+          user_id: userId,
+          title: trimmedText.slice(0, 45),
+        })
+        .select("id")
+        .single()
+
+      if (sessionError || !newSession) {
+        reqLog.error({ durationMs: ms(totalStart), err: sessionError?.message }, "failed to create chat session")
+        return Response.json({ error: "Failed to create chat session" }, { status: 500 })
+      }
+      resolvedSessionId = newSession.id
+    } else {
+      // Verify the session belongs to this workspace
+      const { data: existingSession } = await admin
+        .from("chat_sessions")
+        .select("id")
+        .eq("id", resolvedSessionId)
+        .eq("workspace_id", workspaceId)
+        .single()
+
+      if (!existingSession) {
+        return Response.json({ error: "Session not found or access denied" }, { status: 404 })
+      }
+    }
+
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
@@ -188,6 +223,7 @@ export async function POST(req: Request) {
 
     const { error: userMsgError } = await admin.from("messages").insert({
       workspace_id: workspaceId,
+      session_id: resolvedSessionId,
       role: "user",
       content: trimmedText,
     })
@@ -449,6 +485,7 @@ ${contextText || "No relevant context found in your uploaded documents."}`
 
             await admin.from("messages").insert({
               workspace_id: workspaceId,
+              session_id: resolvedSessionId,
               role: "assistant",
               content: answerText,
             })
