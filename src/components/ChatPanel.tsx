@@ -85,6 +85,7 @@ interface ChatPanelProps {
   compareDocIds?: string[]
   activeSessionId?: string | null
   theme?: "dark" | "light"
+  className?: string
 }
 
 export function ChatPanel({
@@ -102,6 +103,7 @@ export function ChatPanel({
   compareDocIds = [],
   activeSessionId = null,
   theme = "dark",
+  className,
 }: ChatPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollToBottom = useCallback(() => {
@@ -366,7 +368,7 @@ export function ChatPanel({
   }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh, compareDocIds])
 
   return (
-    <div className="flex h-full flex-col bg-white/85 dark:bg-[#1A0E33]/75 min-w-0 font-sans relative">
+    <div className={cn("flex h-full flex-col bg-white/85 dark:bg-[#1A0E33]/75 min-w-0 font-sans relative", className)}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-600/70 to-transparent" />
       <header className="flex h-12 items-center justify-between shrink-0 border-b border-purple-200/20 bg-white/80 dark:bg-[#121826] px-4">
         <div className="flex items-center gap-3">

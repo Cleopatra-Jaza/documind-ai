@@ -607,26 +607,56 @@ export function DashboardClient() {
           ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
           : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
       )}>
-        {isMobile && mobileTab === "documents" ? (
-          <DocumentViewer
-            file={activeFile}
-            page={activePage}
-            documentId={documentId}
-            documentChunks={chunks}
-            highlightedSnippet={highlightedSnippet}
-            onPageChange={setActivePage}
-            workspaceId={activeWorkspaceId}
-            className={cn(
-              "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-full max-w-none shrink-0 transition-all duration-500 mb-4",
-              theme === "dark"
-                ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
-                : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
-            )}
-            allDocuments={allDocuments}
-            onDocumentSelect={onDocumentSelect}
-          />
-        ) : (
+        {isMobile ? (
           <>
+            {mobileTab === "documents" ? (
+              <DocumentViewer
+                file={activeFile}
+                page={activePage}
+                documentId={documentId}
+                documentChunks={chunks}
+                highlightedSnippet={highlightedSnippet}
+                onPageChange={setActivePage}
+                workspaceId={activeWorkspaceId}
+                className={cn(
+                  "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-full max-w-none shrink-0 transition-all duration-500 mb-4",
+                  theme === "dark"
+                    ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+                )}
+                allDocuments={allDocuments}
+                onDocumentSelect={onDocumentSelect}
+              />
+            ) : (
+              <ChatPanel
+                workspace={{
+                  id: activeWorkspaceId,
+                  name: workspace?.name ?? "Workspace",
+                  file: activeFile,
+                  page: activePage,
+                }}
+                messages={messages}
+                onUserMessage={onUserMessage}
+                onAssistantMessage={onAssistantMessage}
+                onCitation={handleCitation}
+                onUsageRefresh={onUsageRefresh}
+                onImport={onImport}
+                processing={processing}
+                onToggleProcessing={() =>
+                  setProcessing((prev) =>
+                    prev.shown ? { shown: false, step: null } : { shown: true, step: "uploading" },
+                  )
+                }
+                bannerDismissed={bannerDismissed}
+                onDismissBanner={() => setBannerDismissed(true)}
+                compareDocIds={compareDocIds}
+                activeSessionId={activeSessionId}
+                theme={theme}
+              />
+            )}
+          </>
+        ) : (
+          <div className="flex h-full w-full gap-0">
             <ChatPanel
               workspace={{
                 id: activeWorkspaceId,
@@ -644,34 +674,33 @@ export function DashboardClient() {
               onToggleProcessing={() =>
                 setProcessing((prev) =>
                   prev.shown ? { shown: false, step: null } : { shown: true, step: "uploading" },
-                )
+                  )
               }
               bannerDismissed={bannerDismissed}
               onDismissBanner={() => setBannerDismissed(true)}
               compareDocIds={compareDocIds}
               activeSessionId={activeSessionId}
               theme={theme}
+              className="flex-1 min-w-0"
             />
-            {!isMobile && (
-              <DocumentViewer
-                file={activeFile}
-                page={activePage}
-                documentId={documentId}
-                documentChunks={chunks}
-                highlightedSnippet={highlightedSnippet}
-                onPageChange={setActivePage}
-                workspaceId={activeWorkspaceId}
-                className={cn(
-                  "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[430px] xl:w-[470px] shrink-0 transition-all duration-500",
-                  theme === "dark"
-                    ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
-                )}
-                allDocuments={allDocuments}
-                onDocumentSelect={onDocumentSelect}
-              />
-            )}
-          </>
+            <DocumentViewer
+              file={activeFile}
+              page={activePage}
+              documentId={documentId}
+              documentChunks={chunks}
+              highlightedSnippet={highlightedSnippet}
+              onPageChange={setActivePage}
+              workspaceId={activeWorkspaceId}
+              className={cn(
+                "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[430px] xl:w-[470px] shrink-0 transition-all duration-500",
+                theme === "dark"
+                  ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                  : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+              )}
+              allDocuments={allDocuments}
+              onDocumentSelect={onDocumentSelect}
+            />
+          </div>
         )}
       </div>
     </div>
