@@ -10,6 +10,25 @@ Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next
 
 DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then ask natural-language questions against their indexed documents. Large PDFs are ingested asynchronously via Inngest background jobs so serverless timeouts are avoided. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded document viewer.
 
+## Routes & Pages
+
+| Route | Description |
+|---|---|
+| `/` | Interactive SaaS landing page: 3D purple motion background, animated golden-yellow 3D AI agent, Features bento grid, System Architecture overview, 1-Click Live Demo launcher. |
+| `/chat` | Dedicated 3-column RAG workspace: Left (Workspaces, Chat History Sessions, Quotas), Center (streaming RAG chat with yellow/purple UI & page citations), Right (warm golden-yellow Policy document viewer with live passage highlighting & 1-click AI summary). |
+| `/login` | Email/Password auth plus 1-Click Recruiter Demo onboarding. |
+
+## Database Migrations
+
+Run all SQL files in `supabase/migrations/` in order:
+
+1. `20261207_hybrid_search.sql`
+2. `20261207_rbac_audit.sql`
+3. `20261208_team_rls_policies.sql`
+4. `20261209_token_tracking.sql`
+5. `20261210_fix_rls_recursion.sql`
+6. `20261211_chat_history.sql`
+
 ## Key Features
 
 | Feature | Description |
@@ -36,6 +55,8 @@ DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, T
 | **Complex PDF & OCR Parsing (LlamaParse)** | Integrates LlamaParse (`src/lib/llamaparse.ts`) for scanned PDFs and complex Markdown tables via `result_type="markdown"` with job polling. Falls back gracefully to Gemini inlineData extraction when `LLAMA_CLOUD_API_KEY` is unavailable. |
 | **Team Collaboration, RBAC & Audit Logs** | Role-based access control (admin, editor, viewer) via `workspace_members`. Member invitation/management at `/api/workspaces/[id]/members`. Audit logs (`audit_logs`, `src/lib/audit.ts`) track `document.upload`, `document.delete`, and `member.invite` actions. |
 | **Granular Passage Citation Highlighting** | Clicking a citation badge locates and highlights the exact matching passage inside DocumentViewer using fuzzy/normalized substring matching, then smoothly scrolls directly to that passage with an amber glass highlight and dismissible mini-pill. |
+| **Chat History & Multi-Session Threads** | Persistent chat sessions per workspace via `/api/sessions` and the `chat_sessions` / `messages` tables, with New Chat, session switching, and per-session message loading in the sidebar. |
+| **60/40 Royal Purple & Vibrant Yellow 3D Glassmorphic UI** | Light & Dark mode support with 60% royal purple / 40% vibrant golden-yellow balance across CTAs, cards, badges, citation pills, and ambient 3D orbs. |
 | **Token & Cost Observability** | Tracks prompt/completion/total tokens and estimated USD cost per workspace via `workspace_usage_logs` (`src/lib/audit.ts`). Token usage is captured from Vercel AI SDK `streamText`/`generateText` `onFinish` callbacks and exposed via `GET /api/usage`, with a badge in the Sidebar. |
 
 ## System Architecture
@@ -834,7 +855,8 @@ Add all required variables in **Vercel Project Settings → Environment Variable
 ```
 src/
 ├── app/
-│   ├── page.tsx                 # Main 3-column dashboard
+│   ├── page.tsx                 # SaaS landing page (3D purple/yellow)
+│   ├── chat/page.tsx            # 3-column RAG workspace
 │   ├── login/page.tsx           # Login + 1-Click Demo CTA
 │   ├── api/
 │   │   ├── chat/route.ts        # RAG chat — streamText SSE + citations
@@ -843,14 +865,15 @@ src/
 │   │   ├── health/route.ts      # GET /api/health — Supabase DB + uptime + latency
 │   │   ├── ingest/route.ts      # Creates processing doc + triggers Inngest event
 │   │   ├── inngest/route.ts     # Inngest serve handler — process-document worker
+│   │   ├── sessions/route.ts    # Chat sessions GET/DELETE
 │   │   ├── summarize/route.ts   # 1-click AI document summary
 │   │   ├── usage/route.ts       # Workspace/message limit checks
 │   │   └── workspaces/route.ts  # Workspace creation (max 3 per user)
 │   └── layout.tsx
 ├── components/
-│   ├── Sidebar.tsx              # Left panel: workspaces, uploads, usage, docs
+│   ├── Sidebar.tsx              # Left panel: workspaces, chat history, uploads, usage, docs
 │   ├── ChatPanel.tsx            # Center panel: streaming RAG chat, voice, export
-│   └── DocumentViewer.tsx       # Right panel: 3D paper viewer, search, summary
+│   └── DocumentViewer.tsx       # Right panel: golden-yellow paper viewer, search, summary
 ├── lib/
 │   ├── gemini.ts                # Google Gemini client (createGoogleGenerativeAI)
 │   ├── inngest.ts               # Pino-structured Inngest client (id: documind-ai)
@@ -874,7 +897,10 @@ src/
     └── migrations/
         ├── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
         ├── 20261207_rbac_audit.sql      # workspace_members + audit_logs tables
-        └── 20261208_team_rls_policies.sql   # Team RBAC RLS policies (owner/member access, role-based write rules)
+        ├── 20261208_team_rls_policies.sql   # Team RBAC RLS policies (owner/member access, role-based write rules)
+        ├── 20261209_token_tracking.sql      # workspace_usage_logs table
+        ├── 20261210_fix_rls_recursion.sql   # RLS recursion fix
+        └── 20261211_chat_history.sql       # chat_sessions + messages tables
 
 ## Verification
 
