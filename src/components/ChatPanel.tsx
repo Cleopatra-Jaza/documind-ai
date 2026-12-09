@@ -141,7 +141,7 @@ export function ChatPanel({
       (SpeechRecognitionGlobal.SpeechRecognition || SpeechRecognitionGlobal.webkitSpeechRecognition)
 
     if (!SpeechRecognition) {
-      toast.error("Voice input is not supported in this browser.")
+      toast.error("Voice input is not supported in this browser. Please use Chrome or Edge.")
       return
     }
 
@@ -172,7 +172,12 @@ export function ChatPanel({
       const base = voiceBaseRef.current.trim()
       setDraft(base ? `${base} ${next}` : next)
     }
-    recognition.onerror = () => {
+    (recognition as unknown as { onerror: (e: { error?: string }) => void }).onerror = (event) => {
+      if (event?.error === "not-allowed") {
+        toast.error("Microphone permission denied. Please allow microphone access.")
+      } else {
+        toast.error("Voice input error. Please try again.")
+      }
       setListening(false)
     }
     recognition.onend = () => {
@@ -579,13 +584,14 @@ export function ChatPanel({
             <Paperclip size={18} />
           </button>
           <button
+            type="button"
             onClick={handleToggleVoice}
             disabled={streaming}
-              className={cn(
-                "relative p-1 transition-colors",
-                listening ? "text-fuchsia-400" : "text-slate-600 dark:text-[#94A3B8] hover:text-white",
-                streaming && "opacity-50"
-              )}
+            className={cn(
+              "relative p-1 z-10 transition-colors",
+              listening ? "bg-amber-400 text-slate-950 animate-pulse ring-2 ring-amber-400/50 rounded-full" : "text-slate-600 dark:text-[#94A3B8] hover:text-white",
+              streaming && "opacity-50"
+            )}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
             title={listening ? "Stop recording" : "Voice input"}
           >
@@ -615,7 +621,7 @@ export function ChatPanel({
               if (e.key === "Enter" && !e.shiftKey && !streaming) handleSend()
             }}
             disabled={streaming}
-            placeholder="Ask DocuMind Assistant…"
+            placeholder={listening ? "Listening... Speak your question" : "Ask DocuMind Assistant…"}
             className="flex-1 min-w-0 bg-transparent text-sm text-slate-900 dark:text-[#E2E8F0] placeholder-[#64748B] outline-none"
           />
             <Button
