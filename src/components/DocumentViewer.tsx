@@ -325,7 +325,7 @@ export function DocumentViewer({
             <div className="flex flex-col leading-none min-w-0">
               <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{displayFile}</div>
               <div className="flex items-center gap-1 text-xs text-slate-600 dark:text-[#94A3B8]">
-                <span aria-hidden="true">â€¢</span>
+                <span aria-hidden="true">•</span>
                 <span>Page {page}</span>
               </div>
             </div>
@@ -423,7 +423,7 @@ export function DocumentViewer({
                       <ul className="space-y-1.5">
                         {summaryData.keyPoints.map((point, i) => (
                           <li key={i} className="flex gap-2 text-sm text-slate-600 dark:text-[#CBD5E1]">
-                            <span className="text-purple-600 mt-0.5">â€¢</span>
+                            <span className="text-purple-600 mt-0.5">•</span>
                             <span>{point}</span>
                           </li>
                         ))}
@@ -450,7 +450,7 @@ export function DocumentViewer({
                 animate={{ opacity: 1, x: 0, rotateY: 0 }}
                 exit={{ opacity: 0, x: -18, rotateY: 6 }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                className="relative w-full bg-white text-slate-900 rounded-xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.1)] mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border border-slate-200/80"
+                className="bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 text-slate-950 rounded-xl shadow-xl shadow-amber-500/15 mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border-2 border-amber-400/80"
               >
                 <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
                   <div className="flex items-center gap-2">
@@ -461,7 +461,7 @@ export function DocumentViewer({
                       <div className="text-sm font-semibold text-slate-900 truncate">{docTitle}</div>
                       <div className="text-xs text-slate-500 flex items-center gap-1">
                         <span>Document preview</span>
-                        <span aria-hidden="true">â€¢</span>
+                        <span aria-hidden="true">•</span>
                         <span>Page {page} of {totalPages}</span>
                       </div>
                     </div>
@@ -541,7 +541,7 @@ export function DocumentViewer({
                                 if (block.type === "bullet") {
                                   return (
                                     <div key={bIdx} className="flex gap-2.5 text-[13px] leading-7 text-slate-700">
-                                      <span className="mt-[2px] text-blue-600 font-bold">â€¢</span>
+                                      <span className="mt-[2px] text-blue-600 font-bold">•</span>
                                       <p className="flex-1"><HighlightedText text={block.text} query={searchQuery} /></p>
                                     </div>
                                   )

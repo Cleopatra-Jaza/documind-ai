@@ -445,12 +445,12 @@ export function ChatPanel({
               )}
             >
               {message.role === "user" ? (
-                <div className="max-w-[78%] rounded-2xl bg-gradient-to-br from-purple-600/90 to-violet-700/90 text-white shadow-md shadow-purple-950/40 px-4 py-3 text-sm leading-relaxed">
+                <div className="max-w-[78%] rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 font-medium shadow-md shadow-amber-400/20 px-4 py-3 text-sm leading-relaxed">
                   {renderLines(message.text)}
                 </div>
               ) : (
                 <div className="max-w-[84%]">
-                  <div className="rounded-2xl border border-purple-200/40 dark:border-white/[0.08] bg-white dark:bg-[#1A0E33]/90 backdrop-blur-sm text-slate-900 dark:text-slate-100 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+                  <div className="rounded-2xl border border-purple-200 dark:border-purple-500/30 bg-purple-50 dark:bg-[#1E1136]/90 backdrop-blur-sm text-slate-900 dark:text-purple-50 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
                     <div className="text-sm leading-relaxed text-[#E2E8F0]">
                       {renderLines(message.text)}
                     </div>
@@ -483,7 +483,7 @@ export function ChatPanel({
                                   citation.documentId ?? "",
                                   citation.snippet ?? "",
                                 )}
-                              className="cursor-pointer bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-medium text-xs px-3.5 py-1.5 rounded-lg shadow-lg shadow-purple-600/30 inline-flex items-center gap-1.5"
+                               className="cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs px-3.5 py-1.5 rounded-lg border border-amber-500 inline-flex items-center gap-1.5"
                             >
                               <span>Source: {fileName} (Page {pageNumber})</span>
                               <ExternalLink size={12} className="opacity-80" />
@@ -614,7 +614,7 @@ export function ChatPanel({
             <Button
               disabled={!draft.trim() || streaming}
               onClick={handleSend}
-              className="shrink-0 rounded-lg bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 px-3 py-2 text-white shadow-md shadow-purple-600/20 disabled:opacity-50"
+               className="shrink-0 rounded-lg bg-amber-400 hover:bg-amber-300 px-3 py-2 text-slate-950 font-semibold shadow-md shadow-amber-400/20 disabled:opacity-50"
             >
               <Send size={16} />
             </Button>
