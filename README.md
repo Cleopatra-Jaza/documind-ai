@@ -79,6 +79,7 @@ graph TD
     subgraph Frontend[Next.js 16 Frontend]
         UI[3-Column Glass UI<br/>Sidebar • ChatPanel • DocumentViewer]
         Login[Login Page<br/>Email/Password + 1-Click Demo]
+        DocViewer[Document Viewer<br/>highlight + summary]
     end
 
     subgraph IngestAPI[Ingestion API — /api/ingest]
@@ -160,8 +161,8 @@ graph TD
     Stream --> CacheWrite
     CacheWrite --> CacheStore
     Stream -->|answer + citations + meta| UI
-    UI -->|click citation| DocumentViewer
-    DocumentViewer -->|document switcher / search / delete| Tables
+    UI -->|click citation| DocViewer
+    DocViewer -->|document switcher / search / delete| Tables
     UI -->|summarize document| Summary
     Summary --> Tables
     Summary -->|summary + key points| UI
