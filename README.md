@@ -4,6 +4,13 @@
 >
 > Click **"1-Click Try Live Demo"** on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.
 
+## UI Showcase & Screenshots
+
+|  |  |
+|---|---|
+| ![3D Purple & Yellow SaaS Home Page & AI Agent](public/home-hero.png)<br/>**3D Purple & Yellow SaaS Home Page & AI Agent** | ![3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations](public/chat-workspace.png)<br/>**3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations** |
+| ![RAG Quality Benchmarks & Workspace Token Cost Analytics Modal](public/analytics-modal.png)<br/>**RAG Quality Benchmarks & Workspace Token Cost Analytics Modal** | ![4-Stage Hybrid RRF & Cohere Rerank System Architecture](public/architecture-flow.png)<br/>**4-Stage Hybrid RRF & Cohere Rerank System Architecture** |
+
 Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, Google Gemini API, Vercel AI SDK, Inngest, Pino structured logging, and Playwright E2E testing.
 
 ## Overview
