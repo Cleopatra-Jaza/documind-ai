@@ -52,7 +52,7 @@ export default function HomePage() {
   ]
 
   return (
-    <div ref={containerRef} onMouseMove={handleMove} className="flex h-[100dvh] flex-col bg-[#0E0620] text-slate-100 scroll-smooth" style={{ perspective: "1200px" }}>
+    <div ref={containerRef} onMouseMove={handleMove} className="flex h-[100dvh] flex-col overflow-x-hidden bg-[#0E0620] text-slate-100 scroll-smooth" style={{ perspective: "1200px" }}>
       <header className="h-14 flex items-center justify-between px-6 shrink-0 border-b border-purple-200/20 relative z-10">
         <div className="flex items-center gap-3">
           <motion.div animate={{ y: [-2, 2, -2], rotate: [0, 2, 0, -2, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className="relative">

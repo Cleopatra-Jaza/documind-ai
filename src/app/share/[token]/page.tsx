@@ -22,7 +22,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
     .order("created_at", { ascending: true })
 
   return (
-    <div className="min-h-[100dvh] bg-[#0E0620] text-white px-6 py-10">
+    <div className="min-h-[100dvh] overflow-x-hidden bg-[#0E0620] text-white px-6 py-10">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-8">
           <div>
