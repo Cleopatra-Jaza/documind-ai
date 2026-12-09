@@ -336,7 +336,7 @@ export function DocumentViewer({
             size="sm"
             onClick={handleSummarize}
             disabled={!workspaceId || (!file && !documentId) || summaryLoading}
-             className="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-medium px-2.5"
+            className="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-3 py-1 rounded-lg shadow-sm disabled:bg-amber-400/40 disabled:text-amber-100"
           >
             {summaryLoading ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Sparkles size={14} className="mr-1.5" />}
             Summarize
@@ -450,7 +450,8 @@ export function DocumentViewer({
                 animate={{ opacity: 1, x: 0, rotateY: 0 }}
                 exit={{ opacity: 0, x: -18, rotateY: 6 }}
                 transition={{ type: "spring", stiffness: 260, damping: 26 }}
-                className="bg-gradient-to-br from-amber-100 via-yellow-50 to-amber-200/90 text-slate-950 rounded-xl shadow-xl shadow-amber-500/15 mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border-2 border-amber-400/70"
+                className="bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 text-slate-950 rounded-xl shadow-xl shadow-amber-500/15 mx-auto my-1 min-h-[520px] max-h-[calc(100dvh-140px)] overflow-hidden flex flex-col border-2 border-amber-400"
+                style={{ backgroundColor: "#FEF08A" }}
               >
                 <div className="px-6 py-5 border-b border-slate-200 bg-gradient-to-b from-slate-50 to-white">
                   <div className="flex items-center gap-2">
