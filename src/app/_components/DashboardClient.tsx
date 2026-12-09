@@ -79,6 +79,7 @@ export function DashboardClient() {
   } | undefined>(undefined)
   const [chatSessions, setChatSessions] = useState<Array<{ id: string; title: string; created_at: string; updated_at: string }>>([])
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
+  const [compareDocIds, setCompareDocIds] = useState<string[]>([])
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -529,6 +530,8 @@ export function DashboardClient() {
         activeSessionId={activeSessionId}
         onNewChat={handleNewChat}
         onSessionSelect={handleSessionSelect}
+        compareDocIds={compareDocIds}
+        onCompareDocIdsChange={setCompareDocIds}
         className={cn(
           "relative z-10 backdrop-blur-2xl border rounded-2xl transition-all duration-500",
           theme === "dark"
@@ -563,6 +566,8 @@ export function DashboardClient() {
           }
           bannerDismissed={bannerDismissed}
           onDismissBanner={() => setBannerDismissed(true)}
+          compareDocIds={compareDocIds}
+          activeSessionId={activeSessionId}
         />
       </div>
       <DocumentViewer

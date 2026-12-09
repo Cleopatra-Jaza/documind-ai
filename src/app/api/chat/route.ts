@@ -99,6 +99,7 @@ export async function POST(req: Request) {
       message?: string
       content?: string
       sessionId?: string
+      compareDocumentIds?: string[]
     }
     try {
       body = await req.json()
@@ -108,6 +109,7 @@ export async function POST(req: Request) {
     }
 
     const { messages, workspaceId } = body
+    const compareDocumentIds = Array.isArray(body.compareDocumentIds) ? body.compareDocumentIds.filter((x): x is string => typeof x === "string") : []
     workspaceIdForLog = workspaceId
 
     if (!workspaceId) {
@@ -374,6 +376,34 @@ export async function POST(req: Request) {
       }
     }
 
+    // Multi-document comparison mode: ensure each selected doc is represented
+    if (compareDocumentIds.length >= 2) {
+      const { data: cmpDocs } = await admin
+        .from("documents")
+        .select("id, file_name")
+        .eq("workspace_id", workspaceId)
+        .in("id", compareDocumentIds)
+      const cmpName = new Map((cmpDocs ?? []).map((d: DocumentRow) => [d.id, d.file_name || "Uploaded Document"]))
+      const perDoc: typeof contextChunks = []
+      for (const docId of compareDocumentIds.slice(0, 4)) {
+        const { data: dchunks } = await admin
+          .from("document_chunks")
+          .select("document_id, page_number, content")
+          .eq("document_id", docId)
+          .limit(4)
+        for (const c of (dchunks ?? []) as ChunkRow[]) {
+          perDoc.push({
+            document_id: c.document_id,
+            file_name: cmpName.get(c.document_id) || "Uploaded Document",
+            page_number: c.page_number,
+            content: c.content,
+            similarity: 0,
+          })
+        }
+      }
+      if (perDoc.length > 0) contextChunks = perDoc
+    }
+
     const retrievalMs = ms(retrievalStart)
 
     const seen = new Set<string>()
@@ -425,7 +455,11 @@ export async function POST(req: Request) {
 
     const finalQuestions = dynamicQuestions.length > 0 ? dynamicQuestions : suggestedQuestions
 
-    const systemWithContext = `${SYSTEM_PROMPT}
+    const compareInstruction = compareDocumentIds.length >= 2
+      ? "\n\nCOMPARISON MODE: The user selected multiple documents. Structure a clear side-by-side comparison with document names and page citations. Highlight key differences and similarities."
+      : ""
+
+    const systemWithContext = `${SYSTEM_PROMPT}${compareInstruction}
 
 RETRIEVED CONTEXT:
 ${contextText || "No relevant context found in your uploaded documents."}`

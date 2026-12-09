@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
+import { AnalyticsModal } from "@/components/AnalyticsModal"
 import { createClient } from "@/lib/supabase/client"
 
 const LOGO = (
@@ -69,6 +70,8 @@ interface SidebarProps {
   activeSessionId?: string | null
   onNewChat?: () => void
   onSessionSelect?: (sessionId: string) => void
+  compareDocIds?: string[]
+  onCompareDocIdsChange?: (ids: string[]) => void
 }
 export function Sidebar({
   activeWorkspaceId,
@@ -84,6 +87,8 @@ export function Sidebar({
   activeSessionId = null,
   onNewChat,
   onSessionSelect,
+  compareDocIds = [],
+  onCompareDocIdsChange,
   className,
 }: SidebarProps) {
   const [theme, setTheme] = useState<"dark" | "light">("dark")
@@ -102,6 +107,7 @@ export function Sidebar({
 
   // Team & Audit modal state
   const [teamAuditOpen, setTeamAuditOpen] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(false)
   const [inviteEmail, setInviteEmail] = useState("")
   const [inviteRole, setInviteRole] = useState<"admin" | "editor" | "viewer">("viewer")
   const [members, setMembers] = useState<Array<{ id: string; user_id: string; role: string; invited_by: string | null; invited_at: string }>>([])
@@ -465,6 +471,14 @@ export function Sidebar({
                 <div className="flex items-center gap-2">
                   <div className="h-1 w-2 rounded-full bg-purple-600" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-purple-900 dark:text-purple-200/70">Documents</span>
+                  <button
+                    onClick={() => onCompareDocIdsChange?.(compareDocIds.length ? [] : visibleDocuments.slice(0, 2).map((d) => d.id))}
+                    className="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40"
+                    title="Compare docs"
+                    type="button"
+                  >
+                    Compare
+                  </button>
                 </div>
                 <span className="text-[10px] text-slate-600 dark:text-purple-200/70">{visibleDocuments.length}</span>
               </div>
@@ -474,6 +488,18 @@ export function Sidebar({
                     key={doc.id}
                     className="group flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg border border-purple-200/20 text-slate-600 dark:text-purple-200/70 hover:bg-purple-50 dark:hover:bg-white/[0.05] hover:text-purple-600 dark:hover:text-white transition-colors"
                   >
+                    {compareDocIds.length > 0 && (
+                      <input
+                        type="checkbox"
+                        checked={compareDocIds.includes(doc.id)}
+                        onChange={(e) => {
+                          const next = e.target.checked ? [...compareDocIds, doc.id] : compareDocIds.filter((id) => id !== doc.id)
+                          onCompareDocIdsChange?.(next)
+                        }}
+                        className="accent-amber-400"
+                        aria-label={`Compare ${doc.file_name}`}
+                      />
+                    )}
                     <button
                       onClick={() => {
                         setSelectedDocumentId(doc.id)
@@ -591,6 +617,13 @@ export function Sidebar({
                     />
                   </div>
                 </div>
+                <button
+                  onClick={() => setAnalyticsOpen(true)}
+                  className="mt-4 w-full py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs"
+                  type="button"
+                >
+                  Analytics &amp; Evals
+                </button>
               </CardContent>
             </Card>
 
@@ -861,6 +894,7 @@ export function Sidebar({
         </div>,
         document.body
       )}
+      <AnalyticsModal open={analyticsOpen} onClose={() => setAnalyticsOpen(false)} workspaceId={activeWorkspaceId} />
     </aside>
   )
 }

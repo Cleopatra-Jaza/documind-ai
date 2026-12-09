@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { CheckCircle2, Copy, Download, ExternalLink, Mic, MicOff, Paperclip, Send, X } from "lucide-react"
+import { CheckCircle2, Copy, Download, ExternalLink, Mic, MicOff, Paperclip, Send, Share2, Square, Volume2, X } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -82,6 +82,8 @@ interface ChatPanelProps {
   onToggleProcessing: () => void
   bannerDismissed: boolean
   onDismissBanner: () => void
+  compareDocIds?: string[]
+  activeSessionId?: string | null
 }
 
 export function ChatPanel({
@@ -96,6 +98,8 @@ export function ChatPanel({
   onToggleProcessing,
   bannerDismissed,
   onDismissBanner,
+  compareDocIds = [],
+  activeSessionId = null,
 }: ChatPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollToBottom = useCallback(() => {
@@ -110,6 +114,7 @@ export function ChatPanel({
   const [streaming, setStreaming] = useState(false)
   const [streamText, setStreamText] = useState("")
   const [listening, setListening] = useState(false)
+  const [voiceError, setVoiceError] = useState("")
   const fileInput = useRef<HTMLInputElement>(null)
   const voiceBaseRef = useRef("")
   const recognitionRef = useRef<SpeechRecognition | null>(null)
@@ -130,6 +135,7 @@ export function ChatPanel({
       (SpeechRecognitionGlobal.SpeechRecognition || SpeechRecognitionGlobal.webkitSpeechRecognition)
 
     if (!SpeechRecognition) {
+      setVoiceError("Voice input requires Chrome or Edge browser with microphone permission.")
       toast.error("Voice input is not supported in this browser. Please use Chrome or Edge.")
       return
     }
@@ -150,6 +156,11 @@ export function ChatPanel({
     recognition.continuous = false
     recognitionRef.current = recognition
     voiceBaseRef.current = draft
+    setVoiceError("")
+    ;(recognition as unknown as { onstart: (() => void) | null }).onstart = () => {
+      setListening(true)
+      setVoiceError("")
+    }
 
     recognition.onresult = (event: SpeechRecognitionEvent) => {
       let transcript = ""
@@ -162,11 +173,11 @@ export function ChatPanel({
       setDraft(base ? `${base} ${next}` : next)
     }
     (recognition as unknown as { onerror: (e: { error?: string }) => void }).onerror = (event) => {
-      if (event?.error === "not-allowed") {
-        toast.error("Microphone permission denied. Please allow microphone access.")
-      } else {
-        toast.error("Voice input error. Please try again.")
-      }
+      const msg = event?.error === "not-allowed"
+        ? "Please allow microphone access in your browser address bar"
+        : `Microphone error: ${event?.error ?? "unknown"}`
+      setVoiceError(msg)
+      toast.error(msg)
       setListening(false)
     }
     recognition.onend = () => {
@@ -217,6 +228,26 @@ export function ChatPanel({
     URL.revokeObjectURL(url)
   }, [messages, workspace.name])
 
+  const handleShare = useCallback(async () => {
+    if (!activeSessionId) {
+      toast.error("Start a chat first to share it.")
+      return
+    }
+    try {
+      const res = await fetch("/api/sessions/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: activeSessionId }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Share failed")
+      await navigator.clipboard.writeText(data.shareUrl)
+      toast.success("Public share link copied!")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to share")
+    }
+  }, [activeSessionId])
+
   useEffect(() => {
     if (streamText) {
       scrollToBottom()
@@ -245,6 +276,7 @@ export function ChatPanel({
         body: JSON.stringify({
           messages: [...messages, userMsg],
           workspaceId: workspace.id,
+          compareDocumentIds: compareDocIds,
         }),
       })
 
@@ -329,7 +361,7 @@ export function ChatPanel({
       toast.error(err instanceof Error ? err.message : "Failed to send message")
       console.error(err)
     }
-  }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
+  }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh, compareDocIds])
 
   return (
     <div className="flex h-full flex-col bg-white/85 dark:bg-[#1A0E33]/75 min-w-0 font-sans relative">
@@ -360,6 +392,11 @@ export function ChatPanel({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {compareDocIds.length >= 2 && (
+            <span className="text-[10px] px-2 py-1 rounded-full bg-amber-400 text-slate-950 font-semibold">
+              Comparing {compareDocIds.length} Documents
+            </span>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -368,6 +405,15 @@ export function ChatPanel({
           >
             <Download size={14} className="mr-1.5" />
             Export
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleShare}
+            className="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-2.5"
+          >
+            <Share2 size={14} className="mr-1.5" />
+            Share
           </Button>
           <Button
             variant="ghost"
@@ -452,6 +498,7 @@ export function ChatPanel({
                     </div>
                     <div className="flex items-center gap-2 mt-3 pt-2 border-t border-white/[0.06]">
                       <CopyButton text={message.text} />
+                      <SpeakButton text={message.text} />
                     </div>
                   </div>
                   {message.citations && message.citations.length > 0 && message.text !== "I couldn't find the answer to that in your uploaded documents." && (
@@ -579,8 +626,8 @@ export function ChatPanel({
             onClick={handleToggleVoice}
             disabled={streaming}
             className={cn(
-              "relative p-1 z-10 transition-colors",
-              listening ? "bg-amber-400 text-slate-950 animate-pulse ring-2 ring-amber-400/50 rounded-full" : "text-slate-600 dark:text-[#94A3B8] hover:text-white",
+              "relative z-20 cursor-pointer p-1 transition-colors",
+              listening ? "bg-red-500 text-white animate-pulse ring-4 ring-red-500/30 rounded-full" : "text-slate-600 dark:text-[#94A3B8] hover:text-white",
               streaming && "opacity-50"
             )}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
@@ -589,7 +636,17 @@ export function ChatPanel({
             {listening && <span className="absolute -inset-1 rounded-full bg-red-500/20 animate-ping" />}
             {listening ? <MicOff size={18} className="relative z-10" /> : <Mic size={18} />}
           </button>
-          {listening && <span className="text-[10px] font-medium text-red-300 animate-pulse">Listening...</span>}
+          {compareDocIds.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => setDraft("Compare key differences across selected documents")}
+              className="text-[10px] px-2 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 whitespace-nowrap"
+            >
+              Compare key differences
+            </button>
+          )}
+          {listening && <span className="text-[10px] font-medium text-red-300 animate-pulse">Listening... Speak now</span>}
+          {voiceError && <span className="text-[10px] text-amber-400">{voiceError}</span>}
           <input
             ref={fileInput}
             type="file"
@@ -654,6 +711,33 @@ const CopyButton = ({ text }: { text: string }) => {
       ) : (
         <Copy size={16} />
       )}
+    </button>
+  )
+}
+
+const SpeakButton = ({ text }: { text: string }) => {
+  const [speaking, setSpeaking] = useState(false)
+  const handleSpeak = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return
+    if (speaking) {
+      window.speechSynthesis.cancel()
+      setSpeaking(false)
+      return
+    }
+    window.speechSynthesis.cancel()
+    const clean = text.replace(/[#*_>\[\]\(\)]/g, " ").replace(/Source:\s*/g, "Source ").replace(/\s+/g, " ").trim()
+    const utter = new SpeechSynthesisUtterance(clean)
+    const voices = window.speechSynthesis.getVoices()
+    const preferred = voices.find((v) => /female|zira|samantha|google us english/i.test(v.name))
+    if (preferred) utter.voice = preferred
+    utter.onend = () => setSpeaking(false)
+    utter.onerror = () => setSpeaking(false)
+    setSpeaking(true)
+    window.speechSynthesis.speak(utter)
+  }
+  return (
+    <button onClick={handleSpeak} className="text-xs text-[#94A3B8] hover:text-amber-400 px-2 py-1 rounded-md" title={speaking ? "Stop reading" : "Read aloud"}>
+      {speaking ? <Square size={16} className="text-amber-400" /> : <Volume2 size={16} />}
     </button>
   )
 }

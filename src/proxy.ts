@@ -30,9 +30,10 @@ export async function proxy(request: NextRequest) {
   const isLogin = request.nextUrl.pathname === "/login"
   const isChat = request.nextUrl.pathname === "/chat"
   const isApi = request.nextUrl.pathname.startsWith("/api/")
+  const isShare = request.nextUrl.pathname.startsWith("/share")
   const isAuthPage = isLogin
 
-  if (!isApi && !isAuthPage && !isChat) {
+  if (!isApi && !isAuthPage && !isChat && !isShare) {
     const {
       data: { user },
     } = await supabase.auth.getUser()
