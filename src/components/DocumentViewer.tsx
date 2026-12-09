@@ -336,7 +336,7 @@ export function DocumentViewer({
             size="sm"
             onClick={handleSummarize}
             disabled={!workspaceId || (!file && !documentId) || summaryLoading}
-            className="text-xs border-purple-600/30 bg-purple-600/10 text-purple-200 hover:bg-purple-600/20 hover:text-white px-2.5"
+             className="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-medium px-2.5"
           >
             {summaryLoading ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Sparkles size={14} className="mr-1.5" />}
             Summarize

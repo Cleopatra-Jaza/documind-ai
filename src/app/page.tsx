@@ -5,10 +5,10 @@ import { Sparkles, FileText, Shield, Clock, Globe, BarChart3, ArrowRight } from 
 import { Button } from "@/components/ui/button"
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion"
 import { useRef, useState } from "react"
-
 export default function HomePage() {
   const router = useRouter()
   const containerRef = useRef<HTMLDivElement>(null)
+  const [demoLoading, setDemoLoading] = useState(false)
   const mx = useMotionValue(0)
   const my = useMotionValue(0)
   const sx = useSpring(mx, { stiffness: 60, damping: 20 })
@@ -26,6 +26,19 @@ export default function HomePage() {
 
   const orbX = useTransform(sx, (v) => v * 0.6)
   const orbY = useTransform(sy, (v) => v * 0.6)
+  const handleDemo = async () => {
+    setDemoLoading(true)
+    try {
+      const res = await fetch("/api/demo", { method: "POST" })
+      if (!res.ok) throw new Error("demo failed")
+      router.push("/chat")
+      router.refresh()
+    } catch {
+      router.push("/login")
+    } finally {
+      setDemoLoading(false)
+    }
+  }
   const tiltX = useTransform(sy, (v) => -v * 0.4)
   const tiltY = useTransform(sx, (v) => v * 0.4)
 
@@ -39,7 +52,7 @@ export default function HomePage() {
   ]
 
   return (
-    <div ref={containerRef} onMouseMove={handleMove} className="flex h-[100dvh] flex-col bg-[#0E0620] text-slate-100" style={{ perspective: "1200px" }}>
+    <div ref={containerRef} onMouseMove={handleMove} className="flex h-[100dvh] flex-col bg-[#0E0620] text-slate-100 scroll-smooth" style={{ perspective: "1200px" }}>
       <header className="h-14 flex items-center justify-between px-6 shrink-0 border-b border-purple-200/20 relative z-10">
         <div className="flex items-center gap-3">
           <motion.div animate={{ y: [-2, 2, -2], rotate: [0, 2, 0, -2, 0] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className="relative">
@@ -51,7 +64,7 @@ export default function HomePage() {
           <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-200">
             <a href="#features" className="hover:text-purple-400 transition-colors">Features</a>
             <a href="#architecture" className="hover:text-purple-400 transition-colors">Architecture</a>
-            <a href="#demo" className="hover:text-purple-400 transition-colors">Live Demo</a>
+            <a href="#live-demo" className="hover:text-purple-400 transition-colors">Live Demo</a>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -164,7 +177,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="demo" className="py-20 px-6 relative z-10">
+      <section id="architecture" className="py-20 px-6 relative z-10">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-purple-200/40 bg-purple-600/10 text-purple-500 text-xs font-medium w-fit mb-6">
+            <Sparkles size={14} /> Architecture
+          </div>
+          <div className="grid md:grid-cols-4 gap-4">
+            {[
+              { t: "Inngest Async Ingestion & LlamaParse OCR", c: "bg-purple-600" },
+              { t: "pgvector + FTS Hybrid RRF Search", c: "bg-amber-400" },
+              { t: "Cohere Rerank-v3.5 + Semantic Cache", c: "bg-purple-600" },
+              { t: "Gemini 2.5 Flash Streaming with Page Citations", c: "bg-amber-400" },
+            ].map((s, i) => (
+              <div key={i} className={`rounded-2xl p-5 text-white ${s.c} shadow-lg`}>
+                <div className="text-xs font-semibold mb-1">Stage {i + 1}</div>
+                <div className="text-sm font-medium">{s.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="live-demo" className="py-20 px-6 relative z-10">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative rounded-2xl border border-white/[0.08] bg-gradient-to-br from-purple-600/10 to-violet-500/10 backdrop-blur-sm p-8 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)]">
             <div className="flex flex-col items-center text-center">
@@ -174,8 +208,8 @@ export default function HomePage() {
               </div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">Try DocuMind in Seconds</h2>
               <p className="text-slate-600 dark:text-slate-400 mb-6">No signup required. Launch a live workspace seeded with HR policy documents.</p>
-              <Button onClick={() => {}} className="bg-gradient-to-r from-purple-600 to-violet-700 hover:from-purple-500 hover:to-violet-600 text-white font-semibold px-8 py-3 shadow-lg shadow-purple-600/25">
-                Launch Live Demo <ArrowRight size={18} />
+              <Button onClick={handleDemo} disabled={demoLoading} className="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-8 py-3 shadow-lg shadow-purple-600/25">
+                {demoLoading ? "Launching..." : "Launch Live Demo"} <ArrowRight size={18} />
               </Button>
             </div>
           </motion.div>

@@ -351,7 +351,7 @@ export function Sidebar({
         <div className="mt-4">
           <Button
             variant="outline"
-            className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-purple-200/50 text-purple-950 hover:bg-purple-50 hover:border-purple-300 hover:text-purple-600 flex items-center justify-center gap-2"
+            className="w-full mb-6 px-4 py-2.5 text-sm font-medium border-amber-400/60 text-slate-950 bg-amber-400 hover:bg-amber-300 flex items-center justify-center gap-2 font-semibold shadow-lg shadow-amber-400/20"
             onClick={() => {
               setNewWorkspaceName("")
               setImportError("")
@@ -400,9 +400,9 @@ export function Sidebar({
                   onClick={() => onWorkspaceChange(ws.id)}
                   className={cn(
                     "flex items-center gap-3 w-full px-3.5 py-2.5 text-sm rounded-lg transition-all",
-                    active
-                      ? "bg-purple-600/20 text-purple-900 font-semibold shadow-sm border-l-2 border-purple-600"
-                      : "text-slate-600 hover:bg-purple-50 hover:border-purple-200 border-transparent px-3.5 py-2.5 dark:text-slate-300 dark:hover:bg-white/5",
+                     active
+                       ? "bg-amber-400 text-slate-950 font-semibold shadow-sm border-l-2 border-amber-500"
+                       : "text-slate-600 hover:bg-purple-50 hover:border-purple-200 border-transparent px-3.5 py-2.5 dark:text-slate-300 dark:hover:bg-white/5",
                   )}
                 >
                   <LayoutDashboard size={17} className={active ? "text-purple-700" : "text-slate-400"} />

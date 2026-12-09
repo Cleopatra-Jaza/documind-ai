@@ -356,7 +356,7 @@ export function ChatPanel({
             <div className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-white tracking-tight">{workspace.name}</div>
+            <div className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{workspace.name}</div>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="h-2 w-2 rounded-full bg-[#22c55e] animate-pulse" />
               <span className="text-[#94A3B8]">DocuMind Assistant • Online</span>
