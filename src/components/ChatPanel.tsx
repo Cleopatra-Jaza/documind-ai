@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from "framer-motion"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { toast } from "sonner"
 
 export interface ChatMessage {
@@ -71,16 +70,6 @@ const SpeechRecognitionGlobal = (typeof window !== "undefined" &&
   webkitSpeechRecognition?: SpeechRecognitionCtor
 }
 
-const BOT_AVATAR = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="8" r="5" />
-    <path d="M8 13h8" />
-    <path d="M10 3v4" />
-    <path d="M14 3v4" />
-    <rect x="9" y="17" width="6" height="2" rx="1" />
-  </svg>
-)
-
 interface ChatPanelProps {
   workspace: { id: string; name: string; file: string; page: number }
   messages: ChatMessage[]
@@ -122,8 +111,9 @@ export function ChatPanel({
   const [streamText, setStreamText] = useState("")
   const [listening, setListening] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
-  const recognitionRef = useRef<SpeechRecognition | null>(null)
+  const [avatarError, setAvatarError] = useState(false)
   const voiceBaseRef = useRef("")
+  const recognitionRef = useRef<SpeechRecognition | null>(null)
 
   useEffect(() => {
     return () => {
@@ -349,16 +339,39 @@ export function ChatPanel({
         <div className="flex items-center gap-3">
           <div className="relative">
             <motion.div
-              className="absolute -inset-1.5 rounded-full bg-purple-600/25 blur-md"
-              animate={{ scale: [1, 1.18, 1], opacity: [0.45, 0.8, 0.45] }}
-              transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute -inset-2 rounded-2xl bg-gradient-to-br from-amber-400/30 via-purple-600/30 to-amber-400/30 blur-md"
+              animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.9, 0.5] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
             />
-            <div className="relative z-10">
-              <Avatar className="bg-white dark:bg-[#0f1117] border border-purple-600/30 relative z-10 w-10 h-10 ring-2 ring-purple-600/30 shadow-[0_0_18px_rgba(168,85,247,0.45)]">
-                <AvatarFallback className="text-[#a855f7] bg-white dark:bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
-              </Avatar>
+            <div className="relative z-10 w-14 h-14 rounded-2xl ring-2 ring-amber-400/80 shadow-lg shadow-purple-500/30 overflow-hidden bg-gradient-to-br from-[#2a1650] to-[#120826]">
+              {!avatarError ? (
+                <img
+                  src="/lady-robo-avatar.png"
+                  alt="DocuMind Lady AI Assistant"
+                  className="w-full h-full object-cover object-top"
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                <svg viewBox="0 0 64 64" className="w-full h-full">
+                  <defs>
+                    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#facc15" />
+                      <stop offset="100%" stopColor="#9333ea" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="64" height="64" fill="#1a0e33" />
+                  <circle cx="32" cy="24" r="12" fill="url(#lg)" opacity="0.9" />
+                  <rect x="20" y="36" width="24" height="18" rx="8" fill="url(#lg)" opacity="0.8" />
+                  <circle cx="27" cy="22" r="2.5" fill="#fff" />
+                  <circle cx="37" cy="22" r="2.5" fill="#fff" />
+                  <circle cx="27.8" cy="22.5" r="1.2" fill="#9333ea" />
+                  <circle cx="37.8" cy="22.5" r="1.2" fill="#9333ea" />
+                  <path d="M27 29 Q32 32 37 29" stroke="#fff" strokeWidth="1.5" fill="none" />
+                  <rect x="30" y="10" width="4" height="4" rx="1" fill="#facc15" />
+                </svg>
+              )}
             </div>
-            <div className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />
+            <div className="absolute -right-1 -bottom-1 h-3 w-3 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />
           </div>
           <div>
             <div className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">{workspace.name}</div>
@@ -420,7 +433,7 @@ export function ChatPanel({
                 <div className="relative shrink-0">
                   <div className="absolute -inset-1 rounded-full bg-purple-600/25 blur-md" />
                   <div className="relative flex h-11 w-11 items-center justify-center rounded-full bg-purple-600/20 border border-purple-600/40 ring-2 ring-purple-600/25 shadow-[0_0_18px_rgba(168,85,247,0.45)] text-[#a855f7]">
-                    {BOT_AVATAR}
+                    <span className="text-amber-400 text-lg">✦</span>
                   </div>
                 </div>
                 <div className="flex flex-col leading-none pt-1">
