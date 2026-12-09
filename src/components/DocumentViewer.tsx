@@ -318,13 +318,13 @@ export function DocumentViewer({
   }
 
   return (
-    <div className={cn("flex h-[100dvh] flex-col bg-[#1A0E33]/75 min-w-0", className)}>
-      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4 gap-3">
+    <div className={cn("flex h-[100dvh] flex-col bg-white/85 dark:bg-[#1A0E33]/75 min-w-0", className)}>
+      <header className="flex h-12 items-center justify-between shrink-0 border-b border-purple-200/20 bg-white/80 dark:bg-[#121826] px-4 gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <FileText size={18} className="text-[#a855f7] shrink-0" />
             <div className="flex flex-col leading-none min-w-0">
-              <div className="text-sm font-semibold text-white truncate">{displayFile}</div>
-              <div className="flex items-center gap-1 text-xs text-[#94A3B8]">
+              <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{displayFile}</div>
+              <div className="flex items-center gap-1 text-xs text-slate-600 dark:text-[#94A3B8]">
                 <span aria-hidden="true">â€¢</span>
                 <span>Page {page}</span>
               </div>
@@ -345,7 +345,7 @@ export function DocumentViewer({
             <select
               value={selectedDocumentId || documentId || ""}
               onChange={(e) => handleDocumentSelect(e.target.value)}
-              className="text-xs border border-white/15 bg-[#0f1420] text-[#A1A1AA] px-2 py-1.5 rounded-lg focus:border-[#3b82f6] outline-none max-w-[140px]"
+              className="text-xs border border-purple-200/40 bg-white dark:bg-[#0f1420] text-purple-900 dark:text-[#A1A1AA] px-2 py-1.5 rounded-lg focus:border-purple-600 outline-none max-w-[140px]"
             >
               {allDocuments.map((doc) => (
                 <option key={doc.id} value={doc.id}>
@@ -358,23 +358,23 @@ export function DocumentViewer({
         </div>
       </header>
 
-      <div className="flex-1 flex items-start justify-center bg-[#0c1018]/60 p-5 overflow-hidden">
+      <div className="flex-1 flex items-start justify-center bg-white/80 dark:bg-[#0c1018]/60 p-5 overflow-hidden">
         <div className="w-full max-w-[420px] xl:max-w-[440px] [perspective:1200px]">
           <div className="mb-3 flex items-center gap-2">
             <div className="relative flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 dark:text-[#94A3B8]" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search in page..."
-                className="w-full rounded-lg border border-white/10 bg-[#0f1522]/90 py-2 pl-8 pr-16 text-xs text-[#E2E8F0] placeholder-[#64748B] outline-none focus:border-blue-500/50"
+                className="w-full rounded-lg border border-purple-200/30 bg-white/80 dark:bg-[#0f1522]/90 py-2 pl-8 pr-16 text-xs text-slate-900 dark:text-[#E2E8F0] placeholder-[#64748B] outline-none focus:border-purple-500/50"
               />
               {searchQuery && (
                 <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-                  <span className="text-[10px] text-[#94A3B8]">{visibleChunks.length}</span>
+                  <span className="text-[10px] text-slate-600 dark:text-[#94A3B8]">{visibleChunks.length}</span>
                   <button
                     onClick={() => setSearchQuery("")}
-                    className="text-[#64748B] hover:text-white"
+                    className="text-slate-600 dark:text-[#94A3B8] hover:text-white"
                     aria-label="Clear search"
                   >
                     <X size={14} />
@@ -390,22 +390,22 @@ export function DocumentViewer({
                 initial={{ opacity: 0, y: -8, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                className="mb-3 rounded-xl border border-white/10 bg-[#121a2a]/90 backdrop-blur-xl p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
+                className="mb-3 rounded-xl border border-purple-200/40 bg-white/80 dark:bg-[#121a2a]/90 backdrop-blur-xl p-4 shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-purple-600 flex items-center gap-1.5">
                       <Sparkles size={13} /> AI Summary
                     </div>
-                    <div className="text-[11px] text-[#94A3B8] mt-1">{summaryData?.fileName || displayFile}</div>
+                    <div className="text-[11px] text-slate-600 dark:text-[#94A3B8] mt-1">{summaryData?.fileName || displayFile}</div>
                   </div>
-                  <button onClick={() => setSummaryOpen(false)} className="text-[#94A3B8] hover:text-white">
+                  <button onClick={() => setSummaryOpen(false)} className="text-slate-600 dark:text-[#94A3B8] hover:text-purple-600">
                     <X size={15} />
                   </button>
                 </div>
                 {summaryLoading && (
-                  <div className="mt-3 flex items-center gap-2 text-sm text-[#A1A1AA]">
-                    <Loader2 size={15} className="animate-spin text-blue-400" />
+                  <div className="mt-3 flex items-center gap-2 text-sm text-slate-600 dark:text-[#A1A1AA]">
+                    <Loader2 size={15} className="animate-spin text-purple-600" />
                     Generating executive summary...
                   </div>
                 )}
@@ -415,15 +415,15 @@ export function DocumentViewer({
                 {summaryData && !summaryLoading && (
                   <div className="mt-3 space-y-3">
                     <div>
-                      <div className="text-[11px] font-semibold text-[#CBD5E1] mb-1">Executive Summary</div>
-                      <p className="text-sm leading-6 text-[#E2E8F0]">{summaryData.summary}</p>
+                      <div className="text-[11px] font-semibold text-slate-600 dark:text-[#CBD5E1] mb-1">Executive Summary</div>
+                      <p className="text-sm leading-6 text-slate-900 dark:text-[#E2E8F0]">{summaryData.summary}</p>
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold text-[#CBD5E1] mb-1">Key Takeaways</div>
+                      <div className="text-[11px] font-semibold text-slate-600 dark:text-[#CBD5E1] mb-1">Key Takeaways</div>
                       <ul className="space-y-1.5">
                         {summaryData.keyPoints.map((point, i) => (
-                          <li key={i} className="flex gap-2 text-sm text-[#CBD5E1]">
-                            <span className="text-blue-400 mt-0.5">â€¢</span>
+                          <li key={i} className="flex gap-2 text-sm text-slate-600 dark:text-[#CBD5E1]">
+                            <span className="text-purple-600 mt-0.5">â€¢</span>
                             <span>{point}</span>
                           </li>
                         ))}
@@ -441,8 +441,8 @@ export function DocumentViewer({
             style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
             className="relative"
           >
-            <div className="absolute inset-0 translate-x-2 translate-y-2 rounded-xl bg-white/5 border border-white/5" />
-            <div className="absolute inset-0 translate-x-1 translate-y-1 rounded-xl bg-white/8 border border-white/5" />
+            <div className="absolute inset-0 translate-x-2 translate-y-2 rounded-xl bg-purple-200/10 border border-purple-200/20" />
+            <div className="absolute inset-0 translate-x-1 translate-y-1 rounded-xl bg-purple-200/5 border border-purple-200/10" />
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${documentId ?? file}-${page}-${highlightedSnippet ?? "none"}`}

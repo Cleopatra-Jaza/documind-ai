@@ -442,8 +442,8 @@ export function DashboardClient() {
 
   if (!activeWorkspaceId) {
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-[#0f1117]">
-        <div className="text-sm text-[#94A3B8]">Loading workspace…</div>
+      <div className="flex h-[100dvh] items-center justify-center bg-white/80 dark:bg-[#1A0E33]/75">
+        <div className="text-sm text-slate-600 dark:text-[#94A3B8]">Loading workspace…</div>
       </div>
     )
   }

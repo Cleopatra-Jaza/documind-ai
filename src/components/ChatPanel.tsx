@@ -338,9 +338,9 @@ export function ChatPanel({
   }, [draft, streaming, messages, workspace.id, onUserMessage, onAssistantMessage, onUsageRefresh])
 
   return (
-    <div className="flex h-full flex-col bg-[#1A0E33]/75 min-w-0 font-sans relative">
+    <div className="flex h-full flex-col bg-white/85 dark:bg-[#1A0E33]/75 min-w-0 font-sans relative">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-600/70 to-transparent" />
-      <header className="flex h-12 items-center justify-between shrink-0 border-b border-white/[0.08] bg-[#121826] px-4">
+      <header className="flex h-12 items-center justify-between shrink-0 border-b border-purple-200/20 bg-white/80 dark:bg-[#121826] px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
             <motion.div
@@ -349,8 +349,8 @@ export function ChatPanel({
               transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
             />
             <div className="relative z-10">
-              <Avatar className="bg-[#0f1117] border border-purple-600/30 relative z-10 w-10 h-10 ring-2 ring-purple-600/30 shadow-[0_0_18px_rgba(168,85,247,0.45)]">
-                <AvatarFallback className="text-[#a855f7] bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
+              <Avatar className="bg-white dark:bg-[#0f1117] border border-purple-600/30 relative z-10 w-10 h-10 ring-2 ring-purple-600/30 shadow-[0_0_18px_rgba(168,85,247,0.45)]">
+                <AvatarFallback className="text-[#a855f7] bg-white dark:bg-[#0f1522]">{BOT_AVATAR}</AvatarFallback>
               </Avatar>
             </div>
             <div className="absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />
@@ -385,17 +385,17 @@ export function ChatPanel({
       </header>
 
       {processing.shown && (
-        <div className="shrink-0 border-b border-white/10 bg-[#161922]/60 px-4">
+        <div className="shrink-0 border-b border-purple-200/20 bg-white/80 dark:bg-[#161922]/60 px-4">
           <div className="flex items-center gap-3 px-1 py-2">
-            <span className="text-[#94A3B8] text-xs">Processing</span>
+            <span className="text-slate-600 dark:text-[#94A3B8] text-xs">Processing</span>
             <div className="flex-1">
               <div className="flex items-center justify-between text-xs mb-1">
-                <span className="text-[#A1A1AA]">{STEP_LABELS[processing.step ?? "ready"]}</span>
+                <span className="text-slate-600 dark:text-[#A1A1AA]">{STEP_LABELS[processing.step ?? "ready"]}</span>
                 <span className={`text-xs font-medium ${processing.step === "ready" ? "text-[#22c55e]" : "text-[#a855f7]"}`}>
                   {processing.step === "ready" ? "✓ ready" : `${STEP_PROGRESS[processing.step ?? "ready"]}%`}
                 </span>
               </div>
-              <div className="h-[3px] w-full rounded-full bg-[#0f1117] overflow-hidden">
+              <div className="h-[3px] w-full rounded-full bg-slate-200 dark:bg-[#0f1117] overflow-hidden">
                 <div
                   className="h-full bg-[#a855f7] transition-all duration-700 ease-out"
                   style={{ width: `${STEP_PROGRESS[processing.step ?? "ready"]}%` }}
@@ -450,7 +450,7 @@ export function ChatPanel({
                 </div>
               ) : (
                 <div className="max-w-[84%]">
-                  <div className="rounded-2xl border border-white/[0.08] bg-[#1A0E33]/90 backdrop-blur-sm text-slate-100 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+                  <div className="rounded-2xl border border-purple-200/40 dark:border-white/[0.08] bg-white dark:bg-[#1A0E33]/90 backdrop-blur-sm text-slate-900 dark:text-slate-100 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
                     <div className="text-sm leading-relaxed text-[#E2E8F0]">
                       {renderLines(message.text)}
                     </div>
@@ -505,7 +505,7 @@ export function ChatPanel({
                             variant="outline"
                             size="sm"
                             onClick={() => setDraft(suggestion)}
-                            className="text-xs border-purple-600/30 bg-[#0f1522] text-[#E4E4E7] hover:text-white hover:border-purple-600/70 hover:bg-purple-600/15 px-3.5 py-1.5 rounded-xl transition-colors hover:shadow-md hover:shadow-purple-950/20"
+                            className="text-xs border-purple-600/30 bg-white dark:bg-[#0f1522] text-purple-900 dark:text-[#E4E4E7] hover:text-purple-600 hover:border-purple-600/70 hover:bg-purple-600/15 px-3.5 py-1.5 rounded-xl transition-colors hover:shadow-md hover:shadow-purple-950/20"
                           >
                             <span className="mr-1.5 text-[11px]">✨</span>
                             {suggestion}
@@ -525,7 +525,7 @@ export function ChatPanel({
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 flex justify-start"
           >
-            <div className="rounded-2xl border border-white/[0.08] bg-[#161c2a]/90 px-4 py-3 shadow-sm inline-flex items-center gap-1.5">
+            <div className="rounded-2xl border border-purple-200/20 bg-white/80 dark:bg-[#161c2a]/90 px-4 py-3 shadow-sm inline-flex items-center gap-1.5">
               {[0, 1, 2].map((i) => (
                 <motion.span
                   key={i}
@@ -534,7 +534,7 @@ export function ChatPanel({
                   transition={{ duration: 0.9, repeat: Infinity, ease: "easeInOut", delay: i * 0.15 }}
                 />
               ))}
-              <span className="ml-2 text-xs text-[#94A3B8]">Thinking...</span>
+              <span className="ml-2 text-xs text-slate-600 dark:text-[#94A3B8]">Thinking...</span>
             </div>
           </motion.div>
         )}
@@ -544,7 +544,7 @@ export function ChatPanel({
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 flex justify-start"
           >
-            <div className="max-w-[84%] rounded-2xl border border-white/[0.08] bg-[#161c2a]/90 p-4 text-sm leading-relaxed text-[#CBD5E1] shadow-sm">
+            <div className="max-w-[84%] rounded-2xl border border-purple-200/20 bg-white dark:bg-[#161c2a]/90 p-4 text-sm leading-relaxed text-slate-900 dark:text-[#CBD5E1] shadow-sm">
               {renderLines(streamText)}
               <div className="mt-3 inline-flex items-center gap-1">
                 {[0, 1, 2].map((i) => (
@@ -561,12 +561,12 @@ export function ChatPanel({
         )}
       </div>
 
-      <footer className="shrink-0 border-t border-white/[0.08] bg-[#121826] px-4 py-3">
-        <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0f1522] px-3 py-2 focus-within:border-purple-600/60 focus-within:ring-1 focus-within:ring-[#a855f7]/40 shadow-inner shadow-black/20">
+      <footer className="shrink-0 border-t border-purple-200/20 bg-white/80 dark:bg-[#121826] px-4 py-3">
+        <div className="flex items-center gap-2 rounded-xl border border-purple-200/20 bg-white dark:bg-[#0f1522] px-3 py-2 focus-within:border-purple-600/60 focus-within:ring-1 focus-within:ring-[#a855f7]/40 shadow-inner shadow-black/20">
           <button
             onClick={() => fileInput.current?.click()}
             disabled={streaming}
-            className={cn("text-[#94A3B8] hover:text-white transition-colors p-1", streaming && "opacity-50")}
+            className={cn("text-slate-600 dark:text-[#94A3B8] hover:text-purple-600 transition-colors p-1", streaming && "opacity-50")}
             aria-label="Attach file"
           >
             <Paperclip size={18} />
@@ -576,7 +576,7 @@ export function ChatPanel({
             disabled={streaming}
               className={cn(
                 "relative p-1 transition-colors",
-                listening ? "text-fuchsia-400" : "text-[#94A3B8] hover:text-white",
+                listening ? "text-fuchsia-400" : "text-slate-600 dark:text-[#94A3B8] hover:text-white",
                 streaming && "opacity-50"
               )}
             aria-label={listening ? "Stop voice input" : "Start voice input"}
@@ -609,7 +609,7 @@ export function ChatPanel({
             }}
             disabled={streaming}
             placeholder="Ask DocuMind Assistant…"
-            className="flex-1 min-w-0 bg-transparent text-sm text-[#E2E8F0] placeholder-[#64748B] outline-none"
+            className="flex-1 min-w-0 bg-transparent text-sm text-slate-900 dark:text-[#E2E8F0] placeholder-[#64748B] outline-none"
           />
             <Button
               disabled={!draft.trim() || streaming}
