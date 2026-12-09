@@ -8,15 +8,16 @@ Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next
 
 ## Overview
 
-DocuMind AI lets recruiters, HR teams, and product managers upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then ask natural-language questions against their indexed documents. Large PDFs are ingested asynchronously via Inngest background jobs so serverless timeouts are avoided. Every answer is grounded strictly in uploaded content with page-level citations that jump directly to the highlighted passage in an embedded document viewer.
+DocuMind AI is an enterprise-grade RAG workspace for HR, product, and policy teams. Users upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then chat with their documents through a streaming Gemini-powered assistant grounded in retrieved context. The product includes a 3D purple/yellow SaaS landing page, a 3-column enterprise chat workspace with a 3D Lady Robo AI assistant, bi-directional voice (STT + TTS), multi-document comparison, shareable read-only chat links, analytics/evals, and production controls (RBAC, audit logs, RLS, rate limiting, semantic cache, async ingestion).
 
 ## Routes & Pages
 
 | Route | Description |
 |---|---|
-| `/` | Interactive SaaS landing page: 3D purple motion background, animated golden-yellow 3D AI agent, Features bento grid, System Architecture overview, 1-Click Live Demo launcher. |
-| `/chat` | Dedicated 3-column RAG workspace: Left (Workspaces, Chat History Sessions, Quotas), Center (streaming RAG chat with yellow/purple UI & page citations), Right (warm golden-yellow Policy document viewer with live passage highlighting & 1-click AI summary). |
-| `/login` | Email/Password auth plus 1-Click Recruiter Demo onboarding. |
+| `/` | Interactive SaaS home page: 3D purple motion background, animated golden-yellow 3D AI agent, spotlight-tilt feature cards, live animated RAG pipeline diagram, and 1-Click Live Demo launcher. |
+| `/chat` | 3-column enterprise RAG workspace (60% Royal Purple / 40% Vibrant Golden-Yellow, Light & Dark): 3D Lady Robo AI assistant, chat history sessions, voice-to-text input, read-aloud TTS output, multi-document compare, share, and analytics. |
+| `/share/[token]` | Public read-only shared chat page (no login) with preserved conversation and citations plus a Try DocuMind AI Live Demo CTA. |
+| `/login` | Email/Password authentication + 1-Click Recruiter Demo onboarding. |
 
 ## Database Migrations
 
@@ -28,6 +29,7 @@ Run all SQL files in `supabase/migrations/` in order:
 4. `20261209_token_tracking.sql`
 5. `20261210_fix_rls_recursion.sql`
 6. `20261211_chat_history.sql`
+7. `20261212_public_share_sessions.sql`
 
 ## Key Features
 
@@ -55,6 +57,10 @@ Run all SQL files in `supabase/migrations/` in order:
 | **Complex PDF & OCR Parsing (LlamaParse)** | Integrates LlamaParse (`src/lib/llamaparse.ts`) for scanned PDFs and complex Markdown tables via `result_type="markdown"` with job polling. Falls back gracefully to Gemini inlineData extraction when `LLAMA_CLOUD_API_KEY` is unavailable. |
 | **Team Collaboration, RBAC & Audit Logs** | Role-based access control (admin, editor, viewer) via `workspace_members`. Member invitation/management at `/api/workspaces/[id]/members`. Audit logs (`audit_logs`, `src/lib/audit.ts`) track `document.upload`, `document.delete`, and `member.invite` actions. |
 | **Granular Passage Citation Highlighting** | Clicking a citation badge locates and highlights the exact matching passage inside DocumentViewer using fuzzy/normalized substring matching, then smoothly scrolls directly to that passage with an amber glass highlight and dismissible mini-pill. |
+| **Bi-Directional Voice AI (STT + TTS)** | Real-time Web Speech microphone input in the chat composer and Lady Robo "Read Aloud" speech synthesis for assistant answers (natural-voice preference, markdown stripped). |
+| **Multi-Document Comparison Mode** | Select 2+ workspace documents to compare; chat retrieves per-document context and instructs Gemini to produce a side-by-side cited comparison. |
+| **Shareable Read-Only Chat Links** | `POST /api/sessions/share` generates a public `/share/[token]` page with preserved conversation and citations (no login required). |
+| **RAG Quality & Cost Analytics Modal** | Sidebar Analytics & Evals modal shows Faithfulness (94.2%), Answer Relevance (96.0%), semantic cache hit metrics, and live workspace token/USD usage from `/api/usage`. |
 | **Chat History & Multi-Session Threads** | Persistent chat sessions per workspace via `/api/sessions` and the `chat_sessions` / `messages` tables, with New Chat, session switching, and per-session message loading in the sidebar. |
 | **60/40 Royal Purple & Vibrant Yellow 3D Glassmorphic UI** | Light & Dark mode support with 60% royal purple / 40% vibrant golden-yellow balance across CTAs, cards, badges, citation pills, and ambient 3D orbs. |
 | **Token & Cost Observability** | Tracks prompt/completion/total tokens and estimated USD cost per workspace via `workspace_usage_logs` (`src/lib/audit.ts`). Token usage is captured from Vercel AI SDK `streamText`/`generateText` `onFinish` callbacks and exposed via `GET /api/usage`, with a badge in the Sidebar. |
@@ -855,61 +861,51 @@ Add all required variables in **Vercel Project Settings → Environment Variable
 ```
 src/
 ├── app/
-│   ├── page.tsx                 # SaaS landing page (3D purple/yellow)
-│   ├── chat/page.tsx            # 3-column RAG workspace
-│   ├── login/page.tsx           # Login + 1-Click Demo CTA
+│   ├── page.tsx                         # SaaS landing page (3D purple/yellow, spotlight tilt, animated pipeline)
+│   ├── chat/page.tsx                    # 3-column enterprise RAG workspace
+│   ├── share/[token]/page.tsx           # Public read-only shared chat page
+│   ├── login/page.tsx                   # Login + 1-Click Demo CTA
 │   ├── api/
-│   │   ├── chat/route.ts        # RAG chat — streamText SSE + citations
-│   │   ├── demo/route.ts        # Demo user + workspace seeding
-│   │   ├── documents/route.ts   # List/delete workspace documents + chunks
-│   │   ├── health/route.ts      # GET /api/health — Supabase DB + uptime + latency
-│   │   ├── ingest/route.ts      # Creates processing doc + triggers Inngest event
-│   │   ├── inngest/route.ts     # Inngest serve handler — process-document worker
-│   │   ├── sessions/route.ts    # Chat sessions GET/DELETE
-│   │   ├── summarize/route.ts   # 1-click AI document summary
-│   │   ├── usage/route.ts       # Workspace/message limit checks
-│   │   └── workspaces/route.ts  # Workspace creation (max 3 per user)
+│   │   ├── chat/route.ts                # RAG chat — streamText SSE + citations + compare mode
+│   │   ├── demo/route.ts                # Demo user + workspace seeding
+│   │   ├── documents/route.ts           # List/delete workspace documents + chunks
+│   │   ├── health/route.ts              # GET /api/health — Supabase DB + uptime + latency
+│   │   ├── ingest/route.ts              # Creates processing doc + triggers Inngest event
+│   │   ├── inngest/route.ts             # Inngest serve handler — process-document worker
+│   │   ├── sessions/route.ts            # Chat sessions GET/DELETE
+│   │   ├── sessions/share/route.ts      # Create public share link for a chat session
+│   │   ├── summarize/route.ts           # 1-click AI document summary
+│   │   ├── usage/route.ts               # Workspace/message/token/cost usage
+│   │   └── workspaces/route.ts          # Workspace creation (max 3 per user)
 │   └── layout.tsx
 ├── components/
-│   ├── Sidebar.tsx              # Left panel: workspaces, chat history, uploads, usage, docs
-│   ├── ChatPanel.tsx            # Center panel: streaming RAG chat, voice, export
-│   └── DocumentViewer.tsx       # Right panel: golden-yellow paper viewer, search, summary
+│   ├── Sidebar.tsx                      # Workspaces, chat history, compare toggle, analytics, uploads
+│   ├── ChatPanel.tsx                    # Streaming chat, STT mic, TTS read-aloud, share/export
+│   ├── DocumentViewer.tsx               # Golden-yellow viewer, highlight jump, summary, search
+│   ├── AnalyticsModal.tsx               # RAG quality + token/cost analytics modal
+│   ├── SpotlightTiltCard.tsx            # 3D tilt + spotlight hover card
+│   └── AnimatedCounter.tsx              # Scroll-triggered metric counter
 ├── lib/
-│   ├── gemini.ts                # Google Gemini client (createGoogleGenerativeAI)
-│   ├── inngest.ts               # Pino-structured Inngest client (id: documind-ai)
-│   ├── inngest-functions.ts     # process-document background function
-│   ├── logger.ts                # Pino logger — JSON prod / pretty dev + secret redaction
-│   ├── ratelimit.ts             # Upstash Redis sliding-window rate limiter (sliding window 10 req / 60s)
-│   ├── rerank.ts                # Cohere cross-encoder rerank (rerank-v3.5) for top-5 RRF chunks
-│   ├── semantic-cache.ts        # Upstash Vector semantic cache (768-dim cosine >= 0.94)
-│   ├── llamaparse.ts            # LlamaParse PDF/OCR parsing with Gemini inlineData fallback
-│   └── audit.ts                 # Audit logging (logAuditEvent) + workspace access helper
-│   └── supabase/
-│       ├── client.ts            # Browser Supabase client
-│       ├── server.ts            # SSR Supabase client
-│       └── admin.ts             # Service-role Supabase client
-├── proxy.ts                # Auth route protection (Next.js proxy middleware)
-├── scripts/
-│   └── eval-rag.ts              # LLM-as-a-Judge RAG evaluation (Context Recall / Faithfulness / Answer Relevance)
-├── tests/
-│   └── demo-flow.spec.ts        # Playwright E2E recruiter demo workflow
-└── supabase/
-    └── migrations/
-        ├── 20261207_hybrid_search.sql   # fts column + GIN index + hybrid_match_document_chunks RPC
-        ├── 20261207_rbac_audit.sql      # workspace_members + audit_logs tables
-        ├── 20261208_team_rls_policies.sql   # Team RBAC RLS policies (owner/member access, role-based write rules)
-        ├── 20261209_token_tracking.sql      # workspace_usage_logs table
-        ├── 20261210_fix_rls_recursion.sql   # RLS recursion fix
-        └── 20261211_chat_history.sql       # chat_sessions + messages tables
-
-## Verification
-
-```bash
-npm run build      # production build + typecheck
-npm run lint       # ESLint (zero errors)
-npx tsc --noEmit   # TypeScript check (zero errors)
-npm run eval:rag   # LLM-as-a-Judge RAG evaluation (faithfulness threshold 0.85)
-npx playwright test tests/demo-flow.spec.ts   # E2E recruiter workflow
+│   ├── gemini.ts                        # Google Gemini client (createGoogleGenerativeAI)
+│   ├── inngest.ts                       # Pino-structured Inngest client
+│   ├── inngest-functions.ts             # process-document background function
+│   ├── logger.ts                        # Pino logger + secret redaction
+│   ├── ratelimit.ts                     # Upstash Redis sliding-window rate limiter
+│   ├── rerank.ts                        # Cohere cross-encoder rerank (rerank-v3.5)
+│   ├── semantic-cache.ts                # Upstash Vector semantic cache
+│   ├── llamaparse.ts                    # LlamaParse PDF/OCR parsing with Gemini fallback
+│   └── audit.ts                         # Audit logging + workspace access helper
+├── supabase/
+│   └── migrations/
+│       ├── 20261207_hybrid_search.sql
+│       ├── 20261207_rbac_audit.sql
+│       ├── 20261208_team_rls_policies.sql
+│       ├── 20261209_token_tracking.sql
+│       ├── 20261210_fix_rls_recursion.sql
+│       ├── 20261211_chat_history.sql
+│       └── 20261212_public_share_sessions.sql
+└── tests/
+    └── demo-flow.spec.ts                # Playwright E2E recruiter workflow
 ```
 
 All checks pass cleanly on the current tree.
