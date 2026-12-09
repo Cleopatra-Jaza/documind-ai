@@ -508,7 +508,8 @@ export function DashboardClient() {
   return (
     <div
       className={cn(
-        "relative flex h-[100dvh] w-full overflow-hidden p-3 gap-3 transition-colors duration-500",
+        "relative h-[100dvh] w-full overflow-hidden transition-colors duration-500",
+        isMobile ? "flex flex-col p-0 gap-0" : "flex flex-row p-3 gap-3",
         theme === "dark"
           ? "bg-[#120826] text-slate-100"
           : "bg-[#eef3fb] text-slate-900"
@@ -522,10 +523,10 @@ export function DashboardClient() {
       </div>
       <Toaster />
       {isMobile && (
-        <div className="fixed inset-x-0 top-0 z-40 flex items-center justify-between px-3 py-2 border-b backdrop-blur-md bg-[#120826]/90 dark:bg-white/90">
+        <div className="sticky top-0 z-40 shrink-0 flex items-center justify-between px-3 py-2 border-b backdrop-blur-md bg-[#120826]/90 dark:bg-white/90">
           <button
             onClick={() => setMobileSidebarOpen(true)}
-            className="p-2 rounded-md text-white dark:text-slate-900 hover:bg-white/20 dark:hover:bg-black/10"
+            className="p-2.5 min-w-[44px] min-h-[44px] rounded-md text-white dark:text-slate-900 hover:bg-white/20 dark:hover:bg-black/10"
             aria-label="Menu"
           >
             {mobileSidebarOpen ? <X size={20} /> : <Menu size={20} />}
@@ -570,16 +571,19 @@ export function DashboardClient() {
         )}
       />
       {isMobile && mobileSidebarOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 flex flex-col max-h-full">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={() => setMobileSidebarOpen(false)} aria-label="Close drawer" />
-          <div className="relative w-[85vw] max-w-md h-full bg-[#120826]/95 dark:bg-white/95 border-l border-white/20 dark:border-black/20 overflow-y-auto shadow-2xl text-slate-100 dark:text-slate-900">
-            <button
-              onClick={() => setMobileSidebarOpen(false)}
-              className="absolute left-[-10px] top-3 -z-10 p-2 rounded-md bg-[#120826]/90 dark:bg-white/90 text-white dark:text-slate-900 shadow-lg"
-              aria-label="Close sidebar"
-            >
-              <X size={18} />
-            </button>
+        <>
+          <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMobileSidebarOpen(false)} aria-label="Close drawer" />
+          <aside className="fixed inset-y-0 left-0 z-50 w-72 md:hidden flex flex-col h-full bg-[#120826]/95 dark:bg-white/95 border-r border-white/20 dark:border-black/20 overflow-hidden shadow-2xl text-slate-100 dark:text-slate-900">
+            <div className="flex items-center justify-between shrink-0 px-4 py-3 border-b border-white/10 dark:border-black/10">
+              <span className="font-semibold text-white dark:text-slate-900">Navigation</span>
+              <button
+                onClick={() => setMobileSidebarOpen(false)}
+                className="p-2 rounded-md hover:bg-white/10 dark:hover:bg-black/10 text-white dark:text-slate-900"
+                aria-label="Close sidebar"
+              >
+                <X size={18} />
+              </button>
+            </div>
             <Sidebar
               activeWorkspaceId={activeWorkspaceId}
               onWorkspaceChange={selectWorkspace}
@@ -596,10 +600,10 @@ export function DashboardClient() {
               onSessionSelect={handleSessionSelect}
               compareDocIds={compareDocIds}
               onCompareDocIdsChange={setCompareDocIds}
-              className="w-full max-w-none border-0 shadow-none rounded-none bg-transparent"
+              className="flex-1 overflow-y-auto border-0 shadow-none rounded-none bg-transparent"
             />
-          </div>
-        </div>
+          </aside>
+        </>
       )}
       <div className={cn(
         "relative z-10 flex-1 min-w-0 overflow-hidden flex flex-col backdrop-blur-2xl border rounded-2xl transition-all duration-500 pt-10 md:pt-0",

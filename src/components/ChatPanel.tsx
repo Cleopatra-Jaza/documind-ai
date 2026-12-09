@@ -405,25 +405,25 @@ export function ChatPanel({
             variant="ghost"
             size="sm"
             onClick={handleExport}
-            className="text-xs border border-purple-200 text-slate-700 hover:text-slate-950 hover:border-purple-300 hover:bg-purple-50 dark:border-white/10 dark:text-[#94A3B8] dark:hover:text-white dark:hover:border-white/20 dark:hover:bg-white/[0.04] px-2.5"
+            className="text-xs border border-purple-200 text-slate-700 hover:text-slate-950 hover:border-purple-300 hover:bg-purple-50 dark:border-white/10 dark:text-[#94A3B8] dark:hover:text-white dark:hover:border-white/20 dark:hover:bg-white/[0.04] px-2 py-1 sm:px-2.5"
           >
-            <Download size={14} className="mr-1.5" />
-            Export
+            <Download size={14} className="mr-0 sm:mr-1.5" />
+            <span className="hidden sm:inline">Export</span>
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={handleShare}
-            className="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-2.5"
+            className="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-2 py-1 sm:px-2.5"
           >
-            <Share2 size={14} className="mr-1.5" />
-            Share
+            <Share2 size={14} className="mr-0 sm:mr-1.5" />
+            <span className="hidden sm:inline">Share</span>
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={onToggleProcessing}
-            className="border border-purple-400/50 bg-purple-950/60 hover:bg-purple-900 text-purple-100 text-xs font-medium px-3 py-1.5 rounded-lg transition"
+            className="border border-purple-400/50 bg-purple-950/60 hover:bg-purple-900 text-purple-100 text-xs font-medium px-2 py-1 sm:px-3 py-1.5 rounded-lg transition"
           >
             {processing.shown ? "Hide status" : "Show status"}
           </Button>
