@@ -111,7 +111,6 @@ export function ChatPanel({
   const [streamText, setStreamText] = useState("")
   const [listening, setListening] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
-  const [avatarError, setAvatarError] = useState(false)
   const voiceBaseRef = useRef("")
   const recognitionRef = useRef<SpeechRecognition | null>(null)
 
@@ -343,33 +342,12 @@ export function ChatPanel({
               animate={{ scale: [1, 1.12, 1], opacity: [0.5, 0.9, 0.5] }}
               transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
             />
-            <div className="relative z-10 w-14 h-14 rounded-2xl ring-2 ring-amber-400/80 shadow-lg shadow-purple-500/30 overflow-hidden bg-gradient-to-br from-[#2a1650] to-[#120826]">
-              {!avatarError ? (
-                <img
-                  src="/lady-robo-avatar.png"
-                  alt="DocuMind Lady AI Assistant"
-                  className="w-full h-full object-cover object-top"
-                  onError={() => setAvatarError(true)}
-                />
-              ) : (
-                <svg viewBox="0 0 64 64" className="w-full h-full">
-                  <defs>
-                    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#facc15" />
-                      <stop offset="100%" stopColor="#9333ea" />
-                    </linearGradient>
-                  </defs>
-                  <rect width="64" height="64" fill="#1a0e33" />
-                  <circle cx="32" cy="24" r="12" fill="url(#lg)" opacity="0.9" />
-                  <rect x="20" y="36" width="24" height="18" rx="8" fill="url(#lg)" opacity="0.8" />
-                  <circle cx="27" cy="22" r="2.5" fill="#fff" />
-                  <circle cx="37" cy="22" r="2.5" fill="#fff" />
-                  <circle cx="27.8" cy="22.5" r="1.2" fill="#9333ea" />
-                  <circle cx="37.8" cy="22.5" r="1.2" fill="#9333ea" />
-                  <path d="M27 29 Q32 32 37 29" stroke="#fff" strokeWidth="1.5" fill="none" />
-                  <rect x="30" y="10" width="4" height="4" rx="1" fill="#facc15" />
-                </svg>
-              )}
+            <div className="relative z-10 w-14 h-14 rounded-2xl ring-2 ring-amber-400 shadow-lg shadow-purple-500/30 overflow-hidden bg-gradient-to-br from-[#2a1650] to-[#120826]">
+              <img
+                src="/lady-robo-avatar.png"
+                alt="DocuMind AI Assistant"
+                className="w-full h-full object-cover object-top rounded-2xl"
+              />
             </div>
             <div className="absolute -right-1 -bottom-1 h-3 w-3 rounded-full bg-[#22c55e] border-2 border-[#121826] animate-pulse z-20" />
           </div>
