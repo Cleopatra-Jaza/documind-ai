@@ -1,10 +1,7 @@
-# DocuMind AI (CiteBase)
-
 <table width="100%">
   <tr>
     <td align="center">
-      <h3>✨ Royal Purple &amp; Golden-Framed Cyber-Studio Hero</h3>
-      <img src="public/readme/hero-banner.svg" alt="DocuMind AI 3D Cyber-Studio Hero" width="100%"/>
+      <img src="public/readme/hero-banner.svg" alt="DocuMind AI (CiteBase) - 3D Cyber-Studio Hero" width="100%"/>
     </td>
   </tr>
 </table>
@@ -53,18 +50,30 @@
   </tr>
   <tr>
     <td width="50%" align="center">
-      <h3>✨ Mobile-Responsive Drawer &amp; Tab Workspace</h3>
-      <img src="public/mobile-workspace.png" alt="Mobile-Responsive Drawer & Tab Workspace" width="100%"/>
-    </td>
-    <td width="50%" align="center">
       <h3>✨ RAG Quality Benchmarks &amp; Workspace Token Cost Analytics Modal</h3>
       <img src="public/analytics-modal.png" alt="RAG Quality Benchmarks & Workspace Token Cost Analytics Modal" width="100%"/>
     </td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center">
+    <td width="50%" align="center">
       <h3>✨ 4-Stage Hybrid RRF &amp; Cohere Rerank System Architecture</h3>
       <img src="public/architecture-flow.png" alt="4-Stage Hybrid RRF & Cohere Rerank System Architecture" width="100%"/>
+    </td>
+  </tr>
+</table>
+
+<table width="100%">
+  <tr>
+    <td width="38%" align="center">
+      <h3>✨ Mobile-Responsive Drawer &amp; Tab Workspace</h3>
+      <img src="public/mobile-workspace.png" alt="Mobile-Responsive Drawer & Tab Workspace" width="100%"/>
+    </td>
+    <td width="62%" valign="middle">
+      <h3>✨ Mobile Showcase Highlights</h3>
+      <ul>
+        <li><strong>Sticky top bar</strong> (<code>sticky top-0 z-40 shrink-0</code>) never overlaps the chat header.</li>
+        <li><strong>Large accessible hamburger</strong> (<code>☰</code>, 44px min touch target) opens a left slide-over drawer.</li>
+        <li><strong>Theme-aware drawer</strong> (dark/light) with auto-close on workspace, session, New Chat, or Analytics selection.</li>
+        <li><strong>Mobile tab switcher</strong> toggles <strong>Chat</strong> vs <strong>Document Viewer</strong> with compact action buttons.</li>
+      </ul>
     </td>
   </tr>
 </table>
@@ -102,7 +111,7 @@ Run all SQL files in `supabase/migrations/` in order:
 | **Real-Time Streaming RAG Chat** | `gemini-2.5-flash` streams answers token-by-token via Vercel AI SDK `streamText` over an SSE pipeline. Results include page-level citations and AI-generated suggested follow-up questions. |
 | **Hybrid Search with Reciprocal Rank Fusion** | Combines pgvector cosine similarity (768-dim `gemini-embedding-001`) with PostgreSQL `tsvector` full-text keyword search using the `hybrid_match_document_chunks` RPC and RRF ranking (`p_rrf_k`, `p_semantic_weight`, `p_full_text_weight`). Filtered strictly by `workspace_id`. |
 | **Cross-Encoder Reranking** | Fetches top-15 hybrid RRF candidates and re-scores them with Cohere `rerank-v3.5` (`src/lib/rerank.ts`) to pass only the top-5 highest-precision chunks to Gemini, with automatic RRF fallback when `COHERE_API_KEY` is unavailable. |
-| **Structure-Aware Chunking** | Recursive hierarchical splitter (`src/lib/inngest-functions.ts`) respects Markdown headings (`##`, `###`), paragraphs, and keeps Markdown tables (`| ... |`) intact across 800-char / 150-overlap windows. |
+| **Structure-Aware Chunking** | Recursive hierarchical splitter (`src/lib/inngest-functions.ts`) respects Markdown headings (`##`, `###`), paragraphs, and keeps Markdown tables (`\| ... \|`) intact as atomic chunks across 800-char / 150-overlap windows. |
 | **Distributed Edge Rate Limiting** | Sliding-window rate limiter (`src/lib/ratelimit.ts`) powered by Upstash Redis protects `/api/chat` and `/api/ingest` against abuse with HTTP `429` + `Retry-After` headers. |
 | **Automated LLM-as-a-Judge RAG Evals** | `npm run eval:rag` (`scripts/eval-rag.ts`) benchmarks Context Recall, Faithfulness (`100%`), and Answer Relevance (`100%`) against live workspace documents and fails CI if faithfulness drops below `85%`. |
 | **Asynchronous Background Ingestion** | PDF/DOCX text extraction, chunking, and Gemini embedding generation run in an Inngest background function (`process-document`, event `document/process`). The ingestion API creates the document record with `status: 'processing'`, triggers the Inngest event, and returns immediately — no serverless timeout on large PDFs. UI subscribes to `documents` via Supabase Realtime (`postgres_changes`) for instant status updates without polling. |
@@ -271,14 +280,15 @@ LOG_LEVEL=info
 Run the following SQL files in your Supabase SQL editor (in order) to create tables, enable RLS, add full-text search columns/indexes, register RPCs, and apply team RBAC policies:
 
 ```bash
-# 1. pgvector + FTS + hybrid_match_document_chunks RPC
+# Run each migration in order against your Supabase/Postgres database
 cat supabase/migrations/20261207_hybrid_search.sql | psql ...
-
-# 2. workspace_members + audit_logs tables
 cat supabase/migrations/20261207_rbac_audit.sql | psql ...
-
-# 3. Team RBAC RLS policies (owner/member access, role-based write rules)
 cat supabase/migrations/20261208_team_rls_policies.sql | psql ...
+cat supabase/migrations/20261209_token_tracking.sql | psql ...
+cat supabase/migrations/20261210_fix_rls_recursion.sql | psql ...
+cat supabase/migrations/20261211_chat_history.sql | psql ...
+cat supabase/migrations/20261212_public_share_sessions.sql | psql ...
+cat supabase/migrations/20261213_revoke_public_rpc_execute.sql | psql ...
 ```
 
 Or paste the contents of each file directly into the Supabase SQL Editor.
