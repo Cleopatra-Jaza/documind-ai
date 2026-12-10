@@ -1,109 +1,65 @@
-<svg width="1000" height="210" viewBox="0 0 1000 210" xmlns="http://www.w3.org/2000/svg">
+<svg width="1000" height="200" viewBox="0 0 1000 200" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="pipeBg" cx="50%" cy="50%" r="80%">
-      <stop offset="0%" stop-color="#2E1065"/>
+      <stop offset="0%" stop-color="#4C1D95"/>
       <stop offset="70%" stop-color="#0B0719"/>
       <stop offset="100%" stop-color="#060410"/>
     </radialGradient>
     <linearGradient id="stageCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="rgba(126,34,206,0.4)" stop-opacity="0.95"/>
+      <stop offset="0%" stop-color="rgba(124,58,237,0.4)" stop-opacity="0.95"/>
       <stop offset="100%" stop-color="rgba(11,7,25,0.85)" stop-opacity="0.95"/>
     </linearGradient>
     <filter id="nodeGlow" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="10" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
     <filter id="pulseGlow" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-
-  <!-- Background -->
-  <rect width="1000" height="210" fill="url(#pipeBg)"/>
-
-  <!-- Border frame -->
-  <rect x="14" y="14" width="972" height="182" rx="24" fill="none" stroke="rgba(126,34,206,0.55)" stroke-width="2" opacity="0.9"/>
-
-  <!-- Top-left accent -->
-  <rect x="14" y="14" width="70" height="12" rx="6" fill="#F59E0B" filter="url(#pulseGlow)">
-    <animate attributeName="opacity" values="0.7;1;0.7" dur="3" repeatCount="indefinite"/>
-  </rect>
-
-  <!-- Stage data -->
-  <!-- cx positions: 190, 400, 610, 820 -->
+  <rect width="1000" height="200" fill="url(#pipeBg)"/>
+  <rect x="14" y="14" width="972" height="172" rx="24" fill="none" stroke="rgba(124,58,237,0.55)" stroke-width="2" opacity="0.9"/>
+  <rect x="14" y="14" width="70" height="12" rx="6" fill="#F59E0B" filter="url(#pulseGlow)"><animate attributeName="opacity" values="0.7;1;0.7" dur="3s" repeatCount="indefinite"/></rect>
   <g>
-    <!-- Connectors with animated pulse dots -->
-    <line x1="248" y1="105" x2="384" y2="105" stroke="#7E22CE" stroke-width="3" stroke-dasharray="10,6" opacity="0.55">
-      <animate attributeName="stroke-dashoffset" values="0;-32" dur="2" repeatCount="indefinite"/>
-    </line>
-    <polygon points="377,99 391,105 377,111" fill="#F59E0B"/>
-    <circle cx="252" cy="105" r="4" fill="#FCD34D" filter="url(#nodeGlow)">
-      <animate attributeName="cx" values="252;380;252" dur="2.5" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.5;1;0.5" dur="2.5" repeatCount="indefinite"/>
-    </circle>
-
-    <line x1="458" y1="105" x2="594" y2="105" stroke="#7E22CE" stroke-width="3" stroke-dasharray="10,6" opacity="0.55">
-      <animate attributeName="stroke-dashoffset" values="0;-32" dur="2" repeatCount="indefinite"/>
-    </line>
-    <polygon points="587,99 601,105 587,111" fill="#F59E0B"/>
-    <circle cx="462" cy="105" r="4" fill="#FCD34D" filter="url(#nodeGlow)">
-      <animate attributeName="cx" values="462;590;462" dur="2.5" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.5;1;0.5" dur="2.5" repeatCount="indefinite"/>
-    </circle>
-
-    <line x1="668" y1="105" x2="794" y2="105" stroke="#7E22CE" stroke-width="3" stroke-dasharray="10,6" opacity="0.55">
-      <animate attributeName="stroke-dashoffset" values="0;-32" dur="2" repeatCount="indefinite"/>
-    </line>
-    <polygon points="787,99 801,105 787,111" fill="#F59E0B"/>
-    <circle cx="672" cy="105" r="4" fill="#FCD34D" filter="url(#nodeGlow)">
-      <animate attributeName="cx" values="672;790;672" dur="2.5" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0.5;1;0.5" dur="2.5" repeatCount="indefinite"/>
-    </circle>
+    <line x1="248" y1="100" x2="384" y2="100" stroke="#7C3AED" stroke-width="3" stroke-dasharray="10,6" opacity="0.55"><animate attributeName="stroke-dashoffset" values="0;-32" dur="2s" repeatCount="indefinite"/></line>
+    <polygon points="377,94 391,100 377,106" fill="#F59E0B"/>
+    <circle cx="252" cy="100" r="4" fill="#FBBF24" filter="url(#nodeGlow)"><animate attributeName="cx" values="252;380;252" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></circle>
+    <line x1="458" y1="100" x2="594" y2="100" stroke="#7C3AED" stroke-width="3" stroke-dasharray="10,6" opacity="0.55"><animate attributeName="stroke-dashoffset" values="0;-32" dur="2s" repeatCount="indefinite"/></line>
+    <polygon points="587,94 601,100 587,106" fill="#F59E0B"/>
+    <circle cx="462" cy="100" r="4" fill="#FBBF24" filter="url(#nodeGlow)"><animate attributeName="cx" values="462;590;462" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></circle>
+    <line x1="668" y1="100" x2="794" y2="100" stroke="#7C3AED" stroke-width="3" stroke-dasharray="10,6" opacity="0.55"><animate attributeName="stroke-dashoffset" values="0;-32" dur="2s" repeatCount="indefinite"/></line>
+    <polygon points="787,94 801,100 787,106" fill="#F59E0B"/>
+    <circle cx="672" cy="100" r="4" fill="#FBBF24" filter="url(#nodeGlow)"><animate attributeName="cx" values="672;790;672" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></circle>
   </g>
-
-  <!-- Stage nodes -->
   <g>
-    <!-- Stage 1 -->
     <g filter="url(#nodeGlow)">
-      <rect x="122" y="43" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="190" cy="65" r="52" fill="#15102E" stroke="#7E22CE" stroke-width="3" opacity="0.95"/>
-      <text x="190" y="61" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">1</text>
-      <text x="190" y="92" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FCD34D" letter-spacing="0.3">LlamaParse OCR + Inngest</text>
-      <text x="190" y="111" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7" letter-spacing="0.2">PDF/DOCX text extraction, chunking &amp; async ingest</text>
+      <rect x="122" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
+      <circle cx="190" cy="60" r="52" fill="#15102E" stroke="#7C3AED" stroke-width="3" opacity="0.95"/>
+      <text x="190" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">1</text>
+      <text x="190" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FBBF24">LlamaParse OCR + Inngest</text>
+      <text x="190" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7">PDF/DOCX extraction, chunking &amp; async ingest</text>
     </g>
-
-    <!-- Stage 2 -->
     <g filter="url(#nodeGlow)">
-      <rect x="332" y="43" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="400" cy="65" r="52" fill="#15102E" stroke="#7E22CE" stroke-width="3" opacity="0.95"/>
-      <text x="400" y="61" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">2</text>
-      <text x="400" y="92" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FCD34D" letter-spacing="0.3">pgvector + FTS Hybrid RRF</text>
-      <text x="400" y="111" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7" letter-spacing="0.2">768-dim vectors + keyword search with RRF ranking</text>
+      <rect x="332" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
+      <circle cx="400" cy="60" r="52" fill="#15102E" stroke="#7C3AED" stroke-width="3" opacity="0.95"/>
+      <text x="400" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">2</text>
+      <text x="400" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FBBF24">pgvector + FTS RRF</text>
+      <text x="400" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7">768-dim vectors + keyword search with RRF</text>
     </g>
-
-    <!-- Stage 3 -->
     <g filter="url(#nodeGlow)">
-      <rect x="542" y="43" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="610" cy="65" r="52" fill="#15102E" stroke="#7E22CE" stroke-width="3" opacity="0.95"/>
-      <text x="610" y="61" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">3</text>
-      <text x="610" y="92" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FCD34D" letter-spacing="0.3">Cohere Rerank-v3.5</text>
-      <text x="610" y="111" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7" letter-spacing="0.2">Cross-encoder re-scoring top-15 → top-5 precision</text>
+      <rect x="542" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
+      <circle cx="610" cy="60" r="52" fill="#15102E" stroke="#7C3AED" stroke-width="3" opacity="0.95"/>
+      <text x="610" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">3</text>
+      <text x="610" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FBBF24">Cohere Rerank-v3.5</text>
+      <text x="610" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7">Cross-encoder re-scoring top-15 to top-5</text>
     </g>
-
-    <!-- Stage 4 -->
     <g filter="url(#nodeGlow)">
-      <rect x="752" y="43" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="820" cy="65" r="52" fill="#15102E" stroke="#7E22CE" stroke-width="3" opacity="0.95"/>
-      <text x="820" y="61" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">4</text>
-      <text x="820" y="92" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FCD34D" letter-spacing="0.3">Gemini 2.5 Flash + Citations</text>
-      <text x="820" y="111" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7" letter-spacing="0.2">Streaming answers with page-level citations</text>
+      <rect x="752" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="#F59E0B" stroke-width="2.5" opacity="0.95"/>
+      <circle cx="820" cy="60" r="52" fill="#15102E" stroke="#7C3AED" stroke-width="3" opacity="0.95"/>
+      <text x="820" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">4</text>
+      <text x="820" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="#FBBF24">Gemini 2.5 Flash + Citations</text>
+      <text x="820" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="#E4E4E7">Streaming answers with page-level citations</text>
     </g>
   </g>
 </svg>

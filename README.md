@@ -18,12 +18,13 @@
 
 ![Pipeline Visual](public/readme/pipeline-visual.svg)
 
-## UI Showcase & Screenshots
+![UI Showcase & Screenshots](public/readme/section-showcase.svg)
 
 |  |  |
 |---|---|
 | ![3D Purple & Yellow SaaS Home Page & AI Agent](public/home-hero.png)<br/>**3D Purple & Yellow SaaS Home Page & AI Agent** | ![3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations](public/chat-workspace.png)<br/>**3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations** |
-| ![RAG Quality Benchmarks & Workspace Token Cost Analytics Modal](public/analytics-modal.png)<br/>**RAG Quality Benchmarks & Workspace Token Cost Analytics Modal** | ![4-Stage Hybrid RRF & Cohere Rerank System Architecture](public/architecture-flow.png)<br/>**4-Stage Hybrid RRF & Cohere Rerank System Architecture** |
+| ![Mobile-Responsive Drawer & Tab Workspace](public/mobile-workspace.png)<br/>**Mobile-Responsive Drawer & Tab Workspace** | ![RAG Quality Benchmarks & Workspace Token Cost Analytics Modal](public/analytics-modal.png)<br/>**RAG Quality Benchmarks & Workspace Token Cost Analytics Modal** |
+| ![4-Stage Hybrid RRF & Cohere Rerank System Architecture](public/architecture-flow.png)<br/>**4-Stage Hybrid RRF & Cohere Rerank System Architecture** |  |
 
 Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, Google Gemini API, Vercel AI SDK, Inngest, Pino structured logging, and Playwright E2E testing.
 
@@ -54,8 +55,6 @@ Run all SQL files in `supabase/migrations/` in order:
 8. `20261213_revoke_public_rpc_execute.sql`
 
 ![Key Features](public/readme/section-features.svg)
-
-## Key Features
 
 | Feature | Description |
 |---|---|
@@ -91,8 +90,6 @@ Run all SQL files in `supabase/migrations/` in order:
 | **Mobile-Responsive Drawer & Tab Workspace** | On `<768px` viewports, the workspace collapses to a single-column layout with a sticky top bar (`sticky top-0 z-40 shrink-0`, never fixed, never overlaps `ChatPanel`'s header). A large accessible hamburger (`☰`, `p-2.5 min-w-[44px] min-h-[44px]`) opens a slide-over drawer (`fixed inset-y-0 left-0 z-50 w-72`) containing the `Sidebar` with theme-aware dark/light backgrounds and auto-close on workspace/session/new-chat selection. Mobile tab switcher toggles `Chat` vs `Document Viewer` with compact header action buttons (`text-xs px-2 py-1`) so `"Show status"` never clips on phone screens. |
 
 ![System Architecture](public/readme/section-arch.svg)
-
-## System Architecture
 
 ```mermaid
 graph TD
@@ -195,8 +192,6 @@ graph TD
 ```
 
 ![Local Setup & Deployment](public/readme/section-setup.svg)
-
-## Local Setup
 
 ### Prerequisites
 

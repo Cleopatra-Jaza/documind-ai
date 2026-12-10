@@ -1,37 +1,16 @@
-<svg width="1000" height="110" viewBox="0 0 1000 110" xmlns="http://www.w3.org/2000/svg">
+<svg width="1000" height="105" viewBox="0 0 1000 105" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <linearGradient id="footGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0B0719"/>
-      <stop offset="50%" stop-color="#2E1065"/>
-      <stop offset="100%" stop-color="#0B0719"/>
+      <stop offset="0%" stop-color="#0B0719"/><stop offset="50%" stop-color="#4C1D95"/><stop offset="100%" stop-color="#0B0719"/>
     </linearGradient>
     <filter id="footGlow" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="6" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
-  <rect width="1000" height="110" fill="url(#footGrad)" rx="20"/>
-
-  <!-- Top wave accent -->
-  <path d="M0,17 Q250,5 500,17 T1000,17 V38 H0 Z" fill="#F59E0B" opacity="0.9">
-    <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5" repeatCount="indefinite"/>
-  </path>
-
-  <!-- Bottom wave accent -->
-  <path d="M0,72 Q250,80 500,72 T1000,72 V93 H0 Z" fill="#FBBF24" opacity="0.85">
-    <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5" repeatCount="indefinite"/>
-  </path>
-
-  <!-- Main text -->
-  <text x="500" y="53" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="900" fill="#FFFFFF" letter-spacing="0.4">
-    Engineered by Fathima Jaza &bull; Next.js 16 &bull; Supabase pgvector &bull; Google Gemini 2.5
-  </text>
-
-  <!-- Sub text -->
-  <text x="500" y="79" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13.5" fill="#FCD34D" letter-spacing="1">
-    Recruiter-Ready RAG SaaS &bull; 60% Royal Purple &bull; 40% Vibrant Golden-Yellow 3D Cyber-Studio
-  </text>
+  <rect width="1000" height="105" fill="url(#footGrad)" rx="20"/>
+  <path d="M0,16 Q250,4 500,16 T1000,16 V36 H0 Z" fill="#F59E0B" opacity="0.9"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/></path>
+  <path d="M0,70 Q250,78 500,70 T1000,70 V90 H0 Z" fill="#FBBF24" opacity="0.85"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/></path>
+  <text x="500" y="51" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="900" fill="#FFFFFF" letter-spacing="0.4">Engineered by Fathima Jaza &bull; Next.js 16 &bull; Supabase pgvector &bull; Google Gemini 2.5</text>
+  <text x="500" y="77" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13.5" fill="#FBBF24" letter-spacing="1">Recruiter-Ready RAG SaaS &bull; 60% Royal Purple &bull; 40% Vibrant Golden-Yellow 3D Cyber-Studio</text>
 </svg>
