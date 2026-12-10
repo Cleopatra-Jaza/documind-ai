@@ -82,7 +82,6 @@ export function DashboardClient() {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<"chat" | "documents">("chat")
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768
   const [compareDocIds, setCompareDocIds] = useState<string[]>([])
 
   useEffect(() => {
@@ -341,7 +340,7 @@ export function DashboardClient() {
 
   const handleCitation = useCallback(
     (file: string, page: number, docId: string, snippet: string) => {
-      if (isMobile) setMobileTab("documents")
+      setMobileTab("documents")
       setActiveFile(file)
       setActivePage(page)
       setDocumentId(docId)
@@ -363,7 +362,7 @@ export function DashboardClient() {
         })()
       }
     },
-    [allDocuments, activeWorkspaceId, isMobile],
+    [allDocuments, activeWorkspaceId],
   )
 
   const onCreateWorkspace = useCallback(async (name: string) => {
@@ -508,8 +507,7 @@ export function DashboardClient() {
   return (
     <div
       className={cn(
-        "relative h-[100dvh] w-full overflow-hidden transition-colors duration-500",
-        isMobile ? "flex flex-col p-0 gap-0" : "flex flex-row p-3 gap-3",
+        "relative h-[100dvh] w-full overflow-hidden flex flex-col md:flex-row p-3 gap-3 transition-colors duration-500",
         theme === "dark"
           ? "bg-[#120826] text-slate-100"
           : "bg-[#eef3fb] text-slate-900"
@@ -522,10 +520,14 @@ export function DashboardClient() {
         <div className={cn("absolute inset-0", theme === "dark" ? "bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.16),transparent_55%)]" : "bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.10),transparent_55%)]")} />
       </div>
       <Toaster />
-      {isMobile && (
-        <div className="sticky top-0 z-40 shrink-0 flex items-center justify-between px-3 py-2 border-b backdrop-blur-md bg-[#120826]/90 dark:bg-white/90">
+      <div className="md:hidden sticky top-0 z-40 shrink-0 flex items-center justify-between px-3 py-2 border-b backdrop-blur-md bg-[#120826]/90 dark:bg-white/90">
           <button
-            onClick={() => setMobileSidebarOpen(true)}
+            type="button"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              setMobileSidebarOpen(true)
+            }}
             className="p-2.5 min-w-[44px] min-h-[44px] rounded-md text-white dark:text-slate-900 hover:bg-white/20 dark:hover:bg-black/10"
             aria-label="Menu"
           >
@@ -546,31 +548,32 @@ export function DashboardClient() {
             </button>
           </div>
         </div>
+      {!mobileSidebarOpen && (
+        <Sidebar
+          activeWorkspaceId={activeWorkspaceId}
+          onWorkspaceChange={selectWorkspace}
+          usage={usage}
+          onImport={onImport}
+          onCreateWorkspace={onCreateWorkspace}
+          userWorkspaces={userWorkspaces}
+          allDocuments={allDocuments}
+          onDocumentSelect={onDocumentSelect}
+          onDeleteDocument={onDeleteDocument}
+          chatSessions={chatSessions}
+          activeSessionId={activeSessionId}
+          onNewChat={handleNewChat}
+          onSessionSelect={handleSessionSelect}
+          compareDocIds={compareDocIds}
+          onCompareDocIdsChange={setCompareDocIds}
+          className={cn(
+            "hidden md:block relative z-10 backdrop-blur-2xl border rounded-2xl transition-all duration-500",
+            theme === "dark"
+              ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+              : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+          )}
+        />
       )}
-      <Sidebar
-        activeWorkspaceId={activeWorkspaceId}
-        onWorkspaceChange={selectWorkspace}
-        usage={usage}
-        onImport={onImport}
-        onCreateWorkspace={onCreateWorkspace}
-        userWorkspaces={userWorkspaces}
-        allDocuments={allDocuments}
-        onDocumentSelect={onDocumentSelect}
-        onDeleteDocument={onDeleteDocument}
-        chatSessions={chatSessions}
-        activeSessionId={activeSessionId}
-        onNewChat={handleNewChat}
-        onSessionSelect={handleSessionSelect}
-        compareDocIds={compareDocIds}
-        onCompareDocIdsChange={setCompareDocIds}
-        className={cn(
-          "hidden md:block relative z-10 backdrop-blur-2xl border rounded-2xl transition-all duration-500",
-          theme === "dark"
-            ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
-            : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
-        )}
-      />
-      {isMobile && mobileSidebarOpen && (
+      {mobileSidebarOpen && (
         <>
           <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMobileSidebarOpen(false)} aria-label="Close drawer" />
           <aside className="fixed inset-y-0 left-0 z-50 w-72 md:hidden flex flex-col h-full bg-[#120826]/95 dark:bg-white/95 border-r border-white/20 dark:border-black/20 overflow-hidden shadow-2xl text-slate-100 dark:text-slate-900">
@@ -606,61 +609,32 @@ export function DashboardClient() {
         </>
       )}
       <div className={cn(
-        "relative z-10 flex-1 min-w-0 overflow-hidden flex flex-col backdrop-blur-2xl border rounded-2xl transition-all duration-500 pt-10 md:pt-0",
+        "relative z-10 flex-1 min-w-0 overflow-hidden flex flex-col md:flex-row backdrop-blur-2xl border rounded-2xl transition-all duration-500 pt-10 md:pt-0",
         theme === "dark"
           ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
           : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
       )}>
-        {isMobile ? (
-          <>
-            {mobileTab === "documents" ? (
-              <DocumentViewer
-                file={activeFile}
-                page={activePage}
-                documentId={documentId}
-                documentChunks={chunks}
-                highlightedSnippet={highlightedSnippet}
-                onPageChange={setActivePage}
-                workspaceId={activeWorkspaceId}
-                className={cn(
-                  "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-full max-w-none shrink-0 transition-all duration-500 mb-4",
-                  theme === "dark"
-                    ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
-                )}
-                allDocuments={allDocuments}
-                onDocumentSelect={onDocumentSelect}
-              />
-            ) : (
-              <ChatPanel
-                workspace={{
-                  id: activeWorkspaceId,
-                  name: workspace?.name ?? "Workspace",
-                  file: activeFile,
-                  page: activePage,
-                }}
-                messages={messages}
-                onUserMessage={onUserMessage}
-                onAssistantMessage={onAssistantMessage}
-                onCitation={handleCitation}
-                onUsageRefresh={onUsageRefresh}
-                onImport={onImport}
-                processing={processing}
-                onToggleProcessing={() =>
-                  setProcessing((prev) =>
-                    prev.shown ? { shown: false, step: null } : { shown: true, step: "uploading" },
-                  )
-                }
-                bannerDismissed={bannerDismissed}
-                onDismissBanner={() => setBannerDismissed(true)}
-                compareDocIds={compareDocIds}
-                activeSessionId={activeSessionId}
-                theme={theme}
-              />
-            )}
-          </>
-        ) : (
-          <div className="flex h-full w-full gap-0">
+        {/* Mobile: Chat or Document Viewer (single column, hidden on desktop) */}
+        <div className="md:hidden flex-1 min-w-0 overflow-hidden flex flex-col">
+          {mobileTab === "documents" ? (
+            <DocumentViewer
+              file={activeFile}
+              page={activePage}
+              documentId={documentId}
+              documentChunks={chunks}
+              highlightedSnippet={highlightedSnippet}
+              onPageChange={setActivePage}
+              workspaceId={activeWorkspaceId}
+              className={cn(
+                "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-full max-w-none shrink-0 transition-all duration-500 mb-4",
+                theme === "dark"
+                  ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                  : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+              )}
+              allDocuments={allDocuments}
+              onDocumentSelect={onDocumentSelect}
+            />
+          ) : (
             <ChatPanel
               workspace={{
                 id: activeWorkspaceId,
@@ -678,34 +652,62 @@ export function DashboardClient() {
               onToggleProcessing={() =>
                 setProcessing((prev) =>
                   prev.shown ? { shown: false, step: null } : { shown: true, step: "uploading" },
-                  )
+                )
               }
               bannerDismissed={bannerDismissed}
               onDismissBanner={() => setBannerDismissed(true)}
               compareDocIds={compareDocIds}
               activeSessionId={activeSessionId}
               theme={theme}
-              className="flex-1 min-w-0"
             />
-            <DocumentViewer
-              file={activeFile}
-              page={activePage}
-              documentId={documentId}
-              documentChunks={chunks}
-              highlightedSnippet={highlightedSnippet}
-              onPageChange={setActivePage}
-              workspaceId={activeWorkspaceId}
-              className={cn(
-                "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[430px] xl:w-[470px] shrink-0 transition-all duration-500",
-                theme === "dark"
-                  ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
-                  : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
-              )}
-              allDocuments={allDocuments}
-              onDocumentSelect={onDocumentSelect}
-            />
-          </div>
-        )}
+          )}
+        </div>
+        {/* Desktop: ChatPanel + DocumentViewer side by side (hidden on mobile) */}
+        <div className="hidden md:flex flex-1 min-w-0 overflow-hidden flex h-full gap-0">
+          <ChatPanel
+            workspace={{
+              id: activeWorkspaceId,
+              name: workspace?.name ?? "Workspace",
+              file: activeFile,
+              page: activePage,
+            }}
+            messages={messages}
+            onUserMessage={onUserMessage}
+            onAssistantMessage={onAssistantMessage}
+            onCitation={handleCitation}
+            onUsageRefresh={onUsageRefresh}
+            onImport={onImport}
+            processing={processing}
+            onToggleProcessing={() =>
+              setProcessing((prev) =>
+                prev.shown ? { shown: false, step: null } : { shown: true, step: "uploading" },
+              )
+            }
+            bannerDismissed={bannerDismissed}
+            onDismissBanner={() => setBannerDismissed(true)}
+            compareDocIds={compareDocIds}
+            activeSessionId={activeSessionId}
+            theme={theme}
+            className="flex-1 min-w-0"
+          />
+          <DocumentViewer
+            file={activeFile}
+            page={activePage}
+            documentId={documentId}
+            documentChunks={chunks}
+            highlightedSnippet={highlightedSnippet}
+            onPageChange={setActivePage}
+            workspaceId={activeWorkspaceId}
+            className={cn(
+              "relative z-10 backdrop-blur-2xl border rounded-2xl overflow-hidden w-[430px] xl:w-[470px] shrink-0 transition-all duration-500",
+              theme === "dark"
+                ? "bg-[#1A0E33]/75 border-white/[0.1] shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)]"
+                : "bg-white/75 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]"
+            )}
+            allDocuments={allDocuments}
+            onDocumentSelect={onDocumentSelect}
+          />
+        </div>
       </div>
     </div>
   )
