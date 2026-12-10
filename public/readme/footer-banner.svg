@@ -1,0 +1,29 @@
+<svg width="960" height="95" viewBox="0 0 960 95" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="footGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#130d26"/>
+      <stop offset="50%" stop-color="#4c1d95"/>
+      <stop offset="100%" stop-color="#130d26"/>
+    </linearGradient>
+    <filter id="footGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="95" fill="url(#footGrad)" rx="16"/>
+  <!-- Top gold accent pulse -->
+  <rect x="0" y="0" width="960" height="4" fill="#f59e0b" filter="url(#footGlow)">
+    <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+  </rect>
+  <!-- Bottom gold accent -->
+  <rect x="0" y="91" width="960" height="4" fill="#fbbf24" filter="url(#footGlow)">
+    <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+  </rect>
+  <!-- Main text -->
+  <text x="480" y="50" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="17" font-weight="800" fill="#ffffff" letter-spacing="0.5">Built with Next.js 16 &bull; Supabase pgvector &bull; Google Gemini 2.5 Flash &bull; Vercel AI SDK</text>
+  <!-- Sub text -->
+  <text x="480" y="74" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="12.5" fill="#fcd34d" letter-spacing="0.8">Recruiter-Ready RAG SaaS &bull; 60% Royal Purple &bull; 40% Vibrant Golden-Yellow 3D Cyber-Glass</text>
+</svg>

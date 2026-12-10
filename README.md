@@ -1,8 +1,26 @@
 ﻿# DocuMind AI (CiteBase)
 
+<p align="center">
+  <img src="public/readme/hero-banner.svg" alt="DocuMind AI Hero Banner" width="960"/>
+</p>
+
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&duration=3000&pause=1000&color=F59E0B&center=true&v=true&width=900&lines=DocuMind+AI+%28CITEBASE%29;Enterprise+Team+Knowledge+%26+Grounded+RAG+SaaS;Recruiter-Ready+1-Click+Live+Demo" alt="Typing SVG"/>
+</p>
+
+<p align="center">
+  <a href="https://documind-ai-flax-ten.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Vercel-7e22ce?style=for-the-badge&logo=vercel" alt="Live Demo"/></a>
+  <img src="https://img.shields.io/badge/Next.js-16-f59e0b?style=for-the-badge&logo=next.js" alt="Next.js 16"/>
+  <img src="https://img.shields.io/badge/Supabase-pgvector-4c1d95?style=for-the-badge&logo=supabase" alt="Supabase pgvector"/>
+  <img src="https://img.shields.io/badge/Gemini-2.5%20Flash-f59e0b?style=for-the-badge&logo=google" alt="Gemini 2.5 Flash"/>
+  <img src="https://img.shields.io/badge/Playwright-E2E-7e22ce?style=for-the-badge&logo=playwright" alt="Playwright E2E"/>
+</p>
+
 > **🚀 Live Demo:** [https://documind-ai-flax-ten.vercel.app](https://documind-ai-flax-ten.vercel.app)
 >
 > Click **"1-Click Try Live Demo"** on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.
+
+![UI Showcase & Screenshots](public/readme/section-showcase.svg)
 
 ## UI Showcase & Screenshots
 
@@ -37,6 +55,9 @@ Run all SQL files in `supabase/migrations/` in order:
 5. `20261210_fix_rls_recursion.sql`
 6. `20261211_chat_history.sql`
 7. `20261212_public_share_sessions.sql`
+8. `20261213_revoke_public_rpc_execute.sql`
+
+![Key Features](public/readme/section-features.svg)
 
 ## Key Features
 
@@ -71,6 +92,9 @@ Run all SQL files in `supabase/migrations/` in order:
 | **Chat History & Multi-Session Threads** | Persistent chat sessions per workspace via `/api/sessions` and the `chat_sessions` / `messages` tables, with New Chat, session switching, and per-session message loading in the sidebar. |
 | **60/40 Royal Purple & Vibrant Yellow 3D Glassmorphic UI** | Light & Dark mode support with 60% royal purple / 40% vibrant golden-yellow balance across CTAs, cards, badges, citation pills, and ambient 3D orbs. |
 | **Token & Cost Observability** | Tracks prompt/completion/total tokens and estimated USD cost per workspace via `workspace_usage_logs` (`src/lib/audit.ts`). Token usage is captured from Vercel AI SDK `streamText`/`generateText` `onFinish` callbacks and exposed via `GET /api/usage`, with a badge in the Sidebar. |
+| **Mobile-Responsive Drawer & Tab Workspace** | On `<768px` viewports, the workspace collapses to a single-column layout with a sticky top bar (`sticky top-0 z-40 shrink-0`, never fixed, never overlaps `ChatPanel`'s header). A large accessible hamburger (`☰`, `p-2.5 min-w-[44px] min-h-[44px]`) opens a slide-over drawer (`fixed inset-y-0 left-0 z-50 w-72`) containing the `Sidebar` with theme-aware dark/light backgrounds and auto-close on workspace/session/new-chat selection. Mobile tab switcher toggles `Chat` vs `Document Viewer` with compact header action buttons (`text-xs px-2 py-1`) so `"Show status"` never clips on phone screens. |
+
+![System Architecture](public/readme/section-arch.svg)
 
 ## System Architecture
 
@@ -173,6 +197,8 @@ graph TD
     CacheStore -.->|invalidate on ingest/delete| IngestAPI
     UI -->|invite / remove / view logs| Team
 ```
+
+![Local Setup & Deployment](public/readme/section-setup.svg)
 
 ## Local Setup
 
@@ -911,7 +937,8 @@ src/
 │       ├── 20261209_token_tracking.sql
 │       ├── 20261210_fix_rls_recursion.sql
 │       ├── 20261211_chat_history.sql
-│       └── 20261212_public_share_sessions.sql
+│       ├── 20261212_public_share_sessions.sql
+│       └── 20261213_revoke_public_rpc_execute.sql
 └── tests/
     └── demo-flow.spec.ts                # Playwright E2E recruiter workflow
 ```
@@ -956,3 +983,7 @@ docker run -p 3000:3000 \
 ```
 
 Required environment variables at runtime are the same as the GitHub secrets listed above, plus `LOG_LEVEL` (optional, defaults to `info`).
+
+<p align="center">
+  <img src="public/readme/footer-banner.svg" alt="DocuMind AI Footer Banner" width="960"/>
+</p>

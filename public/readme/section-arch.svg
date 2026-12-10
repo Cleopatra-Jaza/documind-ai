@@ -1,0 +1,26 @@
+<svg width="960" height="50" viewBox="0 0 960 50" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="archGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#130d26"/>
+      <stop offset="40%" stop-color="#9333ea"/>
+      <stop offset="60%" stop-color="#4c1d95"/>
+      <stop offset="100%" stop-color="#130d26"/>
+    </linearGradient>
+    <filter id="archGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="50" fill="url(#archGrad)" rx="25" stroke="#f59e0b" stroke-width="1" opacity="0.95"/>
+  <rect x="0" y="0" width="70" height="50" rx="25" fill="#f59e0b" filter="url(#archGlow)">
+    <animate attributeName="width" values="70;260;70" dur="3.5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;0.7;1" dur="3.5s" repeatCount="indefinite"/>
+  </rect>
+  <circle cx="18" cy="25" r="7" fill="#fcd34d" filter="url(#archGlow)">
+    <animate attributeName="r" values="7;11;7" dur="2.5s" repeatCount="indefinite"/>
+  </circle>
+  <text x="500" y="31" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="16" font-weight="800" fill="#ffffff" letter-spacing="2">SYSTEM ARCHITECTURE</text>
+</svg>

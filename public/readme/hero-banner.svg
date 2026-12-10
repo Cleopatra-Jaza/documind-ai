@@ -1,0 +1,97 @@
+<svg width="960" height="260" viewBox="0 0 960 260" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="heroBg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#1f163b"/>
+      <stop offset="60%" stop-color="#130d26"/>
+      <stop offset="100%" stop-color="#0b0714"/>
+    </radialGradient>
+    <radialGradient id="orbGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="55%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </radialGradient>
+    <linearGradient id="glassCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(76, 29, 149, 0.55)"/>
+      <stop offset="100%" stop-color="rgba(19, 13, 38, 0.75)"/>
+    </linearGradient>
+    <filter id="orbGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <filter id="textGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Deep royal purple background -->
+  <rect width="960" height="260" fill="url(#heroBg)"/>
+
+  <!-- 3D perspective grid -->
+  <g stroke="#4c1d95" stroke-width="1" opacity="0.25">
+    <line x1="0" y1="260" x2="960" y2="0"/>
+    <line x1="220" y1="260" x2="1180" y2="0"/>
+    <line x1="440" y1="260" x2="1400" y2="0"/>
+    <line x1="660" y1="260" x2="1620" y2="0"/>
+    <line x1="0" y1="130" x2="960" y2="260"/>
+    <line x1="0" y1="0" x2="960" y2="130"/>
+  </g>
+
+  <!-- Floating golden orbs with SMIL animation -->
+  <circle cx="180" cy="70" r="24" fill="url(#orbGrad)" filter="url(#orbGlow)" opacity="0.85">
+    <animate attributeName="cy" values="70;50;70" dur="5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.7;1;0.7" dur="5s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="780" cy="190" r="32" fill="url(#orbGrad)" filter="url(#orbGlow)" opacity="0.9">
+    <animate attributeName="cy" values="190;165;190" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.75;1;0.75" dur="6s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="520" cy="35" r="16" fill="url(#orbGrad)" filter="url(#orbGlow)" opacity="0.8">
+    <animate attributeName="cy" values="35;20;35" dur="4s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="850" cy="60" r="12" fill="url(#orbGrad)" filter="url(#orbGlow)" opacity="0.7">
+    <animate attributeName="cy" values="60;45;60" dur="7s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- 3D Isometric AI Document-Cube Emblem -->
+  <g transform="translate(480, 128)">
+    <!-- Back side -->
+    <polygon points="0,-44 44,-22 0,0 -44,-22" fill="#7e22ce" stroke="#f59e0b" stroke-width="2.5"/>
+    <!-- Left side -->
+    <polygon points="0,-44 -44,-22 -44,22 0,44" fill="#9333ea" stroke="#f59e0b" stroke-width="2.5"/>
+    <!-- Front side -->
+    <polygon points="0,0 44,22 0,44 -44,22" fill="#4c1d95" stroke="#f59e0b" stroke-width="2.5"/>
+    <!-- Document text lines -->
+    <g stroke="#fcd34d" stroke-width="1.2" opacity="0.9">
+      <line x1="-24" y1="-18" x2="24" y2="-18"/>
+      <line x1="-24" y1="-12" x2="24" y2="-12"/>
+      <line x1="-24" y1="-6" x2="20" y2="-6"/>
+      <line x1="-24" y1="0" x2="16" y2="0"/>
+      <line x1="-24" y1="6" x2="22" y2="6"/>
+      <line x1="-24" y1="12" x2="18" y2="12"/>
+      <line x1="-24" y1="18" x2="26" y2="18"/>
+    </g>
+    <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="14s" repeatCount="indefinite"/>
+  </g>
+
+  <!-- Glow ring behind emblem -->
+  <circle cx="480" cy="128" r="70" fill="none" stroke="#7e22ce" stroke-width="2" opacity="0.4">
+    <animate attributeName="r" values="60;80;60" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.3;0.6;0.3" dur="6s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Main title -->
+  <text x="480" y="178" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="36" font-weight="900" fill="#ffffff" letter-spacing="3" filter="url(#textGlow)">DOCUMIND AI (CITEBASE)</text>
+
+  <!-- Subtitle -->
+  <text x="480" y="206" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="17" fill="#fbbf24" letter-spacing="1.5" filter="url(#textGlow)">Enterprise Team Knowledge &amp; Grounded RAG SaaS</text>
+
+  <!-- Gold pill badge -->
+  <rect x="300" y="222" width="360" height="34" rx="17" fill="#f59e0b" filter="url(#orbGlow)">
+    <animate attributeName="opacity" values="0.85;1;0.85" dur="3s" repeatCount="indefinite"/>
+  </rect>
+  <text x="480" y="242" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#130d26" letter-spacing="0.5">1-CLICK LIVE RECRUITER DEMO &bull; ZERO HALLUCINATIONS</text>
+</svg>
