@@ -1,8 +1,13 @@
-﻿# DocuMind AI (CiteBase)
+# DocuMind AI (CiteBase)
 
-<p align="center">
-  <img src="public/readme/hero-banner.svg" alt="DocuMind AI 3D Cyber-Studio Hero" width="1000"/>
-</p>
+<table width="100%">
+  <tr>
+    <td align="center">
+      <h3>✨ Royal Purple &amp; Golden-Framed Cyber-Studio Hero</h3>
+      <img src="public/readme/hero-banner.svg" alt="DocuMind AI 3D Cyber-Studio Hero" width="100%"/>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
   <a href="https://documind-ai-flax-ten.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Vercel-7e22ce?style=for-the-badge&logo=vercel" alt="Live Demo"/></a>
@@ -12,27 +17,63 @@
   <img src="https://img.shields.io/badge/Playwright-E2E-7e22ce?style=for-the-badge&logo=playwright" alt="Playwright E2E"/>
 </p>
 
-> **🚀 Live Demo:** [https://documind-ai-flax-ten.vercel.app](https://documind-ai-flax-ten.vercel.app)
->
-> Click **"1-Click Try Live Demo"** on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.
+<table width="100%">
+  <tr>
+    <td>
+      <h3>✨ Live Demo Launcher</h3>
+      <blockquote>
+        <p><strong>🚀 Live Demo:</strong> <a href="https://documind-ai-flax-ten.vercel.app">https://documind-ai-flax-ten.vercel.app</a></p>
+        <p>Click <strong>"1-Click Try Live Demo"</strong> on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.</p>
+      </blockquote>
+    </td>
+  </tr>
+</table>
 
-![Pipeline Visual](public/readme/pipeline-visual.svg)
+<table width="100%">
+  <tr>
+    <td align="center">
+      <h3>✨ 4-Stage Animated Grounded RAG Pipeline</h3>
+      <img src="public/readme/pipeline-visual.svg" alt="Pipeline Visual" width="100%"/>
+    </td>
+  </tr>
+</table>
 
-![UI Showcase & Screenshots](public/readme/section-showcase.svg)
+<p align="center"><img src="public/readme/section-showcase.svg" alt="01 UI Showcase & Live Screenshots" width="100%"/></p>
 
-|  |  |
-|---|---|
-| ![3D Purple & Yellow SaaS Home Page & AI Agent](public/home-hero.png)<br/>**3D Purple & Yellow SaaS Home Page & AI Agent** | ![3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations](public/chat-workspace.png)<br/>**3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations** |
-| ![Mobile-Responsive Drawer & Tab Workspace](public/mobile-workspace.png)<br/>**Mobile-Responsive Drawer & Tab Workspace** | ![RAG Quality Benchmarks & Workspace Token Cost Analytics Modal](public/analytics-modal.png)<br/>**RAG Quality Benchmarks & Workspace Token Cost Analytics Modal** |
-| ![4-Stage Hybrid RRF & Cohere Rerank System Architecture](public/architecture-flow.png)<br/>**4-Stage Hybrid RRF & Cohere Rerank System Architecture** |  |
+<table width="100%">
+  <tr>
+    <td width="50%" align="center">
+      <h3>✨ 3D Purple &amp; Yellow SaaS Home Page &amp; AI Agent</h3>
+      <img src="public/home-hero.png" alt="3D Purple & Yellow SaaS Home Page & AI Agent" width="100%"/>
+    </td>
+    <td width="50%" align="center">
+      <h3>✨ 3-Column RAG Workspace with 3D Lady Robo Assistant &amp; Page Citations</h3>
+      <img src="public/chat-workspace.png" alt="3-Column RAG Workspace with 3D Lady Robo Assistant & Page Citations" width="100%"/>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <h3>✨ Mobile-Responsive Drawer &amp; Tab Workspace</h3>
+      <img src="public/mobile-workspace.png" alt="Mobile-Responsive Drawer & Tab Workspace" width="100%"/>
+    </td>
+    <td width="50%" align="center">
+      <h3>✨ RAG Quality Benchmarks &amp; Workspace Token Cost Analytics Modal</h3>
+      <img src="public/analytics-modal.png" alt="RAG Quality Benchmarks & Workspace Token Cost Analytics Modal" width="100%"/>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <h3>✨ 4-Stage Hybrid RRF &amp; Cohere Rerank System Architecture</h3>
+      <img src="public/architecture-flow.png" alt="4-Stage Hybrid RRF & Cohere Rerank System Architecture" width="100%"/>
+    </td>
+  </tr>
+</table>
 
 Production-ready RAG SaaS dashboard for HR & product policy Q&A, built with Next.js 16, Tailwind CSS, Supabase pgvector, Google Gemini API, Vercel AI SDK, Inngest, Pino structured logging, and Playwright E2E testing.
 
-## Overview
+<p align="center"><img src="public/readme/section-overview.svg" alt="02 Overview & Application Routes" width="100%"/></p>
 
 DocuMind AI is an enterprise-grade RAG workspace for HR, product, and policy teams. Users upload PDFs, DOCX, TXT, CSV, JSON files, and website URLs, then chat with their documents through a streaming Gemini-powered assistant grounded in retrieved context. The product includes a 3D purple/yellow SaaS landing page, a 3-column enterprise chat workspace with a 3D Lady Robo AI assistant, bi-directional voice (STT + TTS), multi-document comparison, shareable read-only chat links, analytics/evals, and production controls (RBAC, audit logs, RLS, rate limiting, semantic cache, async ingestion).
-
-## Routes & Pages
 
 | Route | Description |
 |---|---|
@@ -41,7 +82,7 @@ DocuMind AI is an enterprise-grade RAG workspace for HR, product, and policy tea
 | `/share/[token]` | Public read-only shared chat page (no login) with preserved conversation and citations plus a Try DocuMind AI Live Demo CTA. |
 | `/login` | Email/Password authentication + 1-Click Recruiter Demo onboarding. |
 
-## Database Migrations
+<p align="center"><img src="public/readme/section-migrations.svg" alt="03 Database Migrations & Schema" width="100%"/></p>
 
 Run all SQL files in `supabase/migrations/` in order:
 
@@ -54,7 +95,7 @@ Run all SQL files in `supabase/migrations/` in order:
 7. `20261212_public_share_sessions.sql`
 8. `20261213_revoke_public_rpc_execute.sql`
 
-![Key Features](public/readme/section-features.svg)
+<p align="center"><img src="public/readme/section-features.svg" alt="04 Enterprise RAG & SaaS Features" width="100%"/></p>
 
 | Feature | Description |
 |---|---|
@@ -89,7 +130,7 @@ Run all SQL files in `supabase/migrations/` in order:
 | **Token & Cost Observability** | Tracks prompt/completion/total tokens and estimated USD cost per workspace via `workspace_usage_logs` (`src/lib/audit.ts`). Token usage is captured from Vercel AI SDK `streamText`/`generateText` `onFinish` callbacks and exposed via `GET /api/usage`, with a badge in the Sidebar. |
 | **Mobile-Responsive Drawer & Tab Workspace** | On `<768px` viewports, the workspace collapses to a single-column layout with a sticky top bar (`sticky top-0 z-40 shrink-0`, never fixed, never overlaps `ChatPanel`'s header). A large accessible hamburger (`☰`, `p-2.5 min-w-[44px] min-h-[44px]`) opens a slide-over drawer (`fixed inset-y-0 left-0 z-50 w-72`) containing the `Sidebar` with theme-aware dark/light backgrounds and auto-close on workspace/session/new-chat selection. Mobile tab switcher toggles `Chat` vs `Document Viewer` with compact header action buttons (`text-xs px-2 py-1`) so `"Show status"` never clips on phone screens. |
 
-![System Architecture](public/readme/section-arch.svg)
+<p align="center"><img src="public/readme/section-arch.svg" alt="05 System Architecture" width="100%"/></p>
 
 ```mermaid
 graph TD
@@ -186,12 +227,12 @@ graph TD
     UI -->|health check| Health
     Playwright -.->|validates flow| Frontend
     Logger -.->|structured JSON logs| RAG
-    Logger -.->|structured JSON logs| Inngest
+    Logger -.->|structured JSON logs| Ingest
     CacheStore -.->|invalidate on ingest/delete| IngestAPI
     UI -->|invite / remove / view logs| Team
 ```
 
-![Local Setup & Deployment](public/readme/section-setup.svg)
+<p align="center"><img src="public/readme/section-setup.svg" alt="06 Local Setup & Realtime Config" width="100%"/></p>
 
 ### Prerequisites
 
@@ -863,7 +904,7 @@ npx playwright test tests/demo-flow.spec.ts
 
 Verifies the recruiter workflow: demo login → workspace load → chat question → clickable citation badge → Document Viewer opens with highlighted source.
 
-## Environment Variables (Vercel)
+<p align="center"><img src="public/readme/section-env.svg" alt="07 Environment Variables & Project Structure" width="100%"/></p>
 
 | Variable | Required | Description | Example |
 |---|---|---|---|
@@ -881,7 +922,7 @@ Verifies the recruiter workflow: demo login → workspace load → chat question
 
 Add all required variables in **Vercel Project Settings → Environment Variables**, then redeploy.
 
-## Project Structure
+### Project Structure
 
 ```
 src/
@@ -936,7 +977,7 @@ src/
 
 All checks pass cleanly on the current tree.
 
-## CI/CD & Docker
+<p align="center"><img src="public/readme/section-cicd.svg" alt="08 CI/CD Pipeline & Docker Deployment" width="100%"/></p>
 
 ### GitHub Actions CI
 
@@ -965,16 +1006,11 @@ A multi-stage `Dockerfile` is provided for production deployment using Next.js s
 docker build -t documind-ai .
 
 # Run the container
-docker run -p 3000:3000 \
-  -e NEXT_PUBLIC_SUPABASE_URL=... \
-  -e NEXT_PUBLIC_SUPABASE_ANON_KEY=... \
-  -e SUPABASE_SERVICE_ROLE_KEY=... \
-  -e GEMINI_API_KEY=... \
-  documind-ai
+docker run -p 3000:3000   -e NEXT_PUBLIC_SUPABASE_URL=...   -e NEXT_PUBLIC_SUPABASE_ANON_KEY=...   -e SUPABASE_SERVICE_ROLE_KEY=...   -e GEMINI_API_KEY=...   documind-ai
 ```
 
 Required environment variables at runtime are the same as the GitHub secrets listed above, plus `LOG_LEVEL` (optional, defaults to `info`).
 
 <p align="center">
-  <img src="public/readme/footer-banner.svg" alt="DocuMind AI Closing Studio Banner" width="1000"/>
+  <img src="public/readme/footer-banner.svg" alt="DocuMind AI Closing Studio Banner" width="100%"/>
 </p>

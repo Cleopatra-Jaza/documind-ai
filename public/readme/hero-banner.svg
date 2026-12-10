@@ -1,97 +1,255 @@
-<svg width="1000" height="360" viewBox="0 0 1000 360" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360" role="img" aria-label="DocuMind AI Hero Banner">
+
   <defs>
-    <radialGradient id="heroBg" cx="50%" cy="40%" r="75%">
-      <stop offset="0%" stop-color="#0B0719"/>
-      <stop offset="45%" stop-color="#4C1D95"/>
-      <stop offset="100%" stop-color="#060410"/>
-    </radialGradient>
-    <radialGradient id="orbGold" cx="50%" cy="50%" r="60%">
-      <stop offset="0%" stop-color="#FCD34D"/>
-      <stop offset="50%" stop-color="#F59E0B"/>
-      <stop offset="100%" stop-color="#B45309" stop-opacity="0.75"/>
-    </radialGradient>
-    <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1A102E"/>
-      <stop offset="100%" stop-color="#2E1065"/>
+    <linearGradient id="goldFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/><stop offset="45%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#FBBF24"/>
     </linearGradient>
-    <linearGradient id="glassCard" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="rgba(124,58,237,0.45)" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="rgba(11,7,25,0.85)" stop-opacity="0.9"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120826"/><stop offset="50%" stop-color="#0B0719"/><stop offset="100%" stop-color="#1a0b35"/>
     </linearGradient>
-    <filter id="goldGlow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="14" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="6" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
+    <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FBBF24" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.9"/><stop offset="100%" stop-color="#4C1D95" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="goldGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="glowStrong"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="shadow"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.6"/></filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#7C3AED" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="orbP" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.9"/><stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbG" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.9"/><stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="1000" height="360" fill="url(#heroBg)"/>
-  <g stroke="rgba(124,58,237,0.18)" stroke-width="1" opacity="0.3">
-    <line x1="0" y1="360" x2="1000" y2="0"/>
-    <line x1="333" y1="360" x2="1300" y2="0"/>
-    <line x1="666" y1="360" x2="1600" y2="0"/>
-    <line x1="0" y1="144" x2="1000" y2="360"/>
-    <line x1="0" y1="0" x2="1000" y2="144"/>
+
+  <rect x="2" y="2" width="996" height="356" rx="20" fill="url(#bgGrad)" stroke="url(#goldFrame)" stroke-width="3"/>
+  <rect x="8" y="8" width="984" height="344" rx="14" fill="none" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
+  <rect x="2" y="2" width="996" height="356" rx="20" fill="url(#grid)" opacity="0.55"/>
+  <path d="M22 42 L22 22 L42 22" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M978 42 L978 22 L958 22" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M22 318 L22 338 L42 338" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M978 318 L978 338 L958 338" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+
+  <g opacity="0.55">
+    <rect x="-220" y="0" width="180" height="360" fill="url(#sweepGrad)" transform="skewX(-20)">
+      <animate attributeName="x" from="-260" to="1260" dur="6s" repeatCount="indefinite"/>
+    </rect>
   </g>
-  <g transform="translate(210,210)">
-    <ellipse cx="210" cy="244" rx="62" ry="22" fill="#1F1A3E" stroke="#7C3AED" stroke-width="1.5" opacity="0.9"/>
-    <rect x="148" y="244" width="124" height="46" fill="#252045" stroke="#7C3AED" stroke-width="1.5" opacity="0.85"/>
-    <ellipse cx="210" cy="290" rx="62" ry="22" fill="none" stroke="#7C3AED" stroke-width="1.5" opacity="0.5"/>
-    <g fill="#FBBF24">
-      <circle cx="168" cy="218" r="2.5"><animate attributeName="cy" values="218;238;218" dur="2.5s" repeatCount="indefinite"/></circle>
-      <circle cx="188" cy="224" r="2"><animate attributeName="cy" values="224;244;224" dur="2.2s" repeatCount="indefinite"/></circle>
-      <circle cx="208" cy="216" r="3"><animate attributeName="cy" values="216;236;216" dur="2.8s" repeatCount="indefinite"/></circle>
-      <circle cx="228" cy="220" r="2"><animate attributeName="cy" values="220;240;220" dur="2.4s" repeatCount="indefinite"/></circle>
-      <circle cx="248" cy="226" r="2.5"><animate attributeName="cy" values="226;246;226" dur="2.6s" repeatCount="indefinite"/></circle>
+  <!-- ambient glows -->
+  <ellipse cx="220" cy="180" rx="180" ry="120" fill="#7C3AED" fill-opacity="0.18" filter="url(#glowStrong)"/>
+  <ellipse cx="760" cy="140" rx="200" ry="100" fill="#F59E0B" fill-opacity="0.10" filter="url(#glowStrong)"/>
+  <ellipse cx="520" cy="300" rx="260" ry="40" fill="#7C3AED" fill-opacity="0.15" filter="url(#glow)"/>
+
+  <!-- left: isometric workstation platform -->
+  <g transform="translate(70,70)">
+    <!-- platform base -->
+    <polygon points="160,220 340,170 200,120 20,170" fill="#1a1033" stroke="#7C3AED" stroke-width="1.2" stroke-opacity="0.8"/>
+    <polygon points="20,170 200,120 200,135 20,185" fill="#140c28" stroke="#7C3AED" stroke-width="1" stroke-opacity="0.5"/>
+    <polygon points="200,120 340,170 340,185 200,135" fill="#1f1140" stroke="#7C3AED" stroke-width="1" stroke-opacity="0.5"/>
+    <!-- desk surface -->
+    <polygon points="120,180 290,135 200,105 30,150" fill="#23144a" stroke="#F59E0B" stroke-width="1" stroke-opacity="0.5"/>
+
+    <!-- monitor left -->
+    <g transform="translate(70,40)">
+      <polygon points="0,70 90,45 90,0 0,25" fill="#0f172a" stroke="#A78BFA" stroke-width="1.2"/>
+      <polygon points="5,65 85,43 85,5 5,27" fill="#120a2a" stroke="#FBBF24" stroke-width="0.8" stroke-opacity="0.7"/>
+      <!-- screen glow -->
+      <polygon points="8,62 82,41 82,8 8,29" fill="#1e1b4b" />
+      <text x="18" y="38" font-family="monospace" font-size="7" fill="#FBBF24" opacity="0.9">RAG &gt; hybrid</text>
+      <text x="18" y="48" font-family="monospace" font-size="6" fill="#A78BFA" opacity="0.9">chunks: 15→5</text>
+      <text x="18" y="58" font-family="monospace" font-size="6" fill="#86efac" opacity="0.9">status: ready</text>
+      <rect x="8" y="29" width="74" height="34" fill="url(#sweepGrad)" opacity="0.25">
+        <animate attributeName="opacity" values="0.1;0.35;0.1" dur="3s" repeatCount="indefinite"/>
+      </rect>
+      <!-- stand -->
+      <polygon points="40,70 50,67 50,82 40,85" fill="#334155"/>
+      <polygon points="25,88 65,77 65,82 25,93" fill="#334155" stroke="#7C3AED" stroke-width="0.6"/>
     </g>
-    <g filter="url(#goldGlow)">
-      <circle cx="190" cy="148" r="28" fill="url(#orbGold)" opacity="0.95">
-        <animate attributeName="cy" values="148;140;148" dur="4s" repeatCount="indefinite"/>
-        <animate attributeName="r" values="28;33;28" dur="4s" repeatCount="indefinite"/>
+
+    <!-- monitor right -->
+    <g transform="translate(175,55)">
+      <polygon points="0,60 80,38 80,0 0,22" fill="#0f172a" stroke="#A78BFA" stroke-width="1.2"/>
+      <polygon points="4,56 76,36 76,4 4,24" fill="#120a2a" stroke="#FBBF24" stroke-width="0.8" stroke-opacity="0.7"/>
+      <polygon points="7,53 73,34 73,7 7,26" fill="#1a1035"/>
+      <!-- mini chart -->
+      <polyline points="14,46 28,38 42,42 58,28 68,30" fill="none" stroke="#FBBF24" stroke-width="1.5" filter="url(#glow)"/>
+      <circle cx="68" cy="30" r="2" fill="#FBBF24" filter="url(#glow)"/>
+      <text x="12" y="24" font-family="monospace" font-size="6" fill="#A78BFA">faithfulness 100%</text>
+      <polygon points="35,60 45,57 45,72 35,75" fill="#334155"/>
+      <polygon points="22,78 58,68 58,72 22,82" fill="#334155" stroke="#7C3AED" stroke-width="0.6"/>
+    </g>
+
+    <!-- floating holographic AI cube with orbiting rings -->
+    <g transform="translate(235,20)">
+      <animateTransform attributeName="transform" type="translate" values="235,20;235,10;235,20" dur="4s" repeatCount="indefinite"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 0 25;360 0 25" dur="12s" repeatCount="indefinite"/>
+        <g filter="url(#glowStrong)">
+    <polygon points="-28,16.880000000000003 0,25 0,53 -28,44.88" fill="#2a1252" stroke="#FBBF24" stroke-width="1" stroke-opacity="0.8"/>
+    <polygon points="28,16.880000000000003 0,25 0,53 28,44.88" fill="#4c1d95" stroke="#FBBF24" stroke-width="1" stroke-opacity="0.8"/>
+    <polygon points="0,8.760000000000002 28,16.880000000000003 0,25 -28,16.880000000000003" fill="#3b1d6e" stroke="#FBBF24" stroke-width="1.2" stroke-opacity="0.9"/>
+  </g>
+        <circle cx="0" cy="10" r="6" fill="#FBBF24" fill-opacity="0.8" filter="url(#glowStrong)">
+          <animate attributeName="r" values="5;7;5" dur="2s" repeatCount="indefinite"/>
+        </circle>
+      </g>
+      <!-- orbit ring 1 -->
+      <ellipse cx="0" cy="25" rx="52" ry="18" fill="none" stroke="#FBBF24" stroke-width="1" stroke-dasharray="6 5" opacity="0.8">
+        <animateTransform attributeName="transform" type="rotate" from="0 0 25" to="360 0 25" dur="8s" repeatCount="indefinite"/>
+      </ellipse>
+      <!-- orbit ring 2 -->
+      <ellipse cx="0" cy="25" rx="38" ry="38" fill="none" stroke="#A78BFA" stroke-width="0.8" stroke-dasharray="3 6" opacity="0.6">
+        <animateTransform attributeName="transform" type="rotate" from="360 0 25" to="0 0 25" dur="10s" repeatCount="indefinite"/>
+      </ellipse>
+      <!-- orbiting dots -->
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0 0 25" to="360 0 25" dur="4s" repeatCount="indefinite"/>
+        <circle cx="52" cy="25" r="3" fill="#FBBF24" filter="url(#glow)"/>
+      </g>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="180 0 25" to="540 0 25" dur="5s" repeatCount="indefinite"/>
+        <circle cx="38" cy="25" r="2.5" fill="#A78BFA" filter="url(#glow)"/>
+      </g>
+    </g>
+
+    <!-- vector cylinder / DB -->
+    <g transform="translate(300,150)">
+      <ellipse cx="0" cy="0" rx="28" ry="10" fill="#2a1555" stroke="#FBBF24" stroke-width="1.2"/>
+      <path d="M-28 0 L-28 38 Q0 52 28 38 L28 0" fill="#1a0f3a" stroke="#FBBF24" stroke-width="1.2"/>
+      <ellipse cx="0" cy="0" rx="28" ry="10" fill="#3b1d6e" stroke="#FBBF24" stroke-width="1.2"/>
+      <ellipse cx="0" cy="13" rx="28" ry="10" fill="none" stroke="#A78BFA" stroke-width="0.8" opacity="0.7"/>
+      <ellipse cx="0" cy="26" rx="28" ry="10" fill="none" stroke="#A78BFA" stroke-width="0.8" opacity="0.7"/>
+      <text x="-18" y="28" font-family="monospace" font-size="7" fill="#FDE68A">pgvector</text>
+    </g>
+
+    <!-- data particles streaming into vector cylinder -->
+    <circle r="2.2" fill="#A78BFA" filter="url(#glow)">
+        <animateMotion dur="2.2s" repeatCount="indefinite" path="M120,90 C160,80 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="2.2s" repeatCount="indefinite"/>
+      </circle><circle r="2.2" fill="#FBBF24" filter="url(#glow)">
+        <animateMotion dur="2.4000000000000004s" repeatCount="indefinite" path="M138,100 C178,90 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="2.4000000000000004s" repeatCount="indefinite"/>
+      </circle><circle r="2.2" fill="#A78BFA" filter="url(#glow)">
+        <animateMotion dur="2.6s" repeatCount="indefinite" path="M156,110 C196,100 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="2.6s" repeatCount="indefinite"/>
+      </circle><circle r="2.2" fill="#FBBF24" filter="url(#glow)">
+        <animateMotion dur="2.8000000000000003s" repeatCount="indefinite" path="M174,90 C214,80 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="2.8000000000000003s" repeatCount="indefinite"/>
+      </circle><circle r="2.2" fill="#A78BFA" filter="url(#glow)">
+        <animateMotion dur="3s" repeatCount="indefinite" path="M192,100 C232,90 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"/>
+      </circle><circle r="2.2" fill="#FBBF24" filter="url(#glow)">
+        <animateMotion dur="3.2s" repeatCount="indefinite" path="M210,110 C250,100 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="3.2s" repeatCount="indefinite"/>
+      </circle><circle r="2.2" fill="#A78BFA" filter="url(#glow)">
+        <animateMotion dur="3.4000000000000004s" repeatCount="indefinite" path="M228,90 C268,80 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="3.4000000000000004s" repeatCount="indefinite"/>
       </circle>
-      <circle cx="190" cy="148" r="10" fill="#FFFFFF" opacity="0.95"/>
-    </g>
-    <ellipse cx="190" cy="148" rx="34" ry="14" fill="none" stroke="#F59E0B" stroke-width="1" opacity="0.55">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;360 190 148" dur="5s" repeatCount="indefinite"/>
-    </ellipse>
-    <circle cx="224" cy="148" r="2.2" fill="#FBBF24" filter="url(#goldGlow)">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;360 190 148" dur="5s" repeatCount="indefinite"/>
-    </circle>
-    <ellipse cx="190" cy="148" rx="26" ry="10" fill="none" stroke="#F59E0B" stroke-width="1" opacity="0.55">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;-360 190 148" dur="6.5s" repeatCount="indefinite"/>
-    </ellipse>
-    <circle cx="216" cy="148" r="2.2" fill="#FBBF24" filter="url(#goldGlow)">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;-360 190 148" dur="6.5s" repeatCount="indefinite"/>
-    </circle>
-    <g filter="url(#softGlow)">
-      <rect x="115" y="240" width="190" height="78" rx="16" fill="url(#glassCard)" stroke="rgba(124,58,237,0.55)" stroke-width="2"/>
-      <rect x="122" y="246" width="82" height="42" rx="8" fill="url(#screenGrad)" stroke="#7C3AED" stroke-width="1.5" opacity="0.95"/>
-      <rect x="216" y="246" width="82" height="42" rx="8" fill="url(#screenGrad)" stroke="#7C3AED" stroke-width="1.5" opacity="0.95"/>
-      <rect x="132" y="252" width="22" height="28" rx="2" fill="#FFFFFF" opacity="0.95"/>
-      <rect x="138" y="256" width="14" height="4" rx="1" fill="#1F2937" opacity="0.9"/>
-      <rect x="138" y="262" width="10" height="4" rx="1" fill="#1F2937" opacity="0.7"/>
-      <rect x="138" y="268" width="16" height="4" rx="1" fill="#F59E0B" opacity="0.95"/>
-      <rect x="138" y="274" width="12" height="4" rx="1" fill="#F59E0B" opacity="0.8"/>
-      <rect x="138" y="280" width="18" height="4" rx="1" fill="#F59E0B" opacity="0.9"/>
-      <rect x="226" y="252" width="20" height="6" rx="1" fill="#FBBF24" opacity="0.9"/>
-      <rect x="226" y="260" width="14" height="4" rx="1" fill="#FFFFFF" opacity="0.9"/>
-      <rect x="226" y="266" width="10" height="4" rx="1" fill="#E4E4E7" opacity="0.85"/>
-      <rect x="226" y="272" width="18" height="4" rx="1" fill="#FFFFFF" opacity="0.9"/>
-      <rect x="226" y="278" width="12" height="4" rx="1" fill="#E4E4E7" opacity="0.85"/>
+  </g>
+
+  <!-- right side: typography -->
+  <g transform="translate(520,72)">
+    <text x="0" y="0" font-family="'Segoe UI', Arial Black, sans-serif" font-size="18" font-weight="700" fill="#FBBF24" letter-spacing="5">ENTERPRISE KNOWLEDGE PLATFORM</text>
+    <text x="0" y="58" font-family="'Segoe UI', Arial Black, sans-serif" font-size="54" font-weight="900" fill="#F8FAFC" filter="url(#shadow)">DOCUMIND</text>
+    <text x="0" y="108" font-family="'Segoe UI', Arial Black, sans-serif" font-size="54" font-weight="900" fill="url(#goldGlow)" filter="url(#shadow)">AI</text>
+    <text x="88" y="108" font-family="'Segoe UI', Arial Black, sans-serif" font-size="34" font-weight="800" fill="#A78BFA" filter="url(#shadow)">(CITEBASE)</text>
+    <line x1="0" y1="130" x2="420" y2="130" stroke="url(#goldFrame)" stroke-width="2"/>
+    <text x="0" y="162" font-family="'Segoe UI', Arial, sans-serif" font-size="20" font-weight="600" fill="#E9D5FF">Enterprise Team Knowledge &amp; Grounded RAG SaaS</text>
+    <text x="0" y="190" font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#C4B5FD">Hybrid RRF • Cohere Rerank • Gemini 2.5 Flash • Supabase pgvector</text>
+
+    <!-- CTA button -->
+    <g transform="translate(0,215)">
+      <rect x="0" y="0" rx="14" width="340" height="48" fill="url(#goldGlow)" filter="url(#glow)"/>
+      <rect x="2" y="2" rx="12" width="336" height="44" fill="none" stroke="#FDE68A" stroke-width="1" opacity="0.8"/>
+      <text x="170" y="31" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16" font-weight="800" fill="#1a0b2e" letter-spacing="1">⚡ 1-CLICK LIVE RECRUITER DEMO</text>
+      <animate attributeName="opacity" values="0.92;1;0.92" dur="2.2s" repeatCount="indefinite"/>
     </g>
   </g>
-  <g transform="translate(620,0)">
-    <text x="0" y="108" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="62" font-weight="950" fill="#FFFFFF" letter-spacing="2" filter="url(#softGlow)">DOCUMIND AI</text>
-    <text x="0" y="151" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="800" fill="url(#orbGold)" letter-spacing="1.5">CITEBASE &bull; ENTERPRISE RAG SAAS</text>
-    <text x="0" y="198" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="#E4E4E7" letter-spacing="0.5" opacity="0.95">Zero-Hallucination Team Knowledge &amp; Interactive PDF Citations</text>
-    <g filter="url(#goldGlow)" transform="translate(0,238)">
-      <rect x="0" y="0" width="320" height="46" rx="23" fill="#F59E0B"><animate attributeName="opacity" values="0.9;1;0.9" dur="3s" repeatCount="indefinite"/></rect>
-      <text x="20" y="31" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="900" fill="#0B0719">⚡ 1-CLICK LIVE RECRUITER DEMO</text>
-    </g>
+
+  <circle cx="30" cy="20" r="1.5" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="20;10;20" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="321" cy="179" r="2.3" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="179;163;179" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle><circle cx="612" cy="338" r="3.1" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="338;316;338" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="5s" repeatCount="indefinite"/>
+    </circle><circle cx="903" cy="177" r="1.5" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="177;149;177" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="6s" repeatCount="indefinite"/>
+    </circle><circle cx="254" cy="336" r="2.3" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="336;326;336" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="7s" repeatCount="indefinite"/>
+    </circle><circle cx="545" cy="175" r="3.1" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="175;159;175" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="836" cy="334" r="1.5" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="334;312;334" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle><circle cx="187" cy="173" r="2.3" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="173;145;173" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="5s" repeatCount="indefinite"/>
+    </circle><circle cx="478" cy="332" r="3.1" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="332;322;332" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="6s" repeatCount="indefinite"/>
+    </circle><circle cx="769" cy="171" r="1.5" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="171;155;171" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="7s" repeatCount="indefinite"/>
+    </circle><circle cx="120" cy="330" r="2.3" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="330;308;330" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="411" cy="169" r="3.1" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="169;141;169" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle><circle cx="702" cy="328" r="1.5" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="328;318;328" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="5s" repeatCount="indefinite"/>
+    </circle><circle cx="53" cy="167" r="2.3" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="167;151;167" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="6s" repeatCount="indefinite"/>
+    </circle><circle cx="344" cy="326" r="3.1" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="326;304;326" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="7s" repeatCount="indefinite"/>
+    </circle><circle cx="635" cy="165" r="1.5" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="165;137;165" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="926" cy="324" r="2.3" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="324;314;324" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle><circle cx="277" cy="163" r="3.1" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="163;147;163" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="5s" repeatCount="indefinite"/>
+    </circle><circle cx="568" cy="322" r="1.5" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="322;300;322" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="6s" repeatCount="indefinite"/>
+    </circle><circle cx="859" cy="161" r="2.3" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="161;133;161" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="7s" repeatCount="indefinite"/>
+    </circle><circle cx="210" cy="320" r="3.1" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="320;310;320" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="501" cy="159" r="1.5" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="159;143;159" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle>
+  <!-- bottom status pills -->
+  <g transform="translate(520,330)" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="700">
+    <rect x="0" y="0" rx="10" width="120" height="22" fill="#4C1D95" fill-opacity="0.7" stroke="#A78BFA" stroke-width="1"/>
+    <text x="60" y="15" text-anchor="middle" fill="#F8FAFC">NEXT.JS 16</text>
+    <rect x="130" y="0" rx="10" width="120" height="22" fill="#4C1D95" fill-opacity="0.7" stroke="#A78BFA" stroke-width="1"/>
+    <text x="190" y="15" text-anchor="middle" fill="#F8FAFC">PGVECTOR RAG</text>
+    <rect x="260" y="0" rx="10" width="120" height="22" fill="#4C1D95" fill-opacity="0.7" stroke="#FBBF24" stroke-width="1"/>
+    <text x="320" y="15" text-anchor="middle" fill="#FBBF24">PRODUCTION READY</text>
   </g>
-  <rect x="40" y="352" width="920" height="2" fill="none" stroke="#F59E0B" stroke-width="1.5" opacity="0.5">
-    <animate attributeName="stroke-dasharray" values="200 400;400 200" dur="4s" repeatCount="indefinite"/>
-  </rect>
 </svg>

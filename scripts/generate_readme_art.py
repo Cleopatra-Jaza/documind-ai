@@ -1,291 +1,301 @@
-#!/usr/bin/env python3
-"""
-generate_readme_art.py
-======================
-
-Generates ultra-detailed, layered vector SVG artwork for the DocuMind AI
-README showcase. All assets are pure SVG (<animate>, <animateTransform>,
-radial/linear gradients, isometric geometry) so they animate smoothly on
-GitHub without any CSS or JavaScript dependencies.
-
-Usage:
-    python scripts/generate_readme_art.py
-
-Outputs (written to public/readme/):
-    hero-banner.svg        (1000x360) - 3D cyber-studio hero scene
-    pipeline-visual.svg    (1000x200) - 4-stage animated RAG pipeline
-    section-*.svg          (1000x56)  - dark-glass section dividers x4
-    footer-banner.svg      (1000x105) - closing studio banner
-"""
-
+﻿#!/usr/bin/env python3
+"""Generate 3D Royal Purple & Golden-Framed Cyber-Studio SVG assets for README."""
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Palette (60% Royal Purple / 40% Vibrant Golden-Yellow Cyber-Studio)
-# ---------------------------------------------------------------------------
-OBSIDIAN = "#0B0719"
-ROYAL_PURPLE = "#4C1D95"
-VIOLET = "#7C3AED"
-AMBER = "#F59E0B"
-GOLD_BRIGHT = "#FBBF24"
-GOLD_PILL = "#F59E0B"
-WHITE = "#FFFFFF"
-SLATE_LIGHT = "#E4E4E7"
-SLATE_DARK = "#1F2937"
-GLASS_PURPLE_BORDER = "rgba(124, 58, 237, 0.55)"
-GRID_PURPLE = "rgba(124, 58, 237, 0.18)"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "public" / "readme"
+OUT.mkdir(parents=True, exist_ok=True)
 
-OUT_DIR = Path("public/readme")
-OUT_DIR.mkdir(parents=True, exist_ok=True)
+BG, P1, P2, P3 = "#0B0719", "#4C1D95", "#7C3AED", "#A78BFA"
+G1, G2, G3, W = "#F59E0B", "#FBBF24", "#FDE68A", "#F8FAFC"
 
 
-def radial(name, stops, cx="50%", cy="50%", r="50%"):
-    stop_str = "".join(
-        f'<stop offset="{off}" stop-color="{color}" stop-opacity="{op}"/>'
-        for off, color, op in stops
-    )
-    return f'<radialGradient id="{name}" cx="{cx}" cy="{cy}" r="{r}">{stop_str}</radialGradient>'
+def defs(w, h):
+    return f"""
+  <defs>
+    <linearGradient id="goldFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{G3}"/><stop offset="45%" stop-color="{G1}"/><stop offset="100%" stop-color="{G2}"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120826"/><stop offset="50%" stop-color="{BG}"/><stop offset="100%" stop-color="#1a0b35"/>
+    </linearGradient>
+    <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="{G2}" stop-opacity="0"/>
+      <stop offset="50%" stop-color="{G2}" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="{G2}" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{P2}" stop-opacity="0.9"/><stop offset="100%" stop-color="{P1}" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="goldGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="{G3}"/><stop offset="100%" stop-color="{G1}"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="glowStrong"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="shadow"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.6"/></filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="{P2}" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="orbP" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="{P3}" stop-opacity="0.9"/><stop offset="100%" stop-color="{P2}" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbG" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="{G2}" stop-opacity="0.9"/><stop offset="100%" stop-color="{G1}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>"""
 
 
-def linear(name, stops, x1="0%", y1="0%", x2="100%", y2="0%"):
-    stop_str = "".join(
-        f'<stop offset="{off}" stop-color="{color}" stop-opacity="{op}"/>'
-        for off, color, op in stops
-    )
-    return f'<linearGradient id="{name}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{stop_str}</linearGradient>'
+def frame(w, h, rx=18):
+    return f"""
+  <rect x="2" y="2" width="{w-4}" height="{h-4}" rx="{rx}" fill="url(#bgGrad)" stroke="url(#goldFrame)" stroke-width="3"/>
+  <rect x="8" y="8" width="{w-16}" height="{h-16}" rx="{max(8, rx-6)}" fill="none" stroke="{G1}" stroke-opacity="0.45" stroke-width="1.2"/>
+  <rect x="2" y="2" width="{w-4}" height="{h-4}" rx="{rx}" fill="url(#grid)" opacity="0.55"/>
+  <path d="M22 42 L22 22 L42 22" fill="none" stroke="{G2}" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M{w-22} 42 L{w-22} 22 L{w-42} 22" fill="none" stroke="{G2}" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M22 {h-42} L22 {h-22} L42 {h-22}" fill="none" stroke="{G2}" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M{w-22} {h-42} L{w-22} {h-22} L{w-42} {h-22}" fill="none" stroke="{G2}" stroke-width="2.5" filter="url(#glow)"/>"""
 
 
-def blur(name, std="8"):
-    return (
-        f'<filter id="{name}" x="-50%" y="-50%" width="200%" height="200%">'
-        f'<feGaussianBlur stdDeviation="{std}" result="blur"/>'
-        f'<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>'
-        f'</filter>'
-    )
+def sweep(w, h):
+    return f"""
+  <g opacity="0.55">
+    <rect x="-220" y="0" width="180" height="{h}" fill="url(#sweepGrad)" transform="skewX(-20)">
+      <animate attributeName="x" from="-260" to="{w+260}" dur="6s" repeatCount="indefinite"/>
+    </rect>
+  </g>"""
 
 
-def write_svg(name, width, height, defs, body):
-    svg = (
-        f'<svg width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
-        f'xmlns="http://www.w3.org/2000/svg">\n'
-        f'  <defs>{"".join(defs)}</defs>\n'
-        f'{body}\n'
-        f'</svg>'
-    )
-    (OUT_DIR / name).write_text(svg, encoding="utf-8")
-    print(f"  ✓ wrote {OUT_DIR / name} ({len(svg)} bytes)")
+def particles(w, h, count=18, seed=1):
+    out = []
+    for i in range(count):
+        x = 30 + ((i * 97 * seed) % (w - 60))
+        y = 20 + ((i * 53 * seed) % (h - 40))
+        r = 1.5 + (i % 3) * 0.8
+        dur = 3 + (i % 5)
+        dy = 10 + (i % 4) * 6
+        col = G2 if i % 2 == 0 else P3
+        out.append(
+            f"""<circle cx="{x}" cy="{y}" r="{r}" fill="{col}" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="{y};{y-dy};{y}" dur="{dur}s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="{dur}s" repeatCount="indefinite"/>
+    </circle>"""
+        )
+    return "\n".join(out)
 
 
-def build_hero():
-    W, H = 1000, 360
-    defs = [
-        radial("heroBg", [("0%", OBSIDIAN, "1"), ("45%", ROYAL_PURPLE, "1"), ("100%", "#060410", "1")]),
-        radial("orbGold", [("0%", "#FCD34D", "1"), ("50%", AMBER, "1"), ("100%", "#B45309", "0.75")], cx="50%", cy="50%", r="60%"),
-        linear("screenGrad", [("0%", "#1A102E", "1"), ("100%", "#2E1065", "1")], x1="0%", y1="0%", x2="0%", y2="100%"),
-        linear("glassCard", [("0%", "rgba(124,58,237,0.45)", "0.9"), ("100%", "rgba(11,7,25,0.85)", "0.9")], x1="0%", y1="0%", x2="100%", y2="100%"),
-        blur("goldGlow", "14"),
-        blur("softGlow", "6"),
-    ]
-    body = f'''  <rect width="{W}" height="{H}" fill="url(#heroBg)"/>
-  <g stroke="{GRID_PURPLE}" stroke-width="1" opacity="0.3">
-    <line x1="0" y1="{H}" x2="{W}" y2="0"/>
-    <line x1="333" y1="{H}" x2="1300" y2="0"/>
-    <line x1="666" y1="{H}" x2="1600" y2="0"/>
-    <line x1="0" y1="144" x2="{W}" y2="{H}"/>
-    <line x1="0" y1="0" x2="{W}" y2="144"/>
-  </g>
-  <g transform="translate(210,210)">
-    <ellipse cx="210" cy="244" rx="62" ry="22" fill="#1F1A3E" stroke="{VIOLET}" stroke-width="1.5" opacity="0.9"/>
-    <rect x="148" y="244" width="124" height="46" fill="#252045" stroke="{VIOLET}" stroke-width="1.5" opacity="0.85"/>
-    <ellipse cx="210" cy="290" rx="62" ry="22" fill="none" stroke="{VIOLET}" stroke-width="1.5" opacity="0.5"/>
-    <g fill="{GOLD_BRIGHT}">
-      <circle cx="168" cy="218" r="2.5"><animate attributeName="cy" values="218;238;218" dur="2.5s" repeatCount="indefinite"/></circle>
-      <circle cx="188" cy="224" r="2"><animate attributeName="cy" values="224;244;224" dur="2.2s" repeatCount="indefinite"/></circle>
-      <circle cx="208" cy="216" r="3"><animate attributeName="cy" values="216;236;216" dur="2.8s" repeatCount="indefinite"/></circle>
-      <circle cx="228" cy="220" r="2"><animate attributeName="cy" values="220;240;220" dur="2.4s" repeatCount="indefinite"/></circle>
-      <circle cx="248" cy="226" r="2.5"><animate attributeName="cy" values="226;246;226" dur="2.6s" repeatCount="indefinite"/></circle>
+def iso_cube(cx, cy, size, top_c, left_c, right_c, stroke=G2, glow=False):
+    s, h = size, size * 0.58
+    top = f"{cx},{cy-h} {cx+s},{cy-h/2} {cx},{cy} {cx-s},{cy-h/2}"
+    left = f"{cx-s},{cy-h/2} {cx},{cy} {cx},{cy+s} {cx-s},{cy-h/2+s}"
+    right = f"{cx+s},{cy-h/2} {cx},{cy} {cx},{cy+s} {cx+s},{cy-h/2+s}"
+    filt = ' filter="url(#glowStrong)"' if glow else ""
+    return f"""<g{filt}>
+    <polygon points="{left}" fill="{left_c}" stroke="{stroke}" stroke-width="1" stroke-opacity="0.8"/>
+    <polygon points="{right}" fill="{right_c}" stroke="{stroke}" stroke-width="1" stroke-opacity="0.8"/>
+    <polygon points="{top}" fill="{top_c}" stroke="{stroke}" stroke-width="1.2" stroke-opacity="0.9"/>
+  </g>"""
+
+
+def diamond_icon(cx, cy, s, color):
+    return f"""<g transform="translate({cx},{cy})">
+    <g>
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="10s" repeatCount="indefinite"/>
+      <polygon points="0,{-s} {s*0.75},0 0,{s} {-s*0.75},0" fill="{color}" fill-opacity="0.18" stroke="{G2}" stroke-width="1.5"/>
+      <polygon points="0,{-s*0.55} {s*0.42},0 0,{s*0.55} {-s*0.42},0" fill="{G2}" fill-opacity="0.35" stroke="{G3}" stroke-width="1"/>
+      <circle cx="0" cy="0" r="{s*0.18}" fill="{G2}" filter="url(#glow)"/>
     </g>
-    <g filter="url(#goldGlow)">
-      <circle cx="190" cy="148" r="28" fill="url(#orbGold)" opacity="0.95">
-        <animate attributeName="cy" values="148;140;148" dur="4s" repeatCount="indefinite"/>
-        <animate attributeName="r" values="28;33;28" dur="4s" repeatCount="indefinite"/>
-      </circle>
-      <circle cx="190" cy="148" r="10" fill="{WHITE}" opacity="0.95"/>
-    </g>
-    <ellipse cx="190" cy="148" rx="34" ry="14" fill="none" stroke="{AMBER}" stroke-width="1" opacity="0.55">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;360 190 148" dur="5s" repeatCount="indefinite"/>
-    </ellipse>
-    <circle cx="224" cy="148" r="2.2" fill="{GOLD_BRIGHT}" filter="url(#goldGlow)">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;360 190 148" dur="5s" repeatCount="indefinite"/>
+    <circle cx="0" cy="0" r="{s+8}" fill="none" stroke="{P2}" stroke-width="1" stroke-dasharray="4 6" opacity="0.8">
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="14s" repeatCount="indefinite"/>
     </circle>
-    <ellipse cx="190" cy="148" rx="26" ry="10" fill="none" stroke="{AMBER}" stroke-width="1" opacity="0.55">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;-360 190 148" dur="6.5s" repeatCount="indefinite"/>
-    </ellipse>
-    <circle cx="216" cy="148" r="2.2" fill="{GOLD_BRIGHT}" filter="url(#goldGlow)">
-      <animateTransform attributeName="transform" type="rotate" values="0 190 148;-360 190 148" dur="6.5s" repeatCount="indefinite"/>
-    </circle>
-    <g filter="url(#softGlow)">
-      <rect x="115" y="240" width="190" height="78" rx="16" fill="url(#glassCard)" stroke="{GLASS_PURPLE_BORDER}" stroke-width="2"/>
-      <rect x="122" y="246" width="82" height="42" rx="8" fill="url(#screenGrad)" stroke="{VIOLET}" stroke-width="1.5" opacity="0.95"/>
-      <rect x="216" y="246" width="82" height="42" rx="8" fill="url(#screenGrad)" stroke="{VIOLET}" stroke-width="1.5" opacity="0.95"/>
-      <rect x="132" y="252" width="22" height="28" rx="2" fill="{WHITE}" opacity="0.95"/>
-      <rect x="138" y="256" width="14" height="4" rx="1" fill="{SLATE_DARK}" opacity="0.9"/>
-      <rect x="138" y="262" width="10" height="4" rx="1" fill="{SLATE_DARK}" opacity="0.7"/>
-      <rect x="138" y="268" width="16" height="4" rx="1" fill="{AMBER}" opacity="0.95"/>
-      <rect x="138" y="274" width="12" height="4" rx="1" fill="{AMBER}" opacity="0.8"/>
-      <rect x="138" y="280" width="18" height="4" rx="1" fill="{AMBER}" opacity="0.9"/>
-      <rect x="226" y="252" width="20" height="6" rx="1" fill="{GOLD_BRIGHT}" opacity="0.9"/>
-      <rect x="226" y="260" width="14" height="4" rx="1" fill="{WHITE}" opacity="0.9"/>
-      <rect x="226" y="266" width="10" height="4" rx="1" fill="{SLATE_LIGHT}" opacity="0.85"/>
-      <rect x="226" y="272" width="18" height="4" rx="1" fill="{WHITE}" opacity="0.9"/>
-      <rect x="226" y="278" width="12" height="4" rx="1" fill="{SLATE_LIGHT}" opacity="0.85"/>
+  </g>"""
+
+
+def write(name, content):
+    (OUT / name).write_text(content, encoding="utf-8")
+    print("wrote", name)
+
+
+def make_section(name, num, title):
+    w, h = 1000, 64
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{title}">
+{defs(w,h)}{frame(w,h,14)}{sweep(w,h)}
+  <g filter="url(#glowStrong)" opacity="0.35"><ellipse cx="500" cy="32" rx="260" ry="18" fill="{P2}"/></g>
+  {diamond_icon(58,32,16,P2)}
+  <text x="95" y="39" font-family="'Segoe UI', Arial Black, sans-serif" font-size="24" font-weight="800" fill="{W}" letter-spacing="2" filter="url(#shadow)">{num} <tspan fill="{G2}">•</tspan> {title}</text>
+  <g opacity="0.9"><line x1="92" y1="48" x2="760" y2="48" stroke="url(#goldFrame)" stroke-width="1.5" stroke-opacity="0.6"/><circle cx="760" cy="48" r="2.5" fill="{G2}" filter="url(#glow)"/></g>
+  {particles(w,h,10, len(name)+len(num))}
+  <g transform="translate({w-90},32)" opacity="0.85">
+    <polygon points="0,-14 12,-7 12,7 0,14 -12,7 -12,-7" fill="{P1}" stroke="{G2}" stroke-width="1.2"/>
+    <polygon points="0,-7 6,-3.5 6,3.5 0,7 -6,3.5 -6,-3.5" fill="{G1}" fill-opacity="0.5" stroke="{G3}" stroke-width="0.8">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="2.4s" repeatCount="indefinite"/>
+    </polygon>
+  </g>
+</svg>"""
+    write(name, svg)
+
+
+def make_hero():
+    w, h = 1000, 360
+    streams = []
+    for i in range(7):
+        sx, sy = 120 + i * 18, 90 + (i % 3) * 10
+        col = G2 if i % 2 else P3
+        dur = 2.2 + i * 0.2
+        streams.append(
+            f"""<circle r="2.2" fill="{col}" filter="url(#glow)">
+        <animateMotion dur="{dur}s" repeatCount="indefinite" path="M{sx},{sy} C{sx+40},{sy-10} 260,120 300,165"/>
+        <animate attributeName="opacity" values="0;1;0" dur="{dur}s" repeatCount="indefinite"/>
+      </circle>"""
+        )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="DocuMind AI Hero Banner">
+{defs(w,h)}{frame(w,h,20)}{sweep(w,h)}
+  <ellipse cx="220" cy="180" rx="180" ry="120" fill="{P2}" fill-opacity="0.18" filter="url(#glowStrong)"/>
+  <ellipse cx="760" cy="140" rx="200" ry="100" fill="{G1}" fill-opacity="0.10" filter="url(#glowStrong)"/>
+  <ellipse cx="520" cy="300" rx="260" ry="40" fill="{P2}" fill-opacity="0.15" filter="url(#glow)"/>
+  <g transform="translate(70,70)">
+    <polygon points="160,220 340,170 200,120 20,170" fill="#1a1033" stroke="{P2}" stroke-width="1.2" stroke-opacity="0.8"/>
+    <polygon points="20,170 200,120 200,135 20,185" fill="#140c28" stroke="{P2}" stroke-width="1" stroke-opacity="0.5"/>
+    <polygon points="200,120 340,170 340,185 200,135" fill="#1f1140" stroke="{P2}" stroke-width="1" stroke-opacity="0.5"/>
+    <polygon points="120,180 290,135 200,105 30,150" fill="#23144a" stroke="{G1}" stroke-width="1" stroke-opacity="0.5"/>
+    <g transform="translate(70,40)">
+      <polygon points="0,70 90,45 90,0 0,25" fill="#0f172a" stroke="{P3}" stroke-width="1.2"/>
+      <polygon points="5,65 85,43 85,5 5,27" fill="#120a2a" stroke="{G2}" stroke-width="0.8" stroke-opacity="0.7"/>
+      <polygon points="8,62 82,41 82,8 8,29" fill="#1e1b4b" />
+      <text x="18" y="38" font-family="monospace" font-size="7" fill="{G2}" opacity="0.9">RAG &gt; hybrid</text>
+      <text x="18" y="48" font-family="monospace" font-size="6" fill="{P3}" opacity="0.9">chunks: 15→5</text>
+      <text x="18" y="58" font-family="monospace" font-size="6" fill="#86efac" opacity="0.9">status: ready</text>
+      <rect x="8" y="29" width="74" height="34" fill="url(#sweepGrad)" opacity="0.25"><animate attributeName="opacity" values="0.1;0.35;0.1" dur="3s" repeatCount="indefinite"/></rect>
+      <polygon points="40,70 50,67 50,82 40,85" fill="#334155"/>
+      <polygon points="25,88 65,77 65,82 25,93" fill="#334155" stroke="{P2}" stroke-width="0.6"/>
+    </g>
+    <g transform="translate(175,55)">
+      <polygon points="0,60 80,38 80,0 0,22" fill="#0f172a" stroke="{P3}" stroke-width="1.2"/>
+      <polygon points="4,56 76,36 76,4 4,24" fill="#120a2a" stroke="{G2}" stroke-width="0.8" stroke-opacity="0.7"/>
+      <polygon points="7,53 73,34 73,7 7,26" fill="#1a1035"/>
+      <polyline points="14,46 28,38 42,42 58,28 68,30" fill="none" stroke="{G2}" stroke-width="1.5" filter="url(#glow)"/>
+      <circle cx="68" cy="30" r="2" fill="{G2}" filter="url(#glow)"/>
+      <text x="12" y="24" font-family="monospace" font-size="6" fill="{P3}">faithfulness 100%</text>
+      <polygon points="35,60 45,57 45,72 35,75" fill="#334155"/>
+      <polygon points="22,78 58,68 58,72 22,82" fill="#334155" stroke="{P2}" stroke-width="0.6"/>
+    </g>
+    <g transform="translate(235,20)">
+      <animateTransform attributeName="transform" type="translate" values="235,20;235,10;235,20" dur="4s" repeatCount="indefinite"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 0 25;360 0 25" dur="12s" repeatCount="indefinite"/>
+        {iso_cube(0,25,28,'#3b1d6e','#2a1252','#4c1d95',G2,True)}
+        <circle cx="0" cy="10" r="6" fill="{G2}" fill-opacity="0.8" filter="url(#glowStrong)"><animate attributeName="r" values="5;7;5" dur="2s" repeatCount="indefinite"/></circle>
+      </g>
+      <ellipse cx="0" cy="25" rx="52" ry="18" fill="none" stroke="{G2}" stroke-width="1" stroke-dasharray="6 5" opacity="0.8"><animateTransform attributeName="transform" type="rotate" from="0 0 25" to="360 0 25" dur="8s" repeatCount="indefinite"/></ellipse>
+      <ellipse cx="0" cy="25" rx="38" ry="38" fill="none" stroke="{P3}" stroke-width="0.8" stroke-dasharray="3 6" opacity="0.6"><animateTransform attributeName="transform" type="rotate" from="360 0 25" to="0 0 25" dur="10s" repeatCount="indefinite"/></ellipse>
+      <g><animateTransform attributeName="transform" type="rotate" from="0 0 25" to="360 0 25" dur="4s" repeatCount="indefinite"/><circle cx="52" cy="25" r="3" fill="{G2}" filter="url(#glow)"/></g>
+      <g><animateTransform attributeName="transform" type="rotate" from="180 0 25" to="540 0 25" dur="5s" repeatCount="indefinite"/><circle cx="38" cy="25" r="2.5" fill="{P3}" filter="url(#glow)"/></g>
+    </g>
+    <g transform="translate(300,150)">
+      <ellipse cx="0" cy="0" rx="28" ry="10" fill="#2a1555" stroke="{G2}" stroke-width="1.2"/>
+      <path d="M-28 0 L-28 38 Q0 52 28 38 L28 0" fill="#1a0f3a" stroke="{G2}" stroke-width="1.2"/>
+      <ellipse cx="0" cy="0" rx="28" ry="10" fill="#3b1d6e" stroke="{G2}" stroke-width="1.2"/>
+      <ellipse cx="0" cy="13" rx="28" ry="10" fill="none" stroke="{P3}" stroke-width="0.8" opacity="0.7"/>
+      <ellipse cx="0" cy="26" rx="28" ry="10" fill="none" stroke="{P3}" stroke-width="0.8" opacity="0.7"/>
+      <text x="-18" y="28" font-family="monospace" font-size="7" fill="{G3}">pgvector</text>
+    </g>
+    {''.join(streams)}
+  </g>
+  <g transform="translate(520,72)">
+    <text x="0" y="0" font-family="'Segoe UI', Arial Black, sans-serif" font-size="18" font-weight="700" fill="{G2}" letter-spacing="5">ENTERPRISE KNOWLEDGE PLATFORM</text>
+    <text x="0" y="58" font-family="'Segoe UI', Arial Black, sans-serif" font-size="54" font-weight="900" fill="{W}" filter="url(#shadow)">DOCUMIND</text>
+    <text x="0" y="108" font-family="'Segoe UI', Arial Black, sans-serif" font-size="54" font-weight="900" fill="url(#goldGlow)" filter="url(#shadow)">AI</text>
+    <text x="88" y="108" font-family="'Segoe UI', Arial Black, sans-serif" font-size="34" font-weight="800" fill="{P3}" filter="url(#shadow)">(CITEBASE)</text>
+    <line x1="0" y1="130" x2="420" y2="130" stroke="url(#goldFrame)" stroke-width="2"/>
+    <text x="0" y="162" font-family="'Segoe UI', Arial, sans-serif" font-size="20" font-weight="600" fill="#E9D5FF">Enterprise Team Knowledge &amp; Grounded RAG SaaS</text>
+    <text x="0" y="190" font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#C4B5FD">Hybrid RRF • Cohere Rerank • Gemini 2.5 Flash • Supabase pgvector</text>
+    <g transform="translate(0,215)">
+      <rect x="0" y="0" rx="14" width="340" height="48" fill="url(#goldGlow)" filter="url(#glow)"/>
+      <rect x="2" y="2" rx="12" width="336" height="44" fill="none" stroke="{G3}" stroke-width="1" opacity="0.8"/>
+      <text x="170" y="31" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16" font-weight="800" fill="#1a0b2e" letter-spacing="1">⚡ 1-CLICK LIVE RECRUITER DEMO</text>
+      <animate attributeName="opacity" values="0.92;1;0.92" dur="2.2s" repeatCount="indefinite"/>
     </g>
   </g>
-  <g transform="translate(620,0)">
-    <text x="0" y="108" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="62" font-weight="950" fill="{WHITE}" letter-spacing="2" filter="url(#softGlow)">DOCUMIND AI</text>
-    <text x="0" y="151" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="800" fill="url(#orbGold)" letter-spacing="1.5">CITEBASE &bull; ENTERPRISE RAG SAAS</text>
-    <text x="0" y="198" text-anchor="start" font-family="Arial,Helvetica,sans-serif" font-size="17" fill="{SLATE_LIGHT}" letter-spacing="0.5" opacity="0.95">Zero-Hallucination Team Knowledge &amp; Interactive PDF Citations</text>
-    <g filter="url(#goldGlow)" transform="translate(0,238)">
-      <rect x="0" y="0" width="320" height="46" rx="23" fill="{AMBER}"><animate attributeName="opacity" values="0.9;1;0.9" dur="3s" repeatCount="indefinite"/></rect>
-      <text x="20" y="31" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="900" fill="{OBSIDIAN}">⚡ 1-CLICK LIVE RECRUITER DEMO</text>
-    </g>
+  {particles(w,h,22,3)}
+  <g transform="translate(520,330)" font-family="'Segoe UI', Arial, sans-serif" font-size="11" font-weight="700">
+    <rect x="0" y="0" rx="10" width="120" height="22" fill="{P1}" fill-opacity="0.7" stroke="{P3}" stroke-width="1"/><text x="60" y="15" text-anchor="middle" fill="{W}">NEXT.JS 16</text>
+    <rect x="130" y="0" rx="10" width="120" height="22" fill="{P1}" fill-opacity="0.7" stroke="{P3}" stroke-width="1"/><text x="190" y="15" text-anchor="middle" fill="{W}">PGVECTOR RAG</text>
+    <rect x="260" y="0" rx="10" width="120" height="22" fill="{P1}" fill-opacity="0.7" stroke="{G2}" stroke-width="1"/><text x="320" y="15" text-anchor="middle" fill="{G2}">PRODUCTION READY</text>
   </g>
-  <rect x="40" y="352" width="920" height="2" fill="none" stroke="{AMBER}" stroke-width="1.5" opacity="0.5">
-    <animate attributeName="stroke-dasharray" values="200 400;400 200" dur="4s" repeatCount="indefinite"/>
-  </rect>'''
-    write_svg("hero-banner.svg", W, H, defs, body)
+</svg>"""
+    write("hero-banner.svg", svg)
 
 
-def build_pipeline():
-    W, H = 1000, 200
-    defs = [
-        radial("pipeBg", [("0%", ROYAL_PURPLE, "1"), ("70%", OBSIDIAN, "1"), ("100%", "#060410", "1")], cx="50%", cy="50%", r="80%"),
-        linear("stageCard", [("0%", "rgba(124,58,237,0.4)", "0.95"), ("100%", "rgba(11,7,25,0.85)", "0.95")], x1="0%", y1="0%", x2="100%", y2="100%"),
-        blur("nodeGlow", "10"),
-        blur("pulseGlow", "4"),
+def make_pipeline():
+    w, h = 1000, 200
+    stages = [
+        (90, "INGEST & PARSE", "PDF/DOCX/URL", "📄"),
+        (330, "CHUNK & EMBED", "800c • 768-dim", "🧩"),
+        (570, "HYBRID RETRIEVE", "RRF + Rerank", "🔎"),
+        (810, "GROUNDED ANSWER", "Citations + TTS", "✨"),
     ]
-    body = f'''  <rect width="{W}" height="{H}" fill="url(#pipeBg)"/>
-  <rect x="14" y="14" width="972" height="172" rx="24" fill="none" stroke="{GLASS_PURPLE_BORDER}" stroke-width="2" opacity="0.9"/>
-  <rect x="14" y="14" width="70" height="12" rx="6" fill="{AMBER}" filter="url(#pulseGlow)"><animate attributeName="opacity" values="0.7;1;0.7" dur="3s" repeatCount="indefinite"/></rect>
-  <g>
-    <line x1="248" y1="100" x2="384" y2="100" stroke="{VIOLET}" stroke-width="3" stroke-dasharray="10,6" opacity="0.55"><animate attributeName="stroke-dashoffset" values="0;-32" dur="2s" repeatCount="indefinite"/></line>
-    <polygon points="377,94 391,100 377,106" fill="{AMBER}"/>
-    <circle cx="252" cy="100" r="4" fill="{GOLD_BRIGHT}" filter="url(#nodeGlow)"><animate attributeName="cx" values="252;380;252" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></circle>
-    <line x1="458" y1="100" x2="594" y2="100" stroke="{VIOLET}" stroke-width="3" stroke-dasharray="10,6" opacity="0.55"><animate attributeName="stroke-dashoffset" values="0;-32" dur="2s" repeatCount="indefinite"/></line>
-    <polygon points="587,94 601,100 587,106" fill="{AMBER}"/>
-    <circle cx="462" cy="100" r="4" fill="{GOLD_BRIGHT}" filter="url(#nodeGlow)"><animate attributeName="cx" values="462;590;462" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></circle>
-    <line x1="668" y1="100" x2="794" y2="100" stroke="{VIOLET}" stroke-width="3" stroke-dasharray="10,6" opacity="0.55"><animate attributeName="stroke-dashoffset" values="0;-32" dur="2s" repeatCount="indefinite"/></line>
-    <polygon points="787,94 801,100 787,106" fill="{AMBER}"/>
-    <circle cx="672" cy="100" r="4" fill="{GOLD_BRIGHT}" filter="url(#nodeGlow)"><animate attributeName="cx" values="672;790;672" dur="2.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;1;0.5" dur="2.5s" repeatCount="indefinite"/></circle>
-  </g>
-  <g>
-    <g filter="url(#nodeGlow)">
-      <rect x="122" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="{AMBER}" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="190" cy="60" r="52" fill="#15102E" stroke="{VIOLET}" stroke-width="3" opacity="0.95"/>
-      <text x="190" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="{WHITE}">1</text>
-      <text x="190" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="{GOLD_BRIGHT}">LlamaParse OCR + Inngest</text>
-      <text x="190" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="{SLATE_LIGHT}">PDF/DOCX extraction, chunking &amp; async ingest</text>
-    </g>
-    <g filter="url(#nodeGlow)">
-      <rect x="332" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="{AMBER}" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="400" cy="60" r="52" fill="#15102E" stroke="{VIOLET}" stroke-width="3" opacity="0.95"/>
-      <text x="400" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="{WHITE}">2</text>
-      <text x="400" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="{GOLD_BRIGHT}">pgvector + FTS RRF</text>
-      <text x="400" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="{SLATE_LIGHT}">768-dim vectors + keyword search with RRF</text>
-    </g>
-    <g filter="url(#nodeGlow)">
-      <rect x="542" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="{AMBER}" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="610" cy="60" r="52" fill="#15102E" stroke="{VIOLET}" stroke-width="3" opacity="0.95"/>
-      <text x="610" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="{WHITE}">3</text>
-      <text x="610" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="{GOLD_BRIGHT}">Cohere Rerank-v3.5</text>
-      <text x="610" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="{SLATE_LIGHT}">Cross-encoder re-scoring top-15 to top-5</text>
-    </g>
-    <g filter="url(#nodeGlow)">
-      <rect x="752" y="38" width="136" height="124" rx="18" fill="url(#stageCard)" stroke="{AMBER}" stroke-width="2.5" opacity="0.95"/>
-      <circle cx="820" cy="60" r="52" fill="#15102E" stroke="{VIOLET}" stroke-width="3" opacity="0.95"/>
-      <text x="820" y="56" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="24" font-weight="900" fill="{WHITE}">4</text>
-      <text x="820" y="87" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15.5" font-weight="850" fill="{GOLD_BRIGHT}">Gemini 2.5 Flash + Citations</text>
-      <text x="820" y="106" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" fill="{SLATE_LIGHT}">Streaming answers with page-level citations</text>
-    </g>
-  </g>'''
-    write_svg("pipeline-visual.svg", W, H, defs, body)
+    boxes = []
+    for i, (x, label, sub, icon) in enumerate(stages):
+        stroke = G2 if i == 3 else P2
+        subcol = G3 if i == 3 else "#C4B5FD"
+        circ = "#3a2505" if i == 3 else "#24104a"
+        boxes.append(f"""
+    <g transform="translate({x},55)">
+      <rect x="-90" y="0" width="180" height="95" rx="14" fill="#1a0f35" stroke="{stroke}" stroke-width="1.6"/>
+      <rect x="-86" y="4" width="172" height="87" rx="11" fill="none" stroke="{P3 if i!=3 else G3}" stroke-width="0.8" stroke-opacity="0.5"/>
+      <circle cx="0" cy="28" r="20" fill="{circ}" stroke="{stroke}" stroke-width="1.2"/>
+      <text x="0" y="34" text-anchor="middle" font-size="18">{icon}</text>
+      <text x="0" y="66" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="12" font-weight="800" fill="{W}" letter-spacing="0.5">{label}</text>
+      <text x="0" y="82" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="10" fill="{subcol}">{sub}</text>
+      <circle cx="70" cy="10" r="4" fill="{G2}" opacity="0.8"><animate attributeName="opacity" values="0.2;1;0.2" dur="{1.5+i*0.2}s" repeatCount="indefinite"/></circle>
+    </g>""")
+    connectors = []
+    for i, x in enumerate([210, 450, 690]):
+        connectors.append(f"""
+    <g>
+      <line x1="{x}" y1="102" x2="{x+90}" y2="102" stroke="{G1}" stroke-width="2.5" stroke-opacity="0.7"/>
+      <polygon points="{x+90},102 {x+82},97 {x+82},107" fill="{G2}"/>
+      <circle r="5" fill="{G2}" filter="url(#glowStrong)"><animateMotion dur="{1.8+i*0.2}s" repeatCount="indefinite" path="M{x},102 L{x+90},102"/></circle>
+      <circle r="3" fill="{W}" opacity="0.9"><animateMotion dur="{1.8+i*0.2}s" begin="0.5s" repeatCount="indefinite" path="M{x},102 L{x+90},102"/></circle>
+    </g>""")
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="RAG Pipeline Visual">
+{defs(w,h)}{frame(w,h,16)}{sweep(w,h)}
+  <text x="500" y="36" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="16" font-weight="800" fill="{G2}" letter-spacing="4">GROUNDED RAG PIPELINE • REAL-TIME • CITED</text>
+  {''.join(connectors)}
+  {''.join(boxes)}
+  {particles(w,h,14,7)}
+</svg>"""
+    write("pipeline-visual.svg", svg)
 
 
-def build_section(name, title, icon_svg):
-    W, H = 1000, 56
-    defs = [
-        linear("secGrad", [("0%", OBSIDIAN, "1"), ("45%", ROYAL_PURPLE, "1"), ("100%", OBSIDIAN, "1")]),
-        blur("secGlow", "5"),
-    ]
-    body = f'''  <rect width="{W}" height="{H}" fill="url(#secGrad)" rx="28" stroke="{AMBER}" stroke-width="1" opacity="0.95"/>
-  <rect x="0" y="0" width="70" height="{H}" rx="28" fill="{AMBER}" filter="url(#secGlow)">
-    <animate attributeName="width" values="70;300;70" dur="3.5s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0.85;1;0.85" dur="3.5s" repeatCount="indefinite"/>
-  </rect>
-  <g transform="translate(110,{H/2-14})">{icon_svg}</g>
-  <text x="220" y="{H/2+7}" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="900" fill="{WHITE}" letter-spacing="1.8">{title}</text>'''
-    write_svg(name, W, H, defs, body)
-
-
-def build_all_sections():
-    icons = {
-        "section-showcase.svg": (
-            "UI SHOWCASE &amp; SCREENSHOTS",
-            '<rect x="0" y="2" width="26" height="24" rx="4" fill="none" stroke="#FBBF24" stroke-width="2"/>'
-            '<rect x="6" y="8" width="14" height="12" rx="2" fill="#FBBF24" opacity="0.9"/>'
-            '<rect x="4" y="4" width="6" height="6" fill="#FBBF24"/>'
-            '<rect x="18" y="4" width="6" height="6" fill="#FBBF24"/>'
-            '<rect x="4" y="16" width="6" height="6" fill="#FBBF24"/>'
-            '<rect x="18" y="16" width="6" height="6" fill="#FBBF24"/>'
-        ),
-        "section-features.svg": (
-            "KEY FEATURES",
-            '<path d="M8 2 L14 14 L10 14 L16 24 L10 10 L4 10 L10 24 L6 14 Z" fill="#FCD34D"/>'
-            '<circle cx="10" cy="13" r="3" fill="#F59E0B" opacity="0.95"/>'
-        ),
-        "section-arch.svg": (
-            "SYSTEM ARCHITECTURE",
-            '<polygon points="10,2 18,2 14,10" fill="none" stroke="#FBBF24" stroke-width="2"/>'
-            '<rect x="6" y="14" width="8" height="10" rx="2" fill="#FBBF24" opacity="0.95"/>'
-            '<rect x="2" y="14" width="8" height="10" rx="2" fill="#FBBF24" opacity="0.6"/>'
-            '<rect x="18" y="14" width="8" height="10" rx="2" fill="#FBBF24" opacity="0.6"/>'
-            '<rect x="10" y="26" width="8" height="6" rx="2" fill="#FBBF24" opacity="0.95"/>'
-        ),
-        "section-setup.svg": (
-            "LOCAL SETUP &amp; DEPLOYMENT",
-            '<rect x="2" y="4" width="24" height="20" rx="4" fill="none" stroke="#FCD34D" stroke-width="2"/>'
-            '<rect x="6" y="8" width="12" height="4" rx="1" fill="#FCD34D" opacity="0.95"/>'
-            '<rect x="6" y="14" width="16" height="4" rx="1" fill="#FCD34D" opacity="0.75"/>'
-            '<rect x="6" y="20" width="10" height="4" rx="1" fill="#FCD34D" opacity="0.95"/>'
-            '<circle cx="22" cy="8" r="3" fill="#F59E0B" opacity="0.95"/>'
-            '<circle cx="22" cy="20" r="2.5" fill="#F59E0B" opacity="0.85"/>'
-        ),
-    }
-    for name, (title, icon) in icons.items():
-        build_section(name, title, icon)
-
-
-def build_footer():
-    W, H = 1000, 105
-    defs = [
-        linear("footGrad", [("0%", OBSIDIAN, "1"), ("50%", ROYAL_PURPLE, "1"), ("100%", OBSIDIAN, "1")]),
-        blur("footGlow", "6"),
-    ]
-    body = f'''  <rect width="{W}" height="{H}" fill="url(#footGrad)" rx="20"/>
-  <path d="M0,16 Q250,4 500,16 T1000,16 V36 H0 Z" fill="{AMBER}" opacity="0.9"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/></path>
-  <path d="M0,70 Q250,78 500,70 T1000,70 V90 H0 Z" fill="{GOLD_BRIGHT}" opacity="0.85"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/></path>
-  <text x="{W/2}" y="51" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="900" fill="{WHITE}" letter-spacing="0.4">Engineered by Fathima Jaza &bull; Next.js 16 &bull; Supabase pgvector &bull; Google Gemini 2.5</text>
-  <text x="{W/2}" y="77" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13.5" fill="{GOLD_BRIGHT}" letter-spacing="1">Recruiter-Ready RAG SaaS &bull; 60% Royal Purple &bull; 40% Vibrant Golden-Yellow 3D Cyber-Studio</text>'''
-    write_svg("footer-banner.svg", W, H, defs, body)
+def make_footer():
+    w, h = 1000, 115
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="DocuMind AI Footer Banner">
+{defs(w,h)}{frame(w,h,16)}{sweep(w,h)}
+  <path d="M0 78 C 120 58, 220 98, 340 78 S 560 58, 680 78 S 880 98, 1000 78" fill="none" stroke="{P2}" stroke-width="2" opacity="0.8"/>
+  <path d="M0 90 C 140 72, 240 105, 360 88 S 580 68, 700 86 S 880 104, 1000 88" fill="none" stroke="{G1}" stroke-width="1.8" opacity="0.7"/>
+  <path d="M0 66 C 100 50, 200 84, 320 66 S 540 46, 660 66 S 860 86, 1000 66" fill="none" stroke="{P3}" stroke-width="1" opacity="0.5"/>
+  <g filter="url(#glowStrong)"><ellipse cx="500" cy="58" rx="220" ry="22" fill="{P2}" fill-opacity="0.18"/></g>
+  <text x="500" y="50" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="26" font-weight="900" fill="{W}" letter-spacing="2">DOCUMIND <tspan fill="{G2}">AI</tspan> <tspan fill="{P3}" font-size="18">(CITEBASE)</tspan></text>
+  <text x="500" y="74" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12" fill="#D8B4FE" letter-spacing="2">Enterprise Team Knowledge • Grounded RAG • Hybrid Search • Production-Ready SaaS</text>
+  <text x="500" y="98" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="{G3}" letter-spacing="1">Built with Next.js 16 • Supabase pgvector • Gemini • Vercel AI SDK • Inngest • Cohere • Upstash</text>
+  {particles(w,h,12,11)}
+</svg>"""
+    write("footer-banner.svg", svg)
 
 
 def main():
-    print("Generating README artwork assets...")
-    build_hero()
-    build_pipeline()
-    build_all_sections()
-    build_footer()
-    print(f"All assets written to {OUT_DIR.resolve()}")
+    make_hero()
+    make_pipeline()
+    make_section("section-showcase.svg", "01", "UI SHOWCASE &amp; LIVE SCREENSHOTS")
+    make_section("section-overview.svg", "02", "OVERVIEW &amp; APPLICATION ROUTES")
+    make_section("section-migrations.svg", "03", "DATABASE MIGRATIONS &amp; SCHEMA")
+    make_section("section-features.svg", "04", "ENTERPRISE RAG &amp; SAAS FEATURES")
+    make_section("section-arch.svg", "05", "SYSTEM ARCHITECTURE")
+    make_section("section-setup.svg", "06", "LOCAL SETUP &amp; REALTIME CONFIG")
+    make_section("section-env.svg", "07", "ENVIRONMENT VARIABLES &amp; PROJECT STRUCTURE")
+    make_section("section-cicd.svg", "08", "CI/CD PIPELINE &amp; DOCKER DEPLOYMENT")
+    make_footer()
+    print("done")
 
 
 if __name__ == "__main__":

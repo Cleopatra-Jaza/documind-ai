@@ -1,16 +1,93 @@
-<svg width="1000" height="105" viewBox="0 0 1000 105" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="115" viewBox="0 0 1000 115" role="img" aria-label="DocuMind AI Footer Banner">
+
   <defs>
-    <linearGradient id="footGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0B0719"/><stop offset="50%" stop-color="#4C1D95"/><stop offset="100%" stop-color="#0B0719"/>
+    <linearGradient id="goldFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/><stop offset="45%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#FBBF24"/>
     </linearGradient>
-    <filter id="footGlow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="6" result="blur"/>
-      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120826"/><stop offset="50%" stop-color="#0B0719"/><stop offset="100%" stop-color="#1a0b35"/>
+    </linearGradient>
+    <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FBBF24" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FBBF24" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.9"/><stop offset="100%" stop-color="#4C1D95" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="goldGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="glowStrong"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="shadow"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.6"/></filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#7C3AED" stroke-opacity="0.13" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="orbP" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.9"/><stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbG" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.9"/><stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="1000" height="105" fill="url(#footGrad)" rx="20"/>
-  <path d="M0,16 Q250,4 500,16 T1000,16 V36 H0 Z" fill="#F59E0B" opacity="0.9"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/></path>
-  <path d="M0,70 Q250,78 500,70 T1000,70 V90 H0 Z" fill="#FBBF24" opacity="0.85"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/></path>
-  <text x="500" y="51" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="900" fill="#FFFFFF" letter-spacing="0.4">Engineered by Fathima Jaza &bull; Next.js 16 &bull; Supabase pgvector &bull; Google Gemini 2.5</text>
-  <text x="500" y="77" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="13.5" fill="#FBBF24" letter-spacing="1">Recruiter-Ready RAG SaaS &bull; 60% Royal Purple &bull; 40% Vibrant Golden-Yellow 3D Cyber-Studio</text>
+
+  <rect x="2" y="2" width="996" height="111" rx="16" fill="url(#bgGrad)" stroke="url(#goldFrame)" stroke-width="3"/>
+  <rect x="8" y="8" width="984" height="99" rx="10" fill="none" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
+  <rect x="2" y="2" width="996" height="111" rx="16" fill="url(#grid)" opacity="0.55"/>
+  <path d="M22 42 L22 22 L42 22" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M978 42 L978 22 L958 22" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M22 73 L22 93 L42 93" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+  <path d="M978 73 L978 93 L958 93" fill="none" stroke="#FBBF24" stroke-width="2.5" filter="url(#glow)"/>
+
+  <g opacity="0.55">
+    <rect x="-220" y="0" width="180" height="115" fill="url(#sweepGrad)" transform="skewX(-20)">
+      <animate attributeName="x" from="-260" to="1260" dur="6s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <!-- waves -->
+  <path d="M0 78 C 120 58, 220 98, 340 78 S 560 58, 680 78 S 880 98, 1000 78" fill="none" stroke="#7C3AED" stroke-width="2" opacity="0.8"/>
+  <path d="M0 90 C 140 72, 240 105, 360 88 S 580 68, 700 86 S 880 104, 1000 88" fill="none" stroke="#F59E0B" stroke-width="1.8" opacity="0.7"/>
+  <path d="M0 66 C 100 50, 200 84, 320 66 S 540 46, 660 66 S 860 86, 1000 66" fill="none" stroke="#A78BFA" stroke-width="1" opacity="0.5"/>
+  <g filter="url(#glowStrong)"><ellipse cx="500" cy="58" rx="220" ry="22" fill="#7C3AED" fill-opacity="0.18"/></g>
+  <text x="500" y="50" text-anchor="middle" font-family="'Segoe UI', Arial Black, sans-serif" font-size="26" font-weight="900" fill="#F8FAFC" letter-spacing="2">DOCUMIND <tspan fill="#FBBF24">AI</tspan> <tspan fill="#A78BFA" font-size="18">(CITEBASE)</tspan></text>
+  <text x="500" y="74" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12" fill="#D8B4FE" letter-spacing="2">Enterprise Team Knowledge • Grounded RAG • Hybrid Search • Production-Ready SaaS</text>
+  <text x="500" y="98" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#FDE68A" letter-spacing="1">Built with Next.js 16 • Supabase pgvector • Gemini • Vercel AI SDK • Inngest • Cohere • Upstash</text>
+  <circle cx="30" cy="20" r="1.5" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="20;10;20" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="157" cy="78" r="2.3" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="78;62;78" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle><circle cx="284" cy="61" r="3.1" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="61;39;61" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="5s" repeatCount="indefinite"/>
+    </circle><circle cx="411" cy="44" r="1.5" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="44;16;44" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="6s" repeatCount="indefinite"/>
+    </circle><circle cx="538" cy="27" r="2.3" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="27;17;27" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="7s" repeatCount="indefinite"/>
+    </circle><circle cx="665" cy="85" r="3.1" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="85;69;85" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="792" cy="68" r="1.5" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="68;46;68" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle><circle cx="919" cy="51" r="2.3" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="51;23;51" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="5s" repeatCount="indefinite"/>
+    </circle><circle cx="106" cy="34" r="3.1" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="34;24;34" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="6s" repeatCount="indefinite"/>
+    </circle><circle cx="233" cy="92" r="1.5" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="92;76;92" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="7s" repeatCount="indefinite"/>
+    </circle><circle cx="360" cy="75" r="2.3" fill="#FBBF24" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="75;53;75" dur="3s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="3s" repeatCount="indefinite"/>
+    </circle><circle cx="487" cy="58" r="3.1" fill="#A78BFA" opacity="0.7" filter="url(#glow)">
+      <animate attributeName="cy" values="58;30;58" dur="4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0.2;0.9;0.2" dur="4s" repeatCount="indefinite"/>
+    </circle>
 </svg>
