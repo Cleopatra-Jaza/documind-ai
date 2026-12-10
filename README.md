@@ -1,7 +1,7 @@
 <table width="100%">
   <tr>
     <td align="center">
-      <img src="public/readme/hero-banner.svg" alt="DocuMind AI (CiteBase) - 3D Cyber-Studio Hero" width="100%"/>
+      <img src="public/readme/hero-3d.svg" alt="DocuMind AI (CiteBase) - 3D Cyber-Studio Hero" width="100%"/>
     </td>
   </tr>
 </table>
@@ -30,7 +30,7 @@
   <tr>
     <td align="center">
       <h3>✨ 4-Stage Animated Grounded RAG Pipeline</h3>
-      <img src="public/readme/pipeline-visual.svg" alt="Pipeline Visual" width="100%"/>
+      <img src="public/readme/pipeline-3d.svg" alt="Pipeline Visual" width="100%"/>
     </td>
   </tr>
 </table>
