@@ -217,6 +217,7 @@ export function DashboardClient() {
   }, [activeWorkspaceId])
 
   const handleNewChat = useCallback(() => {
+    setMobileSidebarOpen(false)
     setMessages(INITIAL_MESSAGES)
     setDocumentId(null)
     setActiveFile("Document")
@@ -228,6 +229,7 @@ export function DashboardClient() {
 
   const handleSessionSelect = useCallback(
     async (sessionId: string) => {
+      setMobileSidebarOpen(false)
       setActiveSessionId(sessionId)
       try {
         const res = await fetch(`/api/messages?sessionId=${encodeURIComponent(sessionId)}`)
@@ -287,6 +289,7 @@ export function DashboardClient() {
   const workspace = userWorkspaces.find((w) => w.id === activeWorkspaceId)
 
   const selectWorkspace = useCallback((id: string) => {
+    setMobileSidebarOpen(false)
     setActiveWorkspaceId(id)
   }, [])
 
@@ -576,12 +579,12 @@ export function DashboardClient() {
       {mobileSidebarOpen && (
         <>
           <div className="fixed inset-0 z-40 bg-black/60 md:hidden" onClick={() => setMobileSidebarOpen(false)} aria-label="Close drawer" />
-          <aside className="fixed inset-y-0 left-0 z-50 w-72 md:hidden flex flex-col h-full bg-[#120826]/95 dark:bg-white/95 border-r border-white/20 dark:border-black/20 overflow-hidden shadow-2xl text-slate-100 dark:text-slate-900">
-            <div className="flex items-center justify-between shrink-0 px-4 py-3 border-b border-white/10 dark:border-black/10">
-              <span className="font-semibold text-white dark:text-slate-900">Navigation</span>
+          <aside className={cn("fixed inset-y-0 left-0 z-50 w-72 md:hidden flex flex-col h-full overflow-hidden shadow-2xl border-r", theme === "dark" ? "bg-[#16102b] text-slate-100 border-purple-500/20" : "bg-white text-slate-900 border-purple-200")}>
+            <div className={cn("flex items-center justify-between shrink-0 px-4 py-3 border-b", theme === "dark" ? "border-purple-500/20" : "border-purple-200")}>
+              <span className={cn("font-semibold", theme === "dark" ? "text-slate-100" : "text-slate-900")}>Navigation</span>
               <button
                 onClick={() => setMobileSidebarOpen(false)}
-                className="p-2 rounded-md hover:bg-white/10 dark:hover:bg-black/10 text-white dark:text-slate-900"
+                className={cn("p-2 rounded-md", theme === "dark" ? "hover:bg-white/10 text-white" : "hover:bg-slate-100 text-slate-900")}
                 aria-label="Close sidebar"
               >
                 <X size={18} />
@@ -603,6 +606,7 @@ export function DashboardClient() {
               onSessionSelect={handleSessionSelect}
               compareDocIds={compareDocIds}
               onCompareDocIdsChange={setCompareDocIds}
+              onClose={() => setMobileSidebarOpen(false)}
               className="flex-1 overflow-y-auto border-0 shadow-none rounded-none bg-transparent"
             />
           </aside>

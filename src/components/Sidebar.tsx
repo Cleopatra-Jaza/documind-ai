@@ -72,6 +72,7 @@ interface SidebarProps {
   onSessionSelect?: (sessionId: string) => void
   compareDocIds?: string[]
   onCompareDocIdsChange?: (ids: string[]) => void
+  onClose?: () => void
 }
 export function Sidebar({
   activeWorkspaceId,
@@ -90,6 +91,7 @@ export function Sidebar({
   compareDocIds = [],
   onCompareDocIdsChange,
   className,
+  onClose,
 }: SidebarProps) {
   const [theme, setTheme] = useState<"dark" | "light">("dark")
   const [urlDialogOpen, setUrlDialogOpen] = useState(false)
@@ -618,7 +620,10 @@ export function Sidebar({
                   </div>
                 </div>
                 <button
-                  onClick={() => setAnalyticsOpen(true)}
+                  onClick={() => {
+                    onClose?.()
+                    setAnalyticsOpen(true)
+                  }}
                   className="mt-4 w-full py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-xs"
                   type="button"
                 >
