@@ -1,26 +1,27 @@
-<svg width="960" height="50" viewBox="0 0 960 50" xmlns="http://www.w3.org/2000/svg">
+<svg width="1000" height="58" viewBox="0 0 1000 58" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="featGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#130d26"/>
-      <stop offset="40%" stop-color="#7e22ce"/>
-      <stop offset="60%" stop-color="#4c1d95"/>
-      <stop offset="100%" stop-color="#130d26"/>
+    <linearGradient id="secGradFeat" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0B0719"/>
+      <stop offset="45%" stop-color="#7E22CE"/>
+      <stop offset="100%" stop-color="#0B0719"/>
     </linearGradient>
-    <filter id="featGlow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="3" result="blur"/>
+    <filter id="secGlowFeat" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
   </defs>
-  <rect width="960" height="50" fill="url(#featGrad)" rx="25" stroke="#fbbf24" stroke-width="1" opacity="0.95"/>
-  <rect x="0" y="0" width="70" height="50" rx="25" fill="#fbbf24" filter="url(#featGlow)">
-    <animate attributeName="width" values="70;260;70" dur="3.5s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="1;0.7;1" dur="3.5s" repeatCount="indefinite"/>
+  <rect width="1000" height="58" fill="url(#secGradFeat)" rx="29" stroke="#FBBF24" stroke-width="1" opacity="0.95"/>
+  <rect x="0" y="0" width="70" height="58" rx="29" fill="#FBBF24" filter="url(#secGlowFeat)">
+    <animate attributeName="width" values="70;300;70" dur="3.5" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.85;1;0.85" dur="3.5" repeatCount="indefinite"/>
   </rect>
-  <circle cx="18" cy="25" r="7" fill="#fcd34d" filter="url(#featGlow)">
-    <animate attributeName="r" values="7;11;7" dur="2.5s" repeatCount="indefinite"/>
-  </circle>
-  <text x="500" y="31" text-anchor="middle" font-family="Arial, 'Helvetica Neue', Helvetica, sans-serif" font-size="16" font-weight="800" fill="#ffffff" letter-spacing="2">KEY FEATURES</text>
+  <!-- Zap icon -->
+  <g transform="translate(110,15)">
+    <path d="M8 2 L14 14 L10 14 L16 24 L10 10 L4 10 L10 24 L6 14 Z" fill="#FCD34D"/>
+    <circle cx="10" cy="13" r="3" fill="#F59E0B" opacity="0.95"/>
+  </g>
+  <text x="220" y="38" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="900" fill="#FFFFFF" letter-spacing="1.8">KEY FEATURES</text>
 </svg>

@@ -1,17 +1,13 @@
 ﻿# DocuMind AI (CiteBase)
 
 <p align="center">
-  <img src="public/readme/hero-banner.svg" alt="DocuMind AI Hero Banner" width="960"/>
-</p>
-
-<p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&size=22&duration=3000&pause=1000&color=F59E0B&center=true&v=true&width=900&lines=DocuMind+AI+%28CITEBASE%29;Enterprise+Team+Knowledge+%26+Grounded+RAG+SaaS;Recruiter-Ready+1-Click+Live+Demo" alt="Typing SVG"/>
+  <img src="public/readme/hero-banner.svg" alt="DocuMind AI 3D Cyber-Studio Hero" width="1000"/>
 </p>
 
 <p align="center">
   <a href="https://documind-ai-flax-ten.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Vercel-7e22ce?style=for-the-badge&logo=vercel" alt="Live Demo"/></a>
   <img src="https://img.shields.io/badge/Next.js-16-f59e0b?style=for-the-badge&logo=next.js" alt="Next.js 16"/>
-  <img src="https://img.shields.io/badge/Supabase-pgvector-4c1d95?style=for-the-badge&logo=supabase" alt="Supabase pgvector"/>
+  <img src="https://img.shields.io/badge/Supabase-pgvector-2e1065?style=for-the-badge&logo=supabase" alt="Supabase pgvector"/>
   <img src="https://img.shields.io/badge/Gemini-2.5%20Flash-f59e0b?style=for-the-badge&logo=google" alt="Gemini 2.5 Flash"/>
   <img src="https://img.shields.io/badge/Playwright-E2E-7e22ce?style=for-the-badge&logo=playwright" alt="Playwright E2E"/>
 </p>
@@ -20,7 +16,7 @@
 >
 > Click **"1-Click Try Live Demo"** on the login page to instantly try the recruiter demo — no signup required. Zero-friction onboarding for recruiters and hiring managers.
 
-![UI Showcase & Screenshots](public/readme/section-showcase.svg)
+![Pipeline Visual](public/readme/pipeline-visual.svg)
 
 ## UI Showcase & Screenshots
 
@@ -985,5 +981,5 @@ docker run -p 3000:3000 \
 Required environment variables at runtime are the same as the GitHub secrets listed above, plus `LOG_LEVEL` (optional, defaults to `info`).
 
 <p align="center">
-  <img src="public/readme/footer-banner.svg" alt="DocuMind AI Footer Banner" width="960"/>
+  <img src="public/readme/footer-banner.svg" alt="DocuMind AI Closing Studio Banner" width="1000"/>
 </p>
